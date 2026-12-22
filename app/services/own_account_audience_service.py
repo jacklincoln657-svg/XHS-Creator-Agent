@@ -1,4 +1,4 @@
-"""自有账号受众报告：采集 / 单篇分析 / 报告生成（M1 / M2 / M5）。
+﻿"""自有账号受众报告：采集 / 单篇分析 / 报告生成（M1 / M2 / M5）。
 
 文件生命周期
 ------------
@@ -365,7 +365,7 @@ def analyze_single_note(
 
     失败返回 (None, 错误信息)，**不抛异常** —— 单篇失败不应中断整批。
     """
-    from app.services.comment_analyzer import analyze_comments
+    from app.services.comment.comment_analyzer import analyze_comments
 
     inputs = []
     for c in comments:

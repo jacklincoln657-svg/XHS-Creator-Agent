@@ -1,4 +1,4 @@
-"""
+﻿"""
 评论区旁路分析（无状态观察者）
 
 输入：note_title + 单篇笔记评论文本（调用方已按需截取）
@@ -30,8 +30,8 @@ from pydantic import BaseModel, Field
 
 from app.core.config import settings
 from app.models.schemas import CommentAnalysisSnapshot
-from app.services.comment_consensus import apply_quantifier_guard, validate_claims
-from app.services.comment_evidence import verify_quotes
+from app.services.comment.comment_consensus import apply_quantifier_guard, validate_claims
+from app.services.comment.comment_evidence import verify_quotes
 
 CommentInput = Union[str, dict]
 

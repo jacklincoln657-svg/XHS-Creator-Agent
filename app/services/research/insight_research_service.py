@@ -1,4 +1,4 @@
-"""模块 C · 洞察研究编排（P2 · 2.8）。
+﻿"""模块 C · 洞察研究编排（P2 · 2.8）。
 
 ## 定位
 
@@ -315,7 +315,7 @@ def _stage_llm_factory():
     ⚠️ 只复用项目既有的 `build_comment_llm` 工厂，不自己拼 `ChatOpenAI` 参数。
     """
     from app.core.config import settings
-    from app.services.comment_analyzer import build_comment_llm
+    from app.services.comment.comment_analyzer import build_comment_llm
 
     cache: Dict[float, Any] = {}
 

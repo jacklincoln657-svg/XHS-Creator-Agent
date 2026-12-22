@@ -1,4 +1,4 @@
-"""
+﻿"""
 摸底阅读卡：正文摘录 + 已有评论原话 + 现成 comment_snapshot。
 评论 LLM 复用 comment_analyzer，不另造分析。
 """
@@ -323,7 +323,7 @@ def enrich_comment_snapshots_for_items(
     ``max_analyze`` 默认 ``COMMENT_ANALYZE_MAX``（20，阶段六 A6-11 统一），
     与评论采集预算 / 入选硬上限对齐。
     """
-    from app.services.comment_analyzer import analyze_comments
+    from app.services.comment.comment_analyzer import analyze_comments
 
     fn = analyze_fn or analyze_comments
     prefer = {str(x).strip() for x in (prioritize_ids or []) if str(x).strip()}

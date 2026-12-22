@@ -323,7 +323,7 @@ Playwright（正文与检索）· OpenCLI（评论采集）· OpenAI 兼容 LLM 
 
 | 位置 | 为什么值得看 |
 |---|---|
-| `app/services/comment_analyzer.py` | 三重校验：逐字回原文、群体量词验算、信号分类 |
+| `app/services/comment/comment_analyzer.py` | 三重校验：逐字回原文、群体量词验算、信号分类 |
 | `app/services/research/research_synthesis.py` | 带证据引用的综合器，证据可点回原文 |
 | `app/services/research/creation_commit.py` | 研究结论与创作承诺的解耦判定 |
 | `app/services/research/insight_*.py` | 洞察管道：采集、A/B/C 层、报告组织、检查点 |
@@ -441,7 +441,7 @@ xhs_content_agent-main/
 │   ├── services/
 │   │   ├── research/        # 研究编排、综合、门禁、采集、方向卡、交接
 │   │   │                    # + 洞察管道（A/B/C 层、报告组织）
-│   │   ├── comment_analyzer.py        # 评论语义分析 + 三重校验
+│   │   ├── comment/         # 评论语义分析 + 三重校验（analyzer / consensus / evidence）
 │   │   ├── own_account_*.py           # 个人用账号分析 + Markdown 报告
 │   │   ├── module_b_*.py              # Agent 用结构化分析 + 实验
 │   │   ├── creator_memory_*.py        # 长期记忆（候选 → 审核 → 注入）

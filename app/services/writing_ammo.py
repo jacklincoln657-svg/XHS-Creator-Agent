@@ -1,4 +1,4 @@
-"""
+﻿"""
 写作素材包：将当前任务 NoteItem 关联 NoteBundle，压缩正文背景 + 受众评论信号，
 供选题/正文 Prompt 使用。不参与采集；失败时安全降级。
 
@@ -1197,7 +1197,7 @@ def build_writing_ammo(
         return pack
 
     if analyze_fn is None and allow_on_demand_analyze:
-        from app.services.comment_analyzer import analyze_comments as _default_analyze
+        from app.services.comment.comment_analyzer import analyze_comments as _default_analyze
 
         analyze_fn = _default_analyze
 

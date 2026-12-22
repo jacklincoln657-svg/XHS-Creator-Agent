@@ -1,4 +1,4 @@
-"""账号创作参考任务编排。不调用选题、Direct、Writer、handoff。"""
+﻿"""账号创作参考任务编排。不调用选题、Direct、Writer、handoff。"""
 
 from __future__ import annotations
 
@@ -13,7 +13,7 @@ from app.models.schemas import (
     CreatorReferenceProfile,
     CreatorSampleRef,
 )
-from app.services.comment_analyzer import analyze_comments
+from app.services.comment.comment_analyzer import analyze_comments
 from app.services.creator_reference_homepage import (
     fetch_note_via_playwright,
     recall_homepage_notes,

@@ -1,4 +1,4 @@
-"""全量评论提取 + 分层归纳的正式编排（B 层洞察链路）。
+﻿"""全量评论提取 + 分层归纳的正式编排（B 层洞察链路）。
 
 ## 边界
 
@@ -135,7 +135,7 @@ def _default_llm_factory() -> Any:
     """
     with _DEFAULT_LLM_LOCK:
         if "llm" not in _DEFAULT_LLM_HOLDER:
-            from app.services.comment_analyzer import build_comment_llm
+            from app.services.comment.comment_analyzer import build_comment_llm
 
             _DEFAULT_LLM_HOLDER["llm"] = build_comment_llm(temperature=TEMPERATURE)
         return _DEFAULT_LLM_HOLDER["llm"]

@@ -1,4 +1,4 @@
-"""账号级受众报告生成（M4 / M5）。
+﻿"""账号级受众报告生成（M4 / M5）。
 
 职责
 ----
@@ -62,7 +62,7 @@ def _load_prompt() -> str:
 
 
 def _build_llm(*, temperature: float = 0.2):
-    from app.services.comment_analyzer import build_comment_llm
+    from app.services.comment.comment_analyzer import build_comment_llm
 
     return build_comment_llm(temperature=temperature)
 

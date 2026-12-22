@@ -1,4 +1,4 @@
-"""账号表现分析服务：固定骨架，可跳过步骤；不扩展 run_agent_pipeline。"""
+﻿"""账号表现分析服务：固定骨架，可跳过步骤；不扩展 run_agent_pipeline。"""
 
 from __future__ import annotations
 
@@ -40,7 +40,7 @@ from app.models.own_account import (
     AccountPerformanceDataset,
     OwnWorkRecord,
 )
-from app.services.comment_analyzer import analyze_comments
+from app.services.comment.comment_analyzer import analyze_comments
 from app.services.module_b_analysis_store import new_analysis_id, save_analysis
 from app.services.module_b_corpus_gate import (
     evaluate_corpus_gate,

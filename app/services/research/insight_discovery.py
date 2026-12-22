@@ -1,4 +1,4 @@
-"""B 层洞察记录：结构固定、维度自由。
+﻿"""B 层洞察记录：结构固定、维度自由。
 
 ## 设计边界（本步不做的事）
 
@@ -14,7 +14,7 @@
 ## 为什么不信模型自报的数量
 
 `support_count` 由程序按**去重后的合法索引**计算（复用
-:func:`app.services.comment_consensus.validate_claims` 的同一口径）。
+:func:`app.services.comment.comment_consensus.validate_claims` 的同一口径）。
 模型只说「这条洞察由哪几条评论支撑」，说「几条」不算数。
 
 ## 为什么不用索引重叠判断两条洞察是否相同
@@ -27,7 +27,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Any, Dict, Iterable, List, Optional, Sequence, Set
 
-from app.services.comment_consensus import validate_claims
+from app.services.comment.comment_consensus import validate_claims
 
 #: 一条洞察最少需要几个不同的支撑评论才算「有多条证据」。
 #: 单条评论也可以是有效洞察（`supported=False`），只是不构成群体判断。
