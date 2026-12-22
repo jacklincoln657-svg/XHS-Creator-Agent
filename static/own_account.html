@@ -1,0 +1,856 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>账号内容分析（个人用）</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/css/module-base.css" />
+  <style>
+    /* 页面专属样式（通用规范见 /static/css/module-base.css） */
+    .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+    .pill.fail{background:var(--st-err-bg);color:var(--st-err-fg)}
+    /* 概览四格 */
+    .facts{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:0 0 14px}
+    .fact{background:#FFFDF9;border:1px solid var(--cat-line);border-radius:10px;padding:10px 12px}
+    .fact-k{font-size:12px;font-weight:800;color:var(--cat-ink-soft);margin-bottom:3px}
+    .fact-v{font-size:14px;font-weight:800;color:var(--cat-ink);word-break:break-all}
+    /* 数据集 / 报告条目 */
+    .ds-item{border:1px solid var(--cat-line);border-radius:10px;padding:11px 13px;margin:8px 0;background:#FFFDF9}
+    .ds-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:3px}
+    .ds-name{font-size:14.5px;font-weight:800;color:var(--cat-ink)}
+    .ds-sub{font-size:12.5px;font-weight:600;color:var(--cat-ink-soft)}
+    .ds-id{font-size:11.5px;font-weight:600;color:#A08874;margin-top:3px;word-break:break-all}
+    .ds-act{margin-top:8px;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+    .ds-act button,.ds-act a{font-size:13px;padding:6px 14px}
+    .toAnalyze{font-size:13px;font-weight:800;color:var(--cat-ginger-deep);text-decoration:none}
+    .toAnalyze:hover{text-decoration:underline}
+    /* 后台导入：能力条（沿用 ext 观感但用本页暖色变量） */
+    .imp-cap{background:#FFF6EC;border:1px solid var(--cat-line);color:var(--cat-ink);
+             padding:9px 12px;border-radius:10px;font-weight:700;font-size:13px;margin-top:10px;line-height:1.7}
+    /* CSV / XLSX 分段切换 */
+    .imp-tabs{display:flex;gap:6px;margin:0 0 12px;border-bottom:1px solid var(--cat-line);padding-bottom:8px}
+    .imp-tab{background:none;border:1.5px solid transparent;border-radius:9px;padding:7px 18px;
+             font:inherit;font-size:13.5px;font-weight:800;color:var(--cat-ink-soft);cursor:pointer;transition:.15s}
+    .imp-tab:hover{color:var(--cat-ink);background:#FFF6EC}
+    .imp-tab.is-on{background:var(--st-info-bg);border-color:var(--cat-line);color:var(--cat-ginger-deep)}
+    .imp-panel.is-hidden{display:none}
+    /* 复选框说明行：勾选框与文字左对齐，整行可点 */
+    .imp-check{display:flex;gap:9px;align-items:flex-start;margin-top:10px;cursor:pointer;
+               background:#FFFDF9;border:1px solid var(--cat-line);border-radius:10px;padding:10px 12px;line-height:1.6}
+    .imp-check input[type=checkbox]{margin:2px 0 0;flex:0 0 auto;width:16px;height:16px;accent-color:var(--cat-ginger-deep)}
+    .imp-check span{font-size:13px}
+    @media (max-width:640px){.facts{grid-template-columns:repeat(2,1fr)}}
+  </style>
+  <script src="/static/js/account_context.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <nav class="mnav"><a href="/static/index.html">← 首页</a></nav>
+  <h1>账号内容分析（个人用）</h1>
+  <p class="sub">采集自己的小红书主页作品与评论，整理成一份供自己阅读的分析报告：读者在关注什么、评论区在说什么、接下来可以尝试什么方向。<br>本入口面向人阅读；面向创作流程的结构化分析在 <a href="/static/module_b_analysis.html">账号内容分析（Agent 用）</a>。本页不做创作经验总结，也不写入创作经验库。</p>
+
+  <div id="accountContext"></div>
+
+  <h2 class="sect-title">采集账号作品与评论</h2>
+  <div class="card">
+    <label>主页 URL（/user/profile/…）</label>
+    <input id="homeUrl" placeholder="https://www.xiaohongshu.com/user/profile/…" />
+    <div class="row">
+      <label style="margin:0">最多作品
+        <input id="maxNotes" type="number" min="1" max="10" value="3" style="width:72px;margin:0 0 0 6px" />
+      </label>
+      <label style="margin:0">每帖评论上限
+        <input id="commentLimit" type="number" min="0" max="50" value="10" style="width:72px;margin:0 0 0 6px" />
+      </label>
+      <button type="button" id="startBtn">开始构建</button>
+      <button type="button" class="ghost" id="refreshList">刷新列表</button>
+    </div>
+    <p class="hint" id="jobMeta"></p>
+    <p class="err" id="jobErr"></p>
+  </div>
+
+  <div class="card" id="resultCard" style="display:none">
+    <p class="sub-title">采集详情</p>
+    <div class="facts" id="summaryFacts"></div>
+    <div id="sourceBox"></div>
+    <table>
+      <thead>
+        <tr>
+          <th>作品</th>
+          <th>是否本人作品</th>
+          <th>正文</th>
+          <th>评论</th>
+          <th>表现指标</th>
+        </tr>
+      </thead>
+      <tbody id="workBody"></tbody>
+    </table>
+    <details class="fold">
+      <summary>采集明细与原始 JSON</summary>
+      <p class="hint">以下为采集引擎的原始状态数据，供排查使用；日常阅读只需看上方概览与作品列表。</p>
+      <pre id="rawJson"></pre>
+    </details>
+  </div>
+
+  <div class="card">
+    <details class="fold" id="dsFold" open>
+      <summary id="dsFoldTitle">最近账号数据</summary>
+      <div id="listBox" class="hint">加载中…</div>
+    </details>
+  </div>
+
+  <!-- ══════════ 后台表现数据导入 ══════════ -->
+  <h2 class="sect-title" id="import">导入后台表现数据</h2>
+  <p class="sub">
+    把小红书创作者后台导出的作品表现数据（CSV / XLSX）导入到上面选中的账号数据集。
+    后台指标回答的是「作品实际表现如何」，与评论分析（「读者怎么想」）互补；
+    导入后 <a href="/static/module_b_analysis.html">账号内容分析（Agent 用）</a> 才能在分析里做作品表现对照。
+    <br><b>不导入也能正常分析</b> —— 只是不会有作品之间的表现对比。
+  </p>
+
+  <div class="card">
+    <p class="sub-title">① 选择要导入的数据集</p>
+    <label>目标账号数据集</label>
+    <div class="row" style="align-items:center">
+      <select id="impDsSelect" style="flex:1;min-width:220px;padding:9px 12px;border-radius:10px;border:1.5px solid var(--cat-line);font:inherit"></select>
+      <button type="button" id="impRefreshDs" class="ghost">刷新列表</button>
+    </div>
+    <div class="ext imp-cap" id="impCapBox">选择数据集后显示该数据集的能力与待办。</div>
+    <div id="impCapNotes"></div>
+  </div>
+
+  <div class="card">
+    <p class="sub-title">② 上传后台导出文件</p>
+    <div class="imp-tabs" role="tablist">
+      <button type="button" class="imp-tab is-on" data-tab="csv" role="tab" aria-selected="true">CSV</button>
+      <button type="button" class="imp-tab" data-tab="xlsx" role="tab" aria-selected="false">XLSX</button>
+    </div>
+
+    <!-- CSV -->
+    <div class="imp-panel" id="panelCsv" data-panel="csv">
+      <p class="hint">
+        需要包含作品标识列（<code>note_id</code> 或标题）以及指标列（曝光、阅读、点赞、收藏、评论数…）。
+        建议附带「统计窗口」列（如 <code>7天</code> 或 <code>2026-11-01~2026-12-01</code>），否则无法判断作品间的观察时长是否一致。
+      </p>
+      <input type="file" id="csvFile" accept=".csv,text/csv" />
+      <label class="hint imp-check">
+        <input type="checkbox" id="csvRealExport" />
+        <span><b>声明为真实后台导出</b>（不勾选＝按模拟数据处理）。<br>
+        只有<b>原始后台导出文件</b>才能这样声明；模拟数据不得当作真实经营证据。</span>
+      </label>
+      <div class="row" style="margin-top:10px">
+        <button type="button" id="csvPreviewBtn">预览 / 校验</button>
+        <button type="button" id="csvConfirmBtn" disabled>确认导入</button>
+      </div>
+      <p class="err" id="csvErr"></p>
+      <p class="hint" id="csvGateHint"></p>
+      <details class="fold" id="csvOutFold">
+        <summary>查看导入详情</summary>
+        <pre id="csvOut"></pre>
+      </details>
+    </div>
+
+    <!-- XLSX -->
+    <div class="imp-panel is-hidden" id="panelXlsx" data-panel="xlsx">
+      <p class="hint">
+        支持创作者后台导出的笔记明细表与账号周期 / 粉丝报表。文件路径由<b>后端本地读取</b>，不上传到服务器。
+      </p>
+      <input id="xlsxPath" placeholder="本地 .xlsx 绝对路径" />
+      <label class="hint imp-check">
+        <input type="checkbox" id="xlsxRealExport" />
+        <span><b>声明为真实后台导出</b>（不勾选＝按模拟数据处理，不开启真实表现对照能力）。</span>
+      </label>
+      <div class="row" style="margin-top:10px">
+        <button type="button" id="xlsxDetectBtn">检测结构</button>
+        <button type="button" id="xlsxPreviewBtn">预览 / 校验</button>
+        <button type="button" id="xlsxConfirmBtn" disabled>确认导入</button>
+      </div>
+      <p class="err" id="xlsxErr"></p>
+      <details class="fold" id="xlsxOutFold">
+        <summary>查看导入详情</summary>
+        <pre id="xlsxOut"></pre>
+      </details>
+    </div>
+  </div>
+
+  <div class="card" id="orphanCard">
+    <p class="sub-title">③ 待确认归属</p>
+    <p class="hint">导出文件常不含作品 ID，这些行只能给出候选。确认归属后，指标才会写入对应作品。</p>
+    <div id="orphanBox"><p class="hint">选择账号数据集后显示待确认记录。</p></div>
+    <div class="row" style="margin-top:10px">
+      <button type="button" id="bindBtn" disabled>确认所选归属</button>
+    </div>
+    <p class="err" id="bindErr"></p>
+  </div>
+
+  <!-- ══════════ 受众反馈报告（模块 B 子模块）══════════ -->
+  <h2 class="sect-title">生成阅读用的分析报告</h2>
+  <p class="sub">采集账号多篇作品的评论区 → 汇总整理 → LLM 按固定五维框架做账号级分析 → 生成可读报告。<b>不写入创作经验库</b>，也不做创作经验总结。</p>
+
+  <div class="card">
+    <label>主页 URL（/user/profile/…）</label>
+    <input id="audUrl" placeholder="https://www.xiaohongshu.com/user/profile/…" />
+    <div class="row">
+      <label style="margin:0">账号性质
+        <select id="audRole" style="width:auto;padding:8px 10px;border:1.5px solid var(--cat-line);border-radius:10px;font:inherit;margin:0 0 0 6px">
+          <option value="external_public" selected>外部公开账号</option>
+          <option value="own">自有账号</option>
+        </select>
+      </label>
+      <label style="margin:0">最多作品
+        <input id="audMaxNotes" type="number" min="1" max="10" value="10" style="width:72px;margin:0 0 0 6px" />
+      </label>
+      <label style="margin:0">每帖评论上限
+        <input id="audCommentLimit" type="number" min="0" max="80" value="80" style="width:76px;margin:0 0 0 6px" />
+      </label>
+      <button type="button" id="audRunBtn">生成报告</button>
+      <button type="button" class="ghost" id="audRefresh">刷新报告列表</button>
+    </div>
+    <p class="hint" id="audMeta"></p>
+    <p class="err" id="audErr"></p>
+  </div>
+
+  <div class="card" id="audResultCard" style="display:none">
+    <p class="sub-title">报告信息</p>
+    <div class="facts" id="audScope"></div>
+    <div id="audCleanup" class="hint" style="margin-bottom:12px"></div>
+    <p class="sub-title">报告正文</p>
+    <div id="audReport" class="report prose"></div>
+    <details class="fold">
+      <summary>Markdown 原文</summary>
+      <pre id="audRaw"></pre>
+    </details>
+  </div>
+
+  <div class="card">
+    <details class="fold" id="audFold" open>
+      <summary id="audFoldTitle">已有报告</summary>
+      <div id="audListBox" class="hint">加载中…</div>
+    </details>
+  </div>
+</div>
+<script>
+let pollTimer = null;
+const $ = (id) => document.getElementById(id);
+
+function pill(status) {
+  const fail = status === "failed";
+  const ok = status === "success" || status === "MATCHED" || status === "completed";
+  return `<span class="pill ${fail ? "fail" : ok ? "ok" : ""}">${status || "-"}</span>`;
+}
+
+function metricLine(metrics) {
+  if (!metrics || !metrics.length) return "（无）";
+  return metrics.map(m => {
+    const v = m.presence === "present" ? m.value : m.presence;
+    return `${m.name}=${v} <small>(${m.source})</small>`;
+  }).join("<br>");
+}
+
+/* 账号名：优先展示人类可读的名字，其次才是账号 UID */
+function accountName(d) {
+  return d.display_label || d.account_user_id || d.whoami || "（未知账号）";
+}
+
+/* 时间：去掉 ISO 分隔符，只给人看日期时间 */
+function fmtTime(s) {
+  if (!s) return "—";
+  return String(s).replace("T", " ").slice(0, 16);
+}
+
+function statusText(status) {
+  return { success: "采集成功", completed: "已完成", running: "采集中", failed: "采集失败", partial: "部分完成" }[status] || status || "—";
+}
+
+async function loadList() {
+  const r = await fetch("/api/own-account/datasets?limit=20");
+  const data = await r.json();
+  const rows = data.datasets || [];
+  if (!rows.length) {
+    $("listBox").innerHTML = `<div class="empty">还没有采集过账号数据。先在上面填入主页 URL 开始采集。</div>`;
+    $("dsFoldTitle").textContent = "最近账号数据（0）";
+    return;
+  }
+  $("dsFoldTitle").textContent = `最近账号数据（${rows.length}）`;
+  $("listBox").className = "hint scroll-box";
+  $("listBox").innerHTML = rows.map(d =>
+    `<div class="ds-item">
+      <div class="ds-head">
+        <span class="ds-name">${accountName(d)}</span>
+        ${pill(d.status)}
+        ${d.orphan_count ? `<span class="pill warn">${d.orphan_count} 条指标待归属</span>` : ""}
+      </div>
+      <div class="ds-sub">${d.work_count || 0} 篇作品 · 采集于 ${fmtTime(d.updated_at || d.created_at)}</div>
+      <div class="ds-id">数据集 ID：${d.dataset_id}</div>
+      <div class="ds-act">
+        <button type="button" class="ghost" data-open="${d.dataset_id}">查看采集详情</button>
+        ${d.account_role === "own" ? `<button type="button" class="ghost" data-import="${d.dataset_id}">导入后台数据</button>` : ""}
+        <a class="toAnalyze" href="/static/module_b_analysis.html?dataset_id=${encodeURIComponent(d.dataset_id)}">去分析 ›</a>
+      </div>
+    </div>`
+  ).join("");
+  $("listBox").querySelectorAll("button[data-open]").forEach(b => {
+    b.addEventListener("click", () => showDataset(b.getAttribute("data-open")));
+  });
+  // 「导入后台数据」：直接选中该数据集并滚到导入区，省掉用户自己找下拉
+  $("listBox").querySelectorAll("button[data-import]").forEach(b => {
+    b.addEventListener("click", async () => {
+      const did = b.getAttribute("data-import");
+      await refreshImportDatasets();
+      const sel = $("impDsSelect");
+      if ([...sel.options].some(o => o.value === did)) sel.value = did;
+      await loadImportCaps();
+      $("import").scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+  });
+}
+
+async function showDataset(id, scrollIntoView = true) {
+  $("resultCard").style.display = "block";
+  $("jobMeta").textContent = "正在加载采集详情…";
+  const r = await fetch("/api/own-account/datasets/" + id + "/summary");
+  if (!r.ok) {
+    $("jobErr").textContent = "加载失败";
+    return;
+  }
+  const s = await r.json();
+  $("jobMeta").textContent = "";
+  // 概览四格：账号 / 状态 / 作品数 / 采集时间 —— 人话优先
+  $("summaryFacts").innerHTML =
+      `<div class="fact"><div class="fact-k">账号</div><div class="fact-v">${s.display_label || s.account_user_id || "—"}</div></div>`
+    + `<div class="fact"><div class="fact-k">采集状态</div><div class="fact-v">${statusText(s.status)}</div></div>`
+    + `<div class="fact"><div class="fact-k">作品数</div><div class="fact-v">${(s.works || []).length} 篇</div></div>`
+    + `<div class="fact"><div class="fact-k">账号 UID</div><div class="fact-v" style="font-size:12.5px">${s.account_user_id || "—"}</div></div>`
+    + (s.error ? `<div style="grid-column:1/-1"><span class="err">${s.error}</span></div>` : "");
+  $("sourceBox").innerHTML = (s.source_results || []).map(x =>
+    `<div class="hint">${x.source}: ${pill(x.status)} count=${x.item_count || 0}${x.error ? " · " + x.error : ""}</div>`
+  ).join("");
+  $("workBody").innerHTML = (s.works || []).map(w =>
+    `<tr>
+      <td><div style="font-weight:700">${(w.title || "").slice(0,40) || "（无标题）"}</div><div class="hint">${w.note_id}</div></td>
+      <td>${pill(w.match_status)}<div class="hint">${w.match_method || ""}</div></td>
+      <td>${pill(w.body_status)}${w.body_error ? `<div class="err">${w.body_error}</div>` : ""}</td>
+      <td>${pill(w.comments_status)} ×${w.comments_count_fetched}${w.comments_error ? `<div class="err">${w.comments_error}</div>` : ""}</td>
+      <td>${metricLine(w.metrics)}</td>
+    </tr>`
+  ).join("");
+  const full = await fetch("/api/own-account/datasets/" + id);
+  $("rawJson").textContent = JSON.stringify(await full.json(), null, 2);
+  // 采集结果出现在采集卡下方，需滚动到可见处，避免用户看不到新结果。
+  // 轮询刷新时不重复滚动，否则页面会反复跳动。
+  if (scrollIntoView) $("resultCard").scrollIntoView({ behavior: "smooth", block: "start" });
+  if (s.status === "running") {
+    clearTimeout(pollTimer);
+    pollTimer = setTimeout(() => showDataset(id, false), 2500);
+  }
+}
+
+$("startBtn").addEventListener("click", async () => {
+  $("jobErr").textContent = "";
+  const body = {
+    homepage_url: $("homeUrl").value.trim(),
+    max_notes: Number($("maxNotes").value) || 3,
+    comment_limit: Number($("commentLimit").value) || 10,
+    fetch_body: true,
+    fetch_comments: true,
+    fetch_creator_detail: false
+  };
+  const r = await fetch("/api/own-account/datasets", {
+    method: "POST",
+    headers: {"Content-Type": "application/json"},
+    body: JSON.stringify(body)
+  });
+  const data = await r.json().catch(() => ({}));
+  if (!r.ok) {
+    $("jobErr").textContent = data.detail || ("HTTP " + r.status);
+    return;
+  }
+  $("jobMeta").textContent = "已开始 · " + data.dataset_id;
+  showDataset(data.dataset_id);
+  loadList();
+});
+
+$("refreshList").addEventListener("click", loadList);
+loadList();
+const q = new URLSearchParams(location.search).get("dataset_id");
+if (q) showDataset(q);
+
+// ══════════ 受众反馈报告（模块 B 子模块）══════════
+// 说明：报告正文用轻量 Markdown 渲染（项目离线，不引 CDN 库）。
+// 只渲染报告自身的结构，不做用户输入回显。
+
+function esc(s) {
+  return String(s == null ? "" : s)
+    .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+}
+
+/** 行内标记：代码 → 粗体 → 斜体 */
+function mdInline(s) {
+  return esc(s)
+    .replace(/`([^`]+)`/g, "<code>$1</code>")
+    .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
+    .replace(/(^|[^*])\*([^*\n]+)\*/g, "$1<em>$2</em>");
+}
+
+/** 轻量 Markdown → HTML（支持 h1/h2/h3、列表、引用、水平线、段落、表格） */
+function renderMarkdown(md) {
+  const lines = String(md || "").split(/\r?\n/);
+  const out = [];
+  let i = 0;
+
+  const flushList = (tag, items) => {
+    if (items.length) out.push("<" + tag + ">" + items.map(x => "<li>" + mdInline(x) + "</li>").join("") + "</" + tag + ">");
+  };
+
+  while (i < lines.length) {
+    const line = lines[i];
+    const t = line.trim();
+
+    if (!t) { i++; continue; }
+
+    // 水平线
+    if (/^(-{3,}|\*{3,}|_{3,})$/.test(t)) { out.push("<hr>"); i++; continue; }
+
+    // 标题
+    const h = t.match(/^(#{1,4})\s+(.*)$/);
+    if (h) {
+      const lvl = Math.min(h[1].length + 1, 6); // 报告正文从 ## 开始，映射成 h2/h3
+      out.push("<h" + lvl + ">" + mdInline(h[2]) + "</h" + lvl + ">");
+      i++; continue;
+    }
+
+    // 引用
+    if (t.startsWith(">")) {
+      const buf = [];
+      while (i < lines.length && lines[i].trim().startsWith(">")) {
+        buf.push(lines[i].trim().replace(/^>\s?/, ""));
+        i++;
+      }
+      out.push("<blockquote>" + mdInline(buf.join(" ")) + "</blockquote>");
+      continue;
+    }
+
+    // 表格（| a | b |  紧跟分隔行）
+    if (t.startsWith("|") && i + 1 < lines.length && /^\|[\s:|-]+\|$/.test(lines[i + 1].trim())) {
+      const cells = (row) => row.trim().replace(/^\||\|$/g, "").split("|").map(c => c.trim());
+      const head = cells(lines[i]);
+      i += 2;
+      const rows = [];
+      while (i < lines.length && lines[i].trim().startsWith("|")) { rows.push(cells(lines[i])); i++; }
+      out.push(
+        "<table><thead><tr>" + head.map(c => "<th>" + mdInline(c) + "</th>").join("") + "</tr></thead><tbody>"
+        + rows.map(r => "<tr>" + r.map(c => "<td>" + mdInline(c) + "</td>").join("") + "</tr>").join("")
+        + "</tbody></table>"
+      );
+      continue;
+    }
+
+    // 有序 / 无序列表
+    const om = t.match(/^(\d+)[.)]\s+(.*)$/);
+    const um = t.match(/^[-*+]\s+(.*)$/);
+    if (om || um) {
+      const ordered = !!om;
+      const items = [];
+      while (i < lines.length) {
+        const lt = lines[i].trim();
+        const mo = lt.match(/^(\d+)[.)]\s+(.*)$/);
+        const mu = lt.match(/^[-*+]\s+(.*)$/);
+        if (ordered && mo) { items.push(mo[2]); i++; continue; }
+        if (!ordered && mu) { items.push(mu[1]); i++; continue; }
+        // 续行（缩进的说明）
+        if (items.length && lt && /^\s{2,}/.test(lines[i])) {
+          items[items.length - 1] += " " + lt;
+          i++; continue;
+        }
+        break;
+      }
+      flushList(ordered ? "ol" : "ul", items);
+      continue;
+    }
+
+    // 段落（连续非空行合并）
+    const buf = [t];
+    i++;
+    while (i < lines.length && lines[i].trim() && !/^(#{1,4}\s|>|[-*+]\s|\d+[.)]\s|\|)/.test(lines[i].trim())) {
+      buf.push(lines[i].trim()); i++;
+    }
+    out.push("<p>" + mdInline(buf.join(" ")) + "</p>");
+  }
+  return out.join("");
+}
+
+async function loadAudienceReports() {
+  const box = $("audListBox");
+  try {
+    const r = await fetch("/api/own-account/audience-report/list");
+    if (!r.ok) { box.innerHTML = `<div class="empty">（列表接口不可用）</div>`; $("audFoldTitle").textContent = "已有报告"; return; }
+    const data = await r.json();
+    const rows = data.datasets || data.reports || [];
+    if (!rows.length) { box.innerHTML = `<div class="empty">还没有生成过报告。</div>`; $("audFoldTitle").textContent = "已有报告（0）"; return; }
+    $("audFoldTitle").textContent = `已有报告（${rows.length}）`;
+    box.className = "hint scroll-box";
+    box.innerHTML = rows.map(d => {
+      const id = d.dataset_id || d.id || "";
+      const label = d.account_label || d.display_label || "";
+      return `<div class="ds-item">
+        <div class="ds-head"><span class="ds-name">${esc(label || id)}</span></div>
+        <div class="ds-sub">生成于 ${esc(fmtTime(d.generated_at || d.created_at))}</div>
+        <div class="ds-id">报告 ID：${esc(id)}</div>
+        <div class="ds-act"><button type="button" class="ghost" data-aid="${esc(id)}">查看报告</button></div>
+      </div>`;
+    }).join("");
+    box.querySelectorAll("button[data-aid]").forEach(a => {
+      a.addEventListener("click", () => showAudienceReport(a.getAttribute("data-aid")));
+    });
+  } catch (e) {
+    box.innerHTML = `<div class="empty">加载失败：${esc(e && e.message ? e.message : e)}</div>`;
+  }
+}
+
+async function showAudienceReport(datasetId) {
+  $("audResultCard").style.display = "block";
+  $("audMeta").textContent = "dataset_id=" + datasetId;
+  $("audErr").textContent = "";
+  const r = await fetch("/api/own-account/audience-report/" + encodeURIComponent(datasetId) + "/markdown");
+  if (!r.ok) {
+    const err = await r.json().catch(() => ({}));
+    $("audErr").textContent = err.detail || ("加载失败 HTTP " + r.status);
+    return;
+  }
+  const data = await r.json();
+  $("audReport").innerHTML = renderMarkdown(data.markdown);
+  $("audRaw").textContent = data.markdown || "";
+  // 报告元信息（账号名/作品数/评论数）来自 JSON 端点
+  try {
+    const meta = await fetch("/api/own-account/audience-report/" + encodeURIComponent(datasetId));
+    if (meta.ok) {
+      const m = await meta.json();
+      const rep = m.report || {};
+      const sc = rep.analysis_scope || {};
+      $("audScope").innerHTML =
+          `<div class="fact"><div class="fact-k">账号</div><div class="fact-v">${esc(rep.account_label || "-")}</div></div>`
+        + `<div class="fact"><div class="fact-k">账号性质</div><div class="fact-v">${esc(rep.account_role === "own" ? "自有账号" : rep.account_role === "external_public" ? "外部公开账号" : rep.account_role || "-")}</div></div>`
+        + `<div class="fact"><div class="fact-k">分析作品</div><div class="fact-v">${esc(sc.works_with_comments ?? sc.works_total ?? "-")} 篇</div></div>`
+        + `<div class="fact"><div class="fact-k">读者评论</div><div class="fact-v">${esc(sc.reader_comments ?? "-")} 条</div></div>`
+        + (rep.homepage_url ? `<div style="grid-column:1/-1" class="hint">主页：${esc(rep.homepage_url)}</div>` : "")
+        + (rep.generated_at ? `<div style="grid-column:1/-1" class="hint">生成时间：${esc(fmtTime(rep.generated_at))}</div>` : "");
+    }
+  } catch (e) { /* 元信息拿不到不影响正文展示 */ }
+  $("audResultCard").scrollIntoView({behavior: "smooth", block: "start"});
+}
+
+$("audRunBtn").addEventListener("click", async () => {
+  const btn = $("audRunBtn");
+  const url = $("audUrl").value.trim();
+  if (!url) { $("audErr").textContent = "请填写主页 URL"; return; }
+  btn.disabled = true;
+  $("audErr").textContent = "";
+  $("audMeta").textContent = "正在采集与分析（作品评论采集 + LLM 分析，可能需要数分钟）…";
+  $("audResultCard").style.display = "none";
+  try {
+    const r = await fetch("/api/own-account/audience-report/run", {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({
+        homepage_url: url,
+        account_role: $("audRole").value,
+        max_notes: Number($("audMaxNotes").value) || 10,
+        comment_limit: Number($("audCommentLimit").value) || 80,
+        only_text_notes: true,
+        fetch_body: false
+      })
+    });
+    const data = await r.json().catch(() => ({}));
+    if (!r.ok) {
+      $("audErr").textContent = data.detail || ("HTTP " + r.status);
+      $("audMeta").textContent = "";
+      return;
+    }
+    const scope = data.scope || {};
+    // analysis_scope 里是作品/评论计数；账号名与角色在 report 顶层
+    const rep = data.report || {};
+    $("audScope").innerHTML =
+        `<div class="fact"><div class="fact-k">账号</div><div class="fact-v">${esc(rep.account_label || scope.account_label || "-")}</div></div>`
+      + `<div class="fact"><div class="fact-k">账号性质</div><div class="fact-v">${esc(rep.account_role || scope.account_role || "-")}</div></div>`
+      + `<div class="fact"><div class="fact-k">分析作品</div><div class="fact-v">${esc(scope.works_with_comments ?? scope.work_count ?? "-")} 篇</div></div>`
+      + `<div class="fact"><div class="fact-k">读者评论</div><div class="fact-v">${esc(scope.reader_comments ?? scope.reader_comment_count ?? "-")} 条</div></div>`
+      + (rep.homepage_url ? `<div style="grid-column:1/-1" class="hint">主页：${esc(rep.homepage_url)}</div>` : "");
+    const cl = data.cleanup || {};
+    $("audCleanup").innerHTML = cl.attempted
+      ? (cl.succeeded
+          ? `采集产物已自动清理：删除 ${esc(cl.removed_files ?? 0)} 个文件 · ${esc(cl.removed_kb ?? 0)} KB`
+          : `⚠ 清理未成功${cl.error ? "：" + esc(cl.error) : ""}`)
+      : "本次未产生采集产物";
+    $("audMeta").textContent = "完成 · " + (data.dataset_id || "");
+    await showAudienceReport(data.dataset_id);
+    loadAudienceReports();
+  } catch (e) {
+    $("audErr").textContent = "请求失败：" + (e && e.message ? e.message : e);
+    $("audMeta").textContent = "";
+  } finally {
+    btn.disabled = false;
+  }
+});
+
+$("audRefresh").addEventListener("click", loadAudienceReports);
+loadAudienceReports();
+
+// --- Stage 5.1：账号上下文条 ---
+function renderAccountContext() {
+  const taskLabel = q ? `数据集 ${q}` : null;
+  window.AccountContext.mount("accountContext", {
+    taskLabel: taskLabel,
+    nextAction: {
+      href: q ? `/static/module_b_analysis.html?dataset_id=${encodeURIComponent(q)}` : "/static/module_b_analysis.html",
+      text: q ? "用这个数据集去分析" : "去账号内容分析（Agent 用）",
+      hint: q ? "" : "先在上方构建或选择一个账号数据集",
+    },
+  });
+}
+renderAccountContext();
+// 账号变更由组件自身重绘（绑定状态随账号变化）。
+
+// ══════════ 后台表现数据导入 ══════════
+// 职责：本页负责「把后台导出的表现数据装进账号数据集」。
+// 分析（Agent 用）在 module_b_analysis.html —— 那里只消费已导入的数据。
+// ⚠️ 导入流程、校验规则、可比性判据均沿用既有实现，本次只做入口归位与交互整理。
+
+let impPreviewId = null;
+let impXlsxPreviewId = null;
+
+// --- 分段切换（CSV / XLSX）---
+document.querySelectorAll(".imp-tab").forEach(tab => {
+  tab.addEventListener("click", () => {
+    document.querySelectorAll(".imp-tab").forEach(t => {
+      const on = t === tab;
+      t.classList.toggle("is-on", on);
+      t.setAttribute("aria-selected", on ? "true" : "false");
+    });
+    document.querySelectorAll(".imp-panel").forEach(p => {
+      p.classList.toggle("is-hidden", p.dataset.panel !== tab.dataset.tab);
+    });
+  });
+});
+
+// --- 数据集下拉：只列自有账号（导入只对自有账号开放）---
+async function refreshImportDatasets() {
+  const r = await fetch("/api/own-account/datasets?limit=60");
+  const d = await r.json().catch(() => ({}));
+  const own = (d.datasets || []).filter(x => x.account_role === "own");
+  const cur = $("impDsSelect").value;
+  $("impDsSelect").innerHTML = '<option value="">— 选择账号数据集 —</option>'
+    + (own.length
+        ? own.map(x => `<option value="${esc(x.dataset_id)}">${esc(x.display_label || x.account_user_id || x.dataset_id)} · ${x.work_count || 0} 篇</option>`).join("")
+        : '<option value="">（没有自有账号数据集）</option>');
+  if (cur && own.some(x => x.dataset_id === cur)) $("impDsSelect").value = cur;
+  return own;
+}
+
+// --- 能力条：让用户选完数据集就知道「能不能做表现对照」「有没有待办」---
+async function loadImportCaps() {
+  const id = $("impDsSelect").value.trim();
+  if (!id) {
+    $("impCapBox").innerHTML = "选择数据集后显示该数据集的能力与待办。";
+    $("orphanBox").innerHTML = '<p class="hint">选择账号数据集后显示待确认记录。</p>';
+    $("bindBtn").disabled = true;
+    return;
+  }
+  const r = await fetch("/api/own-account/datasets/" + id + "/capabilities");
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) { $("impCapBox").innerHTML = "能力：读取失败（" + (d.detail || r.status) + "）"; return; }
+  const roleCn = { own: "自有账号", external_public: "外部公开账号", demo_account: "演示账号", simulated: "模拟身份" }[d.account_role] || d.account_role;
+  const origin = (d.import_meta && d.import_meta.declared_origin) || "尚未导入后台表现数据";
+  const originCn = { synthetic: "模拟数据", creator_export: "真实后台导出", creator_export_unverified: "真实后台导出（格式未验证）" }[origin] || origin;
+  const n = d.orphan_count || 0;
+  const lines = [];
+  lines.push(`<b>账号性质：</b>${esc(roleCn)}　·　<b>作品表现对照：</b>${d.performance_comparison_available ? "可用" : "不可用（需导入后台导出数据）"}`);
+  lines.push(`<b>表现数据来源：</b>${esc(originCn)}`);
+  if (n) lines.push(`<b>待确认归属：</b>${n} 条（未确认的指标不会写入作品）`);
+  // 注意：lines 里只对**动态值**做了转义，标签本身是硬编码的，不能再整体 escape。
+  $("impCapBox").innerHTML = lines.join("<br>");
+  // 技术性能力说明较长，折叠起来，避免把导入区撑成一堆噪音
+  const notes = d.analysis_capability_notes || [];
+  $("impCapNotes").innerHTML = notes.length
+    ? `<details class="fold"><summary>查看能力说明（${notes.length} 条）</summary>
+       <p class="hint">${notes.map(x => esc(x)).join("<br>")}</p></details>`
+    : "";
+  loadImportOrphans(id);
+}
+
+// --- 待确认归属 ---
+async function loadImportOrphans(id) {
+  const r = await fetch("/api/own-account/datasets/" + id);
+  const d = await r.json().catch(() => ({}));
+  const orphans = d.metric_import_orphans || [];
+  if (!orphans.length) {
+    $("orphanBox").innerHTML = '<p class="hint">当前没有待确认记录。</p>';
+    $("bindBtn").disabled = true;
+    return;
+  }
+  const works = (d.works || []).map(w =>
+    `<option value="${esc(w.note_id)}">${esc((w.title || w.note_id).slice(0, 28))} · ${esc(w.note_id.slice(0, 10))}</option>`).join("");
+  $("orphanBox").innerHTML = orphans.map(o =>
+    `<div class="card" style="box-shadow:none;background:#FFFDF9;margin:8px 0">
+      <span class="pill">${esc(o.match_status)}</span> 第 ${o.row_index} 行
+      <div class="hint">${esc(o.title || "(无标题)")} · ${esc(o.published_at || "")} · 候选：${esc((o.candidate_note_ids || []).join(",") || "无")} · 指标 ${(o.metrics || []).length} 条</div>
+      ${o.reason ? `<div class="hint">${esc(o.reason)}</div>` : ""}
+      <select data-orphan="${o.row_index}" style="width:100%;padding:8px;border-radius:10px;border:1.5px solid var(--cat-line);font:inherit;margin-top:6px">
+        <option value="">— 不归属 —</option>${works}
+      </select>
+    </div>`).join("");
+  $("bindBtn").disabled = false;
+}
+
+// --- CSV 预览 ---
+$("csvPreviewBtn").addEventListener("click", async () => {
+  const ds = $("impDsSelect").value.trim();
+  const f = $("csvFile").files[0];
+  $("csvErr").textContent = "";
+  $("csvGateHint").textContent = "";
+  $("csvConfirmBtn").disabled = true;
+  impPreviewId = null;
+  if (!ds || !f) { $("csvErr").textContent = "请先选择账号数据集，再选择 CSV 文件"; return; }
+  const fd = new FormData();
+  fd.append("dataset_id", ds);
+  // 默认 synthetic；仅当用户主动勾选「声明为真实后台导出」才按真实来源处理。
+  // ⚠️ CSV 用 creator_export_unverified：真实导出文件的**字段映射尚未对真实样本验证过**，
+  //    后端会据此在指标 notes / known_limits 里保留「格式兼容性未验证」的说明。
+  fd.append("declared_origin", $("csvRealExport").checked ? "creator_export_unverified" : "synthetic");
+  fd.append("file", f);
+  const r = await fetch("/api/own-account/imports/preview", { method: "POST", body: fd });
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) { $("csvErr").textContent = typeof d.detail === "string" ? d.detail : JSON.stringify(d.detail || r.status); return; }
+  impPreviewId = d.preview_id;
+  $("csvConfirmBtn").disabled = !d.can_confirm;
+  // 跨作品综合门槛提示：让用户在导入那一刻就知道作品数够不够
+  const gh = d.corpus_gate_hint || {};
+  const capTxt = { ready: "可做跨作品综合", thin_data: "样本偏薄（受限归纳）", blocked: "样本不足，无法跨作品综合" }[gh.capability] || "";
+  if (gh.capability) {
+    const miss = (gh.reasons && gh.reasons.length) ? ("　缺项：" + gh.reasons.join("; ")) : "";
+    $("csvGateHint").textContent = `跨作品综合：${capTxt}（正文可读 ${gh.body_readable}/${gh.min_body_works} 篇 · 有评论作品 ${gh.comments_attributed}/${gh.min_comment_works} 篇）${gh.capability_reason ? "　" + gh.capability_reason : ""}${miss}`;
+  } else if (gh.error) {
+    $("csvGateHint").textContent = "跨作品综合门槛判定失败（不影响导入）：" + gh.error;
+  }
+  $("csvOut").textContent = JSON.stringify({
+    preview_id: d.preview_id, can_confirm: d.can_confirm, declared_origin: d.declared_origin,
+    metrics_are_synthetic: d.metrics_are_synthetic,
+    mapped: d.mapped_fields, missing: d.missing_required, match_summary: d.match_summary,
+    issues: d.issues, match_preview: d.match_preview, notes: d.analysis_capability_notes,
+    corpus_gate_hint: d.corpus_gate_hint
+  }, null, 2);
+  $("csvOutFold").open = true;
+});
+
+$("csvConfirmBtn").addEventListener("click", async () => {
+  if (!impPreviewId) return;
+  $("csvErr").textContent = "";
+  const r = await fetch("/api/own-account/imports/confirm", {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ preview_id: impPreviewId })
+  });
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) { $("csvErr").textContent = typeof d.detail === "string" ? d.detail : JSON.stringify(d.detail || r.status); return; }
+  $("csvOut").textContent = JSON.stringify(d, null, 2);
+  $("csvOutFold").open = true;
+  $("csvConfirmBtn").disabled = true;
+  loadImportCaps();
+});
+
+// --- XLSX 检测 / 预览 / 确认 ---
+$("xlsxDetectBtn").addEventListener("click", async () => {
+  $("xlsxErr").textContent = "";
+  const p = $("xlsxPath").value.trim();
+  const ds = $("impDsSelect").value.trim();
+  if (!p || !ds) { $("xlsxErr").textContent = "请填写文件路径并先选择账号数据集"; return; }
+  const r = await fetch("/api/own-account/imports/xlsx/detect?file_name=" + encodeURIComponent(p.split(/[\\/]/).pop()) + "&path=" + encodeURIComponent(p));
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) { $("xlsxErr").textContent = typeof d.detail === "string" ? d.detail : JSON.stringify(d.detail || r.status); return; }
+  $("xlsxOut").textContent = JSON.stringify(d, null, 2);
+  $("xlsxOutFold").open = true;
+});
+
+$("xlsxPreviewBtn").addEventListener("click", async () => {
+  $("xlsxErr").textContent = "";
+  $("xlsxConfirmBtn").disabled = true;
+  impXlsxPreviewId = null;
+  const p = $("xlsxPath").value.trim();
+  const ds = $("impDsSelect").value.trim();
+  if (!p || !ds) { $("xlsxErr").textContent = "请填写文件路径并先选择账号数据集"; return; }
+  const fd = new FormData();
+  fd.append("dataset_id", ds);
+  // ⚠️ 默认 synthetic（不勾选＝按模拟数据处理）；仅当用户明确勾选
+  //    「声明为真实后台导出」才声明为 creator_export。
+  //    XLSX 与 CSV 两条路径的默认策略保持一致（安全护栏方向相同）。
+  fd.append("declared_origin", $("xlsxRealExport").checked ? "creator_export" : "synthetic");
+  fd.append("path", p);
+  const r = await fetch("/api/own-account/imports/xlsx/preview", { method: "POST", body: fd });
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) { $("xlsxErr").textContent = typeof d.detail === "string" ? d.detail : JSON.stringify(d.detail || r.status); return; }
+  impXlsxPreviewId = d.preview_id;
+  $("xlsxConfirmBtn").disabled = !d.can_confirm;
+  const dp = d.detail_preview || {};
+  $("xlsxOut").textContent = JSON.stringify({
+    can_confirm: d.can_confirm, sheets: d.sheets, detected: d.detected,
+    issues: d.issues, notes: d.notes,
+    detail: { rows: dp.row_count, matched: dp.match_summary, issues: (dp.issues || []).filter(i => i.level !== "info"), matches: dp.match_preview },
+    account_rows: d.account_rows, follower_rows: d.follower_rows
+  }, null, 2);
+  $("xlsxOutFold").open = true;
+});
+
+$("xlsxConfirmBtn").addEventListener("click", async () => {
+  if (!impXlsxPreviewId) return;
+  $("xlsxErr").textContent = "";
+  const r = await fetch("/api/own-account/imports/xlsx/confirm", {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ preview_id: impXlsxPreviewId })
+  });
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) { $("xlsxErr").textContent = typeof d.detail === "string" ? d.detail : JSON.stringify(d.detail || r.status); return; }
+  $("xlsxOut").textContent = JSON.stringify(d, null, 2);
+  $("xlsxOutFold").open = true;
+  $("xlsxConfirmBtn").disabled = true;
+  loadImportCaps();
+});
+
+// --- 归属确认 ---
+$("bindBtn").addEventListener("click", async () => {
+  const id = $("impDsSelect").value.trim();
+  const assignments = [];
+  document.querySelectorAll("select[data-orphan]").forEach(sel => {
+    if (sel.value) assignments.push({ row_index: Number(sel.dataset.orphan), note_id: sel.value });
+  });
+  if (!assignments.length) { $("bindErr").textContent = "请至少选择一条归属"; return; }
+  $("bindErr").textContent = "";
+  const r = await fetch("/api/own-account/imports/bind-orphans", {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ dataset_id: id, assignments })
+  });
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) { $("bindErr").textContent = typeof d.detail === "string" ? d.detail : JSON.stringify(d.detail || r.status); return; }
+  $("csvOut").textContent = JSON.stringify(d, null, 2);
+  $("csvOutFold").open = true;
+  loadImportCaps();
+});
+
+$("impDsSelect").addEventListener("change", loadImportCaps);
+$("impRefreshDs").addEventListener("click", async () => { await refreshImportDatasets(); loadImportCaps(); });
+(async () => { await refreshImportDatasets(); })();
+// 从别处带着 dataset_id 进来时（待办栏跳转），直接选中该数据集。
+(function preselectImportDs() {
+  const qid = new URLSearchParams(location.search).get("dataset_id");
+  if (!qid) return;
+  refreshImportDatasets().then(() => {
+    const sel = $("impDsSelect");
+    if ([...sel.options].some(o => o.value === qid)) {
+      sel.value = qid;
+      loadImportCaps();
+    }
+  });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,1431 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>用户与内容洞察 · 小红书内容助手</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght:500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    /* ═══════════════════════════════════════════════════════════════
+       洞察工作空间 · 样式
+       ⚠️ **视觉风格参考**创作研究页（配色 / 字体 / 间距 / 圆角），
+          但**只含通用聊天元素**，**不含任何创作业务控件的样式**。
+       ⚠️ 全部类名使用 `insight-` 前缀 ⇒ 与创作页面零冲突、零漂移。
+       ═══════════════════════════════════════════════════════════════ */
+    :root {
+      --cat-cream:#FFF9F0; --cat-butter:#FFF1D6; --cat-milk:#FFFFFF;
+      --cat-peach:#FFE2C4; --cat-ginger:#E8893A; --cat-ginger-deep:#D4722A;
+      --cat-ink:#3B2A1C; --cat-ink-soft:#6B5344;
+      --cat-line:#F0DCC0; --cat-shadow:rgba(212,114,42,.12);
+      --cat-ok:#15803d; --cat-warn:#b45309; --cat-err:#b91c1c;
+      --cat-run:#0369a1;
+      --font:"Nunito","PingFang SC","Microsoft YaHei","Segoe UI",sans-serif;
+    }
+    *,*::before,*::after{box-sizing:border-box}
+    html,body{height:100%;margin:0}
+    body{
+      font-family:var(--font);color:var(--cat-ink);
+      background:
+        radial-gradient(1200px 600px at 10% -10%, #FFE8C8 0%, transparent 55%),
+        radial-gradient(900px 500px at 100% 0%, #FFF6E8 0%, transparent 50%),
+        var(--cat-cream);
+    }
+    a{color:var(--cat-ginger-deep)}
+
+    /* ── 骨架 ───────────────────────────────────────────────── */
+    .insight-app{height:100vh;display:flex;flex-direction:column;min-height:100vh}
+    .insight-topbar{
+      flex-shrink:0;display:flex;align-items:center;justify-content:space-between;gap:12px;
+      padding:12px 18px;border-bottom:1px solid var(--cat-line);
+      background:rgba(255,255,255,.72);backdrop-filter:blur(6px);
+    }
+    .insight-topbar h1{margin:0;font-size:1.15rem;font-weight:800;color:var(--cat-ginger-deep)}
+    .insight-topbar .insight-sub{margin:2px 0 0;font-size:.8rem;color:var(--cat-ink-soft);font-weight:600}
+    .insight-topbar .insight-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+
+    .insight-workspace{flex:1;min-height:0;display:flex;position:relative}
+    .insight-chat-pane{
+      flex:1;min-width:0;display:flex;flex-direction:column;
+      background:linear-gradient(180deg,var(--cat-milk) 0%,var(--cat-cream) 100%);
+    }
+
+    /* ── 状态条 ───────────────────────────────────────────── */
+    .insight-statusbar{
+      flex-shrink:0;display:flex;flex-wrap:wrap;gap:8px;align-items:center;
+      padding:8px 18px;border-bottom:1px solid var(--cat-line);font-size:.85rem;
+      background:rgba(255,249,240,.9);
+    }
+    .insight-pill{
+      display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;
+      background:var(--cat-butter);font-weight:700;color:var(--cat-ginger-deep);
+      border:1px solid var(--cat-line);
+    }
+    .insight-pill.ok{background:#dcfce7;color:var(--cat-ok);border-color:#bbf7d0}
+    .insight-pill.warn{background:#ffedd5;color:var(--cat-warn);border-color:#fed7aa}
+    .insight-pill.err{background:#fee2e2;color:var(--cat-err);border-color:#fecaca}
+    .insight-pill.run{background:#e0f2fe;color:var(--cat-run);border-color:#bae6fd}
+    .insight-hint{font-size:.8rem;color:var(--cat-ink-soft);font-weight:600}
+
+    /* ── 采集进度横幅 ─────────────────────────────────────── */
+    .insight-banner{
+      flex-shrink:0;display:none;align-items:center;gap:10px;
+      padding:9px 18px;background:#e0f2fe;border-bottom:1px solid #bae6fd;
+      font-size:.83rem;font-weight:700;color:var(--cat-run);
+    }
+    .insight-banner.is-on{display:flex}
+    .insight-spin{
+      width:13px;height:13px;border:2px solid #bae6fd;border-top-color:var(--cat-run);
+      border-radius:50%;animation:insight-spin .8s linear infinite;flex-shrink:0;
+    }
+    @keyframes insight-spin{to{transform:rotate(360deg)}}
+
+    /* ── 报告生成阶段进度（聊天流里的一条回复，不是常驻状态条）── */
+    .insight-stages{
+      align-self:flex-start;width:100%;max-width:min(720px,82%);
+      padding:10px 12px;background:var(--cat-milk);
+      border:1.5px solid var(--cat-line);border-radius:14px;border-bottom-left-radius:4px;
+      box-shadow:0 1px 3px var(--cat-shadow);
+    }
+    .insight-stages-head{
+      display:flex;align-items:center;justify-content:space-between;gap:10px;
+      margin-bottom:8px;
+    }
+    .insight-stages-title{font-size:.82rem;font-weight:800;color:var(--cat-ginger-deep)}
+    .insight-stages-body{display:flex;flex-direction:column;gap:6px}
+    /* A/B 并行 ⇒ 同一行并排两个卡片，**不**画成先后的线性步骤 */
+    .insight-stage-pair{display:flex;gap:8px}
+    .insight-stage-pair > .insight-stage{flex:1}
+    .insight-stage-single{display:flex}
+    .insight-stage-single > .insight-stage{flex:1}
+    .insight-stage{
+      display:flex;align-items:center;gap:8px;padding:6px 10px;border-radius:10px;
+      background:#fff;border:1.5px solid var(--cat-line);
+      font-size:.8rem;font-weight:700;color:var(--cat-ink-soft);
+    }
+    .insight-stage-dot{
+      width:8px;height:8px;border-radius:50%;background:#cbd5e1;flex-shrink:0;
+    }
+    .insight-stage-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .insight-stage-tag{font-size:.72rem;font-weight:800;color:var(--cat-ink-soft)}
+    .insight-stage.is-running{border-color:#bae6fd;background:#f0f9ff}
+    .insight-stage.is-running .insight-stage-dot{background:var(--cat-run);animation:insight-pulse 1s infinite}
+    .insight-stage.is-running .insight-stage-tag{color:var(--cat-run)}
+    .insight-stage.is-done{border-color:#bbf7d0;background:#f0fdf4}
+    .insight-stage.is-done .insight-stage-dot{background:var(--cat-ok)}
+    .insight-stage.is-done .insight-stage-tag{color:var(--cat-ok)}
+    .insight-stage.is-failed{border-color:#fecaca;background:#fef2f2}
+    .insight-stage.is-failed .insight-stage-dot{background:var(--cat-err)}
+    .insight-stage.is-failed .insight-stage-tag{color:var(--cat-err)}
+    .insight-stage.is-reused{border-color:#ddd6fe;background:#f5f3ff}
+    .insight-stage.is-reused .insight-stage-dot{background:#8b5cf6}
+    .insight-stage.is-reused .insight-stage-tag{color:#7c3aed}
+    @keyframes insight-pulse{0%,100%{opacity:1}50%{opacity:.35}}
+    .insight-stage-retry{
+      margin-left:6px;padding:2px 8px;border-radius:8px;border:1px solid var(--cat-err);
+      background:#fff;color:var(--cat-err);font-size:.72rem;font-weight:800;cursor:pointer;
+    }
+    .insight-stage-retry:disabled{opacity:.5;cursor:default}
+    /* 窄屏：A/B 并排会挤到只能看到省略号 ⇒ 改为上下两行（仍是同一逻辑分组） */
+    @media (max-width: 520px){
+      .insight-stage-pair{flex-direction:column}
+    }
+
+    /* ── 消息流 ───────────────────────────────────────────── */
+    .insight-chat{
+      flex:1;min-height:0;overflow-y:auto;padding:18px;
+      display:flex;flex-direction:column;gap:12px;
+    }
+    .insight-msg-row{display:flex;gap:10px;align-items:flex-start}
+    .insight-msg-row.is-user{flex-direction:row-reverse}
+    .insight-bubble{
+      max-width:min(720px,82%);padding:10px 14px;border-radius:14px;
+      font-size:.9rem;line-height:1.68;font-weight:600;white-space:pre-wrap;word-break:break-word;
+      background:var(--cat-milk);border:1.5px solid var(--cat-line);
+      box-shadow:0 1px 3px var(--cat-shadow);
+    }
+    .insight-msg-row.is-user .insight-bubble{
+      background:var(--cat-ginger);border-color:var(--cat-ginger-deep);color:#fff;
+      border-bottom-right-radius:4px;
+    }
+    .insight-msg-row.is-assistant .insight-bubble{border-bottom-left-radius:4px}
+    .insight-msg-row.is-system .insight-bubble{
+      background:var(--cat-butter);border-color:var(--cat-line);color:var(--cat-ink-soft);
+      font-size:.84rem;
+    }
+    .insight-msg-row.is-error .insight-bubble{
+      background:#fee2e2;border-color:#fecaca;color:var(--cat-err);
+    }
+    .insight-avatar{
+      flex-shrink:0;width:28px;height:28px;border-radius:50%;margin-top:2px;
+      display:flex;align-items:center;justify-content:center;
+      font-size:.78rem;font-weight:800;
+      background:var(--cat-butter);color:var(--cat-ginger-deep);border:1px solid var(--cat-line);
+    }
+    .insight-msg-row.is-user .insight-avatar{background:var(--cat-ginger);color:#fff;border-color:var(--cat-ginger-deep)}
+
+    /* 思考中 */
+    .insight-thinking{display:flex;gap:5px;align-items:center;padding:4px 2px}
+    .insight-thinking span{
+      width:6px;height:6px;border-radius:50%;background:var(--cat-ginger);opacity:.35;
+      animation:insight-think 1.2s infinite ease-in-out;
+    }
+    .insight-thinking span:nth-child(2){animation-delay:.18s}
+    .insight-thinking span:nth-child(3){animation-delay:.36s}
+    @keyframes insight-think{0%,60%,100%{opacity:.25;transform:translateY(0)}30%{opacity:1;transform:translateY(-3px)}}
+
+    /* ── 报告卡（⭐ 结构化成果，**不是**聊天气泡）────────────── */
+    .insight-report-card{
+      align-self:stretch;max-width:100%;
+      background:var(--cat-milk);border:1.5px solid var(--cat-line);border-radius:16px;
+      box-shadow:0 2px 8px var(--cat-shadow);padding:16px 18px;margin:4px 0;
+    }
+    .insight-report-head{
+      display:flex;align-items:center;justify-content:space-between;gap:10px;
+      padding-bottom:10px;margin-bottom:12px;border-bottom:1px solid var(--cat-line);
+    }
+    .insight-report-title{font-size:.95rem;font-weight:800;color:var(--cat-ginger-deep)}
+    .insight-report-meta{display:flex;gap:6px;flex-wrap:wrap}
+    .insight-chip{
+      font-size:.7rem;font-weight:800;padding:3px 9px;border-radius:999px;
+      background:var(--cat-butter);color:var(--cat-ginger-deep);border:1px solid var(--cat-line);
+    }
+    .insight-chip.limit{background:#FFF0F0;color:var(--cat-warn);border-color:#F5C6C6}
+    /* ── 新研究报告（report_layer）────────────────────────────── */
+    .insight-report-layer{padding:14px 16px}
+    .insight-report-summary{
+      font-size:.86rem;line-height:1.75;font-weight:800;color:var(--cat-ink);
+      background:var(--cat-butter);border-radius:12px;padding:10px 14px;margin:0 0 12px;
+    }
+    .insight-section-h2{
+      font-size:.9rem;font-weight:800;color:var(--cat-ginger-deep);
+      margin:16px 0 8px;padding-bottom:6px;border-bottom:1px solid var(--cat-line);
+    }
+    .insight-section-h3{
+      font-size:.82rem;font-weight:800;color:var(--cat-ink-soft);margin:12px 0 6px;
+    }
+    .insight-details{margin:8px 0}
+    .insight-details > summary{
+      cursor:pointer;font-size:.78rem;font-weight:800;color:var(--cat-ginger-deep);
+      padding:3px 0;
+    }
+    .insight-source-group{margin:6px 0 8px}
+    .insight-source-group-title{font-size:.78rem;font-weight:800;color:var(--cat-ink)}
+    .insight-source-item{margin:6px 0 8px;padding-left:10px;border-left:2px solid var(--cat-line)}
+    .insight-source-item-head{font-size:.78rem;font-weight:800;color:var(--cat-ink);margin-bottom:3px}
+    .insight-source-field{font-size:.78rem;line-height:1.7;color:var(--cat-ink-soft);margin:3px 0}
+    .insight-source-field-label{
+      display:inline-block;font-weight:800;color:var(--cat-ginger-deep);
+      margin-right:6px;font-size:.74rem;
+    }
+    .insight-kv{display:flex;gap:8px;font-size:.78rem;font-weight:700;color:var(--cat-ink-soft);margin-bottom:4px;flex-wrap:wrap}
+    .insight-kv b{color:var(--cat-ink)}
+
+    .insight-finding{
+      border:1.5px solid var(--cat-line);border-radius:12px;padding:12px 14px;margin-bottom:10px;
+      background:var(--cat-milk);
+    }
+    .insight-finding-title{font-size:.86rem;font-weight:800;margin-bottom:6px;color:var(--cat-ink)}
+    .insight-finding-text{font-size:.83rem;line-height:1.7;font-weight:600;margin-bottom:8px}
+    .insight-finding-why{font-size:.8rem;line-height:1.7;font-weight:600;color:var(--cat-ink-soft);margin-bottom:8px}
+    .insight-meta-row{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
+    .insight-ev-list{list-style:none;margin:8px 0 0;padding:0}
+    .insight-ev-item{
+      font-size:.79rem;line-height:1.6;font-weight:600;padding:6px 10px;margin-bottom:5px;
+      border-left:3px solid var(--cat-ginger);background:var(--cat-cream);border-radius:0 8px 8px 0;
+    }
+    .insight-ev-item.is-counter{border-left-color:#9E9E9E}
+    .insight-ev-btn{
+      background:none;border:none;padding:0;font:inherit;font-weight:800;color:var(--cat-ginger-deep);
+      text-decoration:underline;cursor:pointer;text-align:left;
+    }
+    .insight-limitations{font-size:.77rem;line-height:1.65;color:var(--cat-ink-soft);font-weight:600;margin-top:6px}
+    .insight-next-list{margin:8px 0 0;padding-left:20px}
+    .insight-next-list li{font-size:.8rem;line-height:1.7;font-weight:600;margin-bottom:5px}
+    .insight-section-title{
+      font-size:.82rem;font-weight:800;color:var(--cat-ginger-deep);
+      margin:14px 0 6px;padding-bottom:4px;border-bottom:1px dashed var(--cat-line);
+    }
+    .insight-audit-ok{font-size:.79rem;font-weight:700;color:var(--cat-ok)}
+    .insight-audit-bad{font-size:.79rem;font-weight:700;color:var(--cat-warn);line-height:1.6}
+
+    /* ── 输入区 ───────────────────────────────────────────── */
+    .insight-composer{
+      flex-shrink:0;border-top:1px solid var(--cat-line);
+      background:rgba(255,249,240,.92);padding:12px 18px 14px;
+    }
+    .insight-composer-bar{
+      display:flex;gap:10px;align-items:flex-end;
+      background:var(--cat-milk);border:1.5px solid var(--cat-line);border-radius:14px;padding:8px 10px;
+    }
+    .insight-composer textarea{
+      flex:1;min-width:0;border:none;background:transparent;resize:none;outline:none;
+      font-family:inherit;font-size:.9rem;line-height:1.6;color:var(--cat-ink);
+      max-height:140px;padding:4px 2px;
+    }
+    .insight-send-btn{
+      flex-shrink:0;width:34px;height:34px;border:none;border-radius:50%;
+      background:var(--cat-ginger);color:#fff;cursor:pointer;
+      display:flex;align-items:center;justify-content:center;transition:opacity .15s;
+    }
+    .insight-send-btn:hover:not(:disabled){background:var(--cat-ginger-deep)}
+    .insight-send-btn:disabled{opacity:.4;cursor:not-allowed}
+    .insight-send-btn svg{width:17px;height:17px}
+
+    /* ── 报告内动作按钮（洞察专属：只有「继续探索」）────────── */
+    .insight-msg-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+    .insight-btn{
+      padding:7px 15px;border:none;border-radius:999px;font-size:.78rem;font-weight:800;
+      cursor:pointer;font-family:inherit;background:var(--cat-ginger);color:#fff;
+    }
+    .insight-btn.ghost{background:var(--cat-milk);color:var(--cat-ink);border:1.5px solid var(--cat-line)}
+    .insight-btn:disabled{opacity:.45;cursor:not-allowed}
+
+    /* ── 浮层（证据下钻）───────────────────────────────────── */
+    .insight-overlay{
+      position:fixed;inset:0;background:rgba(59,42,28,.42);display:none;
+      align-items:center;justify-content:center;padding:24px;z-index:60;
+    }
+    .insight-overlay.is-open{display:flex}
+    .insight-overlay-box{
+      background:var(--cat-milk);border-radius:16px;max-width:760px;width:100%;
+      max-height:82vh;overflow:auto;padding:22px 24px;border:1.5px solid var(--cat-line);
+    }
+    .insight-overlay-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:8px}
+    .insight-overlay-title{font-size:.9rem;font-weight:800}
+    .insight-overlay-meta{font-size:.76rem;font-weight:700;color:var(--cat-ink-soft);margin-bottom:10px}
+    .insight-overlay-close{
+      border:none;background:transparent;font-size:1.3rem;line-height:1;cursor:pointer;
+      color:var(--cat-ink-soft);padding:0 4px;
+    }
+    .insight-overlay-text{font-size:.84rem;line-height:1.75;font-weight:600;white-space:pre-wrap;word-break:break-word}
+    .insight-overlay-text mark{background:var(--cat-butter);padding:1px 3px;border-radius:4px}
+    .insight-overlay-comments{margin-top:14px}
+    .insight-overlay-comments h4{font-size:.8rem;font-weight:800;margin:0 0 6px}
+    .insight-comment{
+      font-size:.8rem;line-height:1.65;font-weight:600;padding:6px 10px;margin-bottom:4px;
+      border-left:3px solid var(--cat-line);background:var(--cat-cream);border-radius:0 8px 8px 0;
+    }
+    .insight-comment.is-matched{border-left-color:var(--cat-ginger);background:var(--cat-butter)}
+    .insight-overlay-boundary{
+      margin-top:12px;font-size:.75rem;line-height:1.6;color:var(--cat-ink-soft);
+      font-weight:600;padding-top:8px;border-top:1px dashed var(--cat-line);
+    }
+    .insight-overlay-empty{font-size:.8rem;color:var(--cat-ink-soft);font-weight:600}
+    /* ── 历史会话（模块 C · P4 · A9）──────────────────────────────── */
+    .insight-history-row{
+      padding:10px 12px;margin-bottom:6px;cursor:pointer;border-radius:10px;
+      border:1px solid var(--cat-line);background:var(--cat-cream);
+      display:flex;align-items:center;gap:10px;
+      transition:background .15s ease,border-color .15s ease;
+    }
+    .insight-history-row:hover{background:var(--cat-butter);border-color:var(--cat-ginger)}
+    /* 删除图标：默认淡出，悬停该行才明显（避免误点） */
+    .insight-history-del{
+      flex:none;width:26px;height:26px;line-height:1;padding:0;
+      display:inline-flex;align-items:center;justify-content:center;
+      border-radius:8px;border:1px solid transparent;background:transparent;
+      color:var(--cat-ink-soft);cursor:pointer;
+      opacity:.45;transition:opacity .15s ease,color .15s ease,background .15s ease;
+    }
+    /* 与创作路径一致的垃圾桶图标：随按钮字号缩放 */
+    .insight-history-del svg{width:15px;height:15px;display:block}
+    .insight-history-row:hover .insight-history-del{opacity:1}
+    .insight-history-del:hover{color:var(--cat-err);background:#fef2f2;border-color:#fecaca}
+    .insight-history-del:disabled{opacity:.3;cursor:default}
+    .insight-history-main{flex:1;min-width:0}
+    .insight-history-goal{
+      font-size:.85rem;font-weight:800;color:var(--cat-ink);line-height:1.5;
+      overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+    }
+    .insight-history-meta{
+      margin-top:4px;font-size:.72rem;font-weight:600;color:var(--cat-ink-soft);
+    }
+  </style>
+</head>
+<body>
+  <div class="insight-app">
+    <!-- ══ 顶栏（**只有通用元素**：标题 / 新会话 / 回首页）══════════ -->
+    <header class="insight-topbar">
+      <div>
+        <h1>用户与内容洞察</h1>
+        <p class="insight-sub">说清你想了解什么，一起把这个领域讲明白</p>
+      </div>
+      <div class="insight-topbar-actions">
+        <button type="button" class="insight-btn ghost" id="btnHistory">历史</button>
+        <button type="button" class="insight-btn ghost" id="btnNewSession">新会话</button>
+        <a class="insight-hint" href="/static/index.html">← 首页</a>
+      </div>
+    </header>
+
+    <!-- ══ 历史会话（模块 C · P4 · A9）══════════════════════════════ -->
+    <div class="insight-overlay" id="historyOverlay" aria-hidden="true">
+      <div class="insight-overlay-box">
+        <div class="insight-overlay-head">
+          <div class="insight-overlay-title">历史洞察</div>
+          <button type="button" class="insight-overlay-close" id="historyClose" aria-label="关闭">×</button>
+        </div>
+        <div class="insight-overlay-text" id="historyList"></div>
+      </div>
+    </div>
+
+    <div class="insight-workspace">
+      <section class="insight-chat-pane" aria-label="对话">
+    <!-- ══ 状态条 ═══════════════════════════════════════════════ -->
+    <div class="insight-statusbar">
+      <span class="insight-pill" id="stagePill">created</span>
+      <span class="insight-hint" id="sessionMeta">未开始</span>
+    </div>
+
+        <!-- 采集进度 -->
+        <div class="insight-banner" id="collectingBanner" aria-live="polite">
+          <span class="insight-spin" aria-hidden="true"></span>
+          <span id="collectingText">正在检索笔记…</span>
+        </div>
+
+        <!-- 报告生成阶段进度渲染在消息流内（见 paintStagePanel），不占页面常驻区域 -->
+
+        <!-- 消息流 -->
+        <div class="insight-chat" id="chatLog"></div>
+
+        <!-- 输入区 -->
+        <div class="insight-composer">
+          <div class="insight-composer-bar">
+            <textarea id="userInput" rows="1"
+              placeholder="想了解什么直接说…例如：独居青年在出租屋里的真实困扰"></textarea>
+            <button type="button" class="insight-send-btn" id="btnSend" title="发送" aria-label="发送">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+                   stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M22 2L11 13"/><path d="M22 2l-7 20-4-9-9-4 20-7z"/>
+              </svg>
+            </button>
+          </div>
+          <p class="insight-hint" id="composerHint" style="margin:6px 0 0">
+            说清你想了解的东西，助手会先帮你把范围问清楚，再去找真实笔记。
+          </p>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <script type="module">
+    import {
+      buildInsightScopeBody,
+      insightApi,
+      INSIGHT_STAGE_LABEL,
+      humanInsightProgress,
+    } from '/static/js/insight_chat_core.js';
+    import { esc } from '/static/js/evidence_view_models.js';
+    import { buildReportPreview } from '/static/js/insight_report_layer_view.js';
+
+    const $ = (id) => document.getElementById(id);
+
+    // ── 状态 ──────────────────────────────────────────────────────
+    let sessionId = null;
+    let session = null;
+    // 新研究报告（`report_layer.json` 的渲染视图）。
+    // ⚠️ 这是聊天状态判断的**唯一**报告来源；旧 `exploration_report` 不再参与判断。
+    let reportLayer = null;
+    let awaitingReply = false;
+    let collecting = false;
+    let busy = false;
+    // 「开始探索」请求进行中：防止异步等待期间重复点击（预览只能消费一次）。
+    let exploring = false;
+    let pollTimer = null;
+    let activeRunId = null;
+
+    // ══ 消息渲染 ══════════════════════════════════════════════════
+
+    function makeMsgRow(role, content) {
+      const row = document.createElement('div');
+      row.className = 'insight-msg-row is-' + role;
+      const av = document.createElement('div');
+      av.className = 'insight-avatar';
+      av.textContent = role === 'user' ? '我' : '助';
+      const bubble = document.createElement('div');
+      bubble.className = 'insight-bubble';
+      bubble.textContent = content || '';
+      row.appendChild(av);
+      row.appendChild(bubble);
+      return row;
+    }
+
+    function appendThinkingRow(log) {
+      const row = document.createElement('div');
+      row.className = 'insight-msg-row is-assistant';
+      const av = document.createElement('div');
+      av.className = 'insight-avatar';
+      av.textContent = '助';
+      const bubble = document.createElement('div');
+      bubble.className = 'insight-bubble';
+      const think = document.createElement('div');
+      think.className = 'insight-thinking';
+      think.innerHTML = '<span></span><span></span><span></span>';
+      bubble.appendChild(think);
+      row.appendChild(av);
+      row.appendChild(bubble);
+      log.appendChild(row);
+    }
+
+    /** 机器状态消息（采集/预览等）⇒ **不展示**（只展示 Agent 对用户说的话）。 */
+    function shouldHideMessage(m) {
+      if (!m) return true;
+      if (m.kind === 'error') return false;
+      const hide = {
+        insight_preview: true,
+        insight_run_start: true,
+        insight_run_done: true,
+        insight_research_done: true,
+      };
+      if (!hide[m.action]) return false;
+      if (m.kind === 'chat') return false;
+      return true;
+    }
+
+    function renderMessages() {
+      const log = $('chatLog');
+      log.innerHTML = '';
+      const msgs = (session && session.messages) || [];
+
+      if (!msgs.length) {
+        log.appendChild(makeMsgRow(
+          'system',
+          '说说你想了解什么就行，比如「想了解独居青年在出租屋里的真实困扰」。'
+        ));
+        log.scrollTop = log.scrollHeight;
+        return;
+      }
+      msgs.forEach((m) => {
+        if (shouldHideMessage(m)) return;
+        const role = m.role === 'user'
+          ? 'user'
+          : (m.role === 'assistant' ? 'assistant' : 'system');
+        const row = makeMsgRow(role, m.content || '');
+        if (m.kind === 'error') row.className = 'insight-msg-row is-error';
+        log.appendChild(row);
+      });
+      if (awaitingReply) appendThinkingRow(log);
+      // 阶段进度是聊天流里的一条回复 ⇒ 重绘消息流后必须重新挂回。
+      paintStagePanel();
+      // 新研究报告 ⇒ 只放**预览入口卡**；完整报告在独立页面（`insight_report.html`）。
+      if (reportLayer) log.appendChild(buildReportLayerCard(reportLayer));
+      log.scrollTop = log.scrollHeight;
+    }
+
+    /**
+     * 报告预览入口卡：只做容器，内容由 `insight_report_layer_view.js` 生成。
+     *
+     * ⚠️ 不再把整份报告塞进消息流（两千多字 + 与旧报告卡重复）。
+     */
+    function buildReportLayerCard(view) {
+      const card = document.createElement('div');
+      card.className = 'insight-report-card insight-report-layer';
+      card.innerHTML = buildReportPreview(view);
+      return card;
+    }
+
+    // ══ 洞察报告卡（⭐ 独立结构化成果）═════════════════════════════
+
+    // ══ 状态 / UI ══════════════════════════════════════════════════
+
+    function setStageUI() {
+      const stage = (session && session.stage) || 'created';
+      $('stagePill').textContent = INSIGHT_STAGE_LABEL[stage] || stage;
+      const pill = $('stagePill');
+      pill.className = 'insight-pill';
+      if (collecting) pill.classList.add('run');
+      else if (stage === 'evidence_ready') pill.classList.add('ok');
+      else if (stage === 'clarifying') pill.classList.add('warn');
+
+      let meta = '未开始';
+      if (session) {
+        meta = '洞察模式 · 研究路径在会话创建时固定';
+      }
+      $('sessionMeta').textContent = meta;
+    }
+
+    function setCollectingUI(on, text) {
+      collecting = !!on;
+      const banner = $('collectingBanner');
+      if (on) {
+        $('collectingText').textContent = text || '正在检索笔记…';
+        banner.classList.add('is-on');
+      } else {
+        banner.classList.remove('is-on');
+      }
+      syncDisabled();
+      setStageUI();
+    }
+
+    function setBusy(on) {
+      busy = !!on;
+      syncDisabled();
+    }
+
+    function syncDisabled() {
+      const blocked = busy || collecting;
+      $('btnSend').disabled = blocked;
+      $('userInput').disabled = collecting;
+    }
+
+    // ══ 报告生成阶段进度（只渲染后端真实状态）═══════════════════════
+    //
+    // ⚠️ 没有百分比、不按时间推测、前端不自行推进阶段。
+    // ⚠️ A 与 B 在后端是**并行**的（`asyncio.gather`）⇒ 并排展示，
+    //    不能画成先 A 后 B 的线性步骤。
+    let stagePollTimer = null;
+    let stageRunning = false;
+    let lastStages = null;
+
+    const STAGE_LABEL = {
+      materials: '研究材料收集',
+      a_layer: 'A 层：研究发现提取',
+      b_layer: 'B 层：发现深化与分析',
+      c_layer: 'C 层：创作机会分析',
+      report_layer: '报告组织与生成',
+    };
+    const STAGE_STATE_TAG = {
+      pending: '等待执行',
+      running: '执行中',
+      done: '已完成',
+      failed: '执行失败',
+      reused: '已复用检查点',
+      skipped: '已跳过',
+    };
+
+    function stageStateOf(stages, key) {
+      const v = stages && stages[key];
+      return STAGE_STATE_TAG[v] ? v : (v ? 'running' : 'pending');
+    }
+
+    let lastPipeline = null;
+
+    /**
+     * 收到后端进度 ⇒ 只记录，由 `paintStagePanel` 决定怎么画。
+     *
+     * ⚠️ 面板是**聊天流里的一条回复**，不是页面常驻状态条：`renderMessages`
+     *    会清空消息流，所以每次都要重新挂到末尾。
+     */
+    function renderStagePanel(data) {
+      lastPipeline = (data && data.pipeline) || null;
+      paintStagePanel();
+    }
+
+    function paintStagePanel() {
+      const log = $('chatLog');
+      if (!log) return;
+      const pipe = lastPipeline || {};
+      const stages = pipe.stages || {};
+      let panel = document.getElementById('stagePanel');
+      if (!Object.keys(stages).length) {
+        if (panel) panel.remove();
+        return;
+      }
+      lastStages = stages;
+
+      if (!panel) {
+        panel = document.createElement('div');
+        panel.className = 'insight-stages';
+        panel.id = 'stagePanel';
+        panel.setAttribute('aria-live', 'polite');
+        panel.innerHTML =
+          '<div class="insight-stages-head">' +
+          '<span class="insight-stages-title">报告生成进度</span>' +
+          '<span class="insight-hint" id="stagePanelHint"></span>' +
+          '</div><div class="insight-stages-body" id="stageList"></div>';
+      }
+      // 始终放在消息流末尾，但**在报告预览卡之前**：进度属于过程，报告是结果。
+      // ⚠️ 轮询会在消息流已重绘之后再调用，所以不能只 append 到末尾。
+      const reportCard = log.querySelector('.insight-report-layer');
+      if (reportCard) log.insertBefore(panel, reportCard);
+      else log.appendChild(panel);
+
+      const hint = $('stagePanelHint');
+      const anyFailed = Object.values(stages).some((s) => s === 'failed');
+      const anyRunning = Object.values(stages).some((s) => s === 'running');
+      // ⚠️ 以 stages 的真实状态为准：`last_error` 可能已被后续成功运行清空，
+      //    但失败记录仍在 stages 里（刷新后尤其明显）。
+      if (anyFailed) hint.textContent = '有阶段失败，可重试';
+      else if (anyRunning) hint.textContent = '进行中…';
+      else hint.textContent = '已完成';
+
+      // 展示分组：A/B 同一行（并行），其余单行。
+      const groups = [['materials'], ['a_layer', 'b_layer'], ['c_layer'], ['report_layer']];
+      const list = $('stageList');
+      list.innerHTML = '';
+      groups.forEach((group) => {
+        const row = document.createElement('div');
+        row.className = group.length > 1 ? 'insight-stage-pair' : 'insight-stage-single';
+        group.forEach((key) => {
+          const state = stageStateOf(stages, key);
+          const card = document.createElement('div');
+          card.className = 'insight-stage is-' + state;
+
+          const dot = document.createElement('span');
+          dot.className = 'insight-stage-dot';
+          const name = document.createElement('span');
+          name.className = 'insight-stage-name';
+          name.textContent = STAGE_LABEL[key] || key;
+          const tag = document.createElement('span');
+          tag.className = 'insight-stage-tag';
+          tag.textContent = STAGE_STATE_TAG[state] || state;
+
+          card.appendChild(dot);
+          card.appendChild(name);
+          card.appendChild(tag);
+
+          if (state === 'failed') {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'insight-stage-retry';
+            btn.textContent = '重试';
+            btn.disabled = stageRunning;
+            btn.addEventListener('click', () => retryFromStage(key));
+            card.appendChild(btn);
+          }
+          row.appendChild(card);
+        });
+        list.appendChild(row);
+      });
+    }
+
+    function stopStagePoll() {
+      if (stagePollTimer) clearInterval(stagePollTimer);
+      stagePollTimer = null;
+    }
+
+    function beginStagePoll() {
+      stopStagePoll();
+      // 3 秒一次，读的是后端真实状态；不做任何时间估算。
+      const tick = async () => {
+        if (!sessionId) return;
+        try {
+          renderStagePanel(await insightApi.getInsightProgress(sessionId));
+        } catch (e) {
+          /* 进度读取失败不影响主流程 */
+        }
+      };
+      // ⚠️ 先立刻读一次：否则面板最多 3 秒仍显示上一次的中间态。
+      tick();
+      stagePollTimer = setInterval(tick, 3000);
+    }
+
+    /**
+     * 从指定阶段重跑。
+     *
+     * ⚠️ 前端**不推算**要重跑什么：只把 `from_stage` 交给后端，
+     *    由后端失效下游产物、复用上游检查点。
+     * ⚠️ 同一时间只允许一次；后端也有并发保护（返回 `busy`）。
+     */
+    async function retryFromStage(stage) {
+      if (!sessionId || stageRunning) return;
+      stageRunning = true;
+      renderStagePanel({ pipeline: { stages: lastStages || {}, stage: stage } });
+      await appendMessage('正在从「' + (STAGE_LABEL[stage] || stage) + '」重跑…', {
+        kind: 'status',
+      });
+      // ⚠️ 重跑是同步阻塞请求（单层实测可达数分钟）⇒ 必须开启阶段轮询，
+      //    否则面板在整个重跑期间保持原样，看起来像没反应。
+      beginStagePoll();
+      try {
+        const out = await insightApi.runInsightResearch(sessionId, { from_stage: stage });
+        if (out && out.status === 'busy') {
+          await appendMessage(out.error || '任务仍在执行中，请稍后再试。', { kind: 'error' });
+        } else if (out && out.status === 'ok') {
+          await appendMessage('重跑完成，报告已更新。', { kind: 'status' });
+        } else {
+          await appendMessage('重跑未成功：' + ((out && out.error) || '未知原因'),
+            { kind: 'error' });
+        }
+        session = await insightApi.getSession(sessionId);
+        await refreshReportLayer();
+        renderMessages();
+        setStageUI();
+        renderStagePanel(await insightApi.getInsightProgress(sessionId));
+      } catch (e) {
+        await appendMessage('重跑请求失败：' + (e.message || String(e)), { kind: 'error' });
+      } finally {
+        stageRunning = false;
+        // 轮询必须在这里停：否则重跑结束后仍在后台每 3 秒请求一次。
+        stopStagePoll();
+        renderStagePanel({ pipeline: { stages: lastStages || {}, stage: '' } });
+      }
+    }
+
+    /**
+     * 追加一条消息（**真实落盘**到服务端 —— 模块 C · P4 · A8）。
+     *
+     * ⚠️ **旧实现只改前端内存**（`session.messages.push`）⇒ 刷新即丢，
+     *    且服务端从未收到用户的原话。
+     *    ⇒ 改为走**已存在**的 `POST /research-sessions/{id}/messages`。
+     *
+     * ⚠️ **`role == "user"` 不经过服务端去重** ⇒ 这里**不得**再本地 push 一份，
+     *    否则会**双写**（同一条用户消息出现两次）。
+     *    ⇒ 一律**用服务端返回的会话**刷新前端状态。
+     *
+     * ⚠️ 失败时**不静默**：至少本地显示，让用户知道自己说了什么。
+     */
+    async function appendMessage(content, meta) {
+      const m = Object.assign(
+        { role: 'assistant', content: content, kind: 'chat', action: 'insight_chat' },
+        meta || {}
+      );
+      if (!sessionId) {
+        if (!session) return;
+        session.messages = (session.messages || []).concat([m]);
+        renderMessages();
+        return;
+      }
+      try {
+        const rec = await insightApi.appendMessage(sessionId, m);
+        if (rec) {
+          session = rec;
+        }
+      } catch (e) {
+        // ⚠️ 落盘失败 ⇒ 如实告知，且保留本地一条（避免用户的话凭空消失）。
+        await appendMessageLocally(m, '（这条没能保存到服务器）');
+        return;
+      }
+      renderMessages();
+    }
+
+    /** 本地追加一条消息（**不落盘**）—— 仅用于落盘失败的兜底。 */
+    function appendMessageLocally(m, prefix) {
+      session.messages = (session.messages || []).concat([
+        Object.assign({}, m, { content: prefix ? (prefix + ' ' + m.content) : m.content }),
+      ]);
+      renderMessages();
+    }
+
+    // ══ 会话 ══════════════════════════════════════════════════════
+
+    // ⚠️ 模块 C · P4 · A9：**当前会话 ID 存 `localStorage`** ⇒ 刷新后可找回。
+    const LS_SESSION_KEY = 'xhs_insight_session_id';
+
+    function rememberSession(id) {
+      try {
+        if (id) localStorage.setItem(LS_SESSION_KEY, String(id));
+        else localStorage.removeItem(LS_SESSION_KEY);
+      } catch (e) { /* 隐私模式等 ⇒ 忽略 */ }
+    }
+
+    function recallSessionId() {
+      try {
+        return String(localStorage.getItem(LS_SESSION_KEY) || '').trim();
+      } catch (e) {
+        return '';
+      }
+    }
+
+    async function ensureSession(goal) {
+      if (sessionId && session) return;
+      session = await insightApi.createSession({
+        user_goal_raw: goal || '',
+        // ⛔ 不传 account_id（洞察不需要创作账号）
+        research_path: 'insight',
+      });
+      sessionId = session.research_session_id;
+      rememberSession(sessionId);
+      renderMessages();
+      setStageUI();
+    }
+
+    /**
+     * 刷新后恢复当前洞察会话（模块 C · P4 · A9）。
+     *
+     * ⚠️ 恢复**消息 + 报告 + 阶段**（不恢复输入框内容 —— 那不是会话的一部分）。
+     * ⚠️ 恢复失败（如会话已被删）⇒ 安静地清掉本地记录，不报错打扰用户。
+     */
+    /**
+     * 读取新研究报告（report_layer 视图）。
+     *
+     * ⚠️ 只读本会话选定 run；服务端缺失时返回 `available=false`
+     * ⇒ 这里如实保存，由渲染函数显示「暂无报告」，**不**伪造内容。
+     */
+    async function refreshReportLayer() {
+      if (!sessionId) {
+        reportLayer = null;
+        return;
+      }
+      try {
+        reportLayer = await insightApi.getResearchReport(sessionId);
+      } catch (e) {
+        reportLayer = { available: false, reason: '研究报告读取失败：' + (e.message || String(e)) };
+      }
+    }
+
+    async function restoreSession() {
+      const sid = recallSessionId();
+      if (!sid) return false;
+      try {
+        const rec = await insightApi.getSession(sid);
+        if (!rec || !rec.research_session_id) return false;
+        sessionId = rec.research_session_id;
+        session = rec;
+        await refreshReportLayer();
+        renderMessages();
+        setStageUI();
+        // ⚠️ 刷新后必须重新读后端阶段状态（不能靠前端内存），
+        //    否则页面显示与真实执行状态不一致。
+        try {
+          renderStagePanel(await insightApi.getInsightProgress(sessionId));
+        } catch (e) { /* 进度读取失败不影响会话恢复 */ }
+        // ⚠️ 恢复时若采集仍在跑 ⇒ 续上轮询（否则用户会以为卡住了）。
+        const rid = rec.active_run_id;
+        if (rid && (rec.stage === 'running')) beginPoll(rid);
+        return true;
+      } catch (e) {
+        rememberSession('');
+        return false;
+      }
+    }
+
+    function startFreshSession() {
+      stopPoll();
+      stopStagePoll();
+      sessionId = null;
+      session = null;
+      reportLayer = null;
+      awaitingReply = false;
+      // ⚠️ 阶段进度必须一起清空：它现在挂在消息流里，
+      //    否则新会话会显示上一个会话的阶段状态（实测过）。
+      lastPipeline = null;
+      lastStages = null;
+      const stalePanel = document.getElementById('stagePanel');
+      if (stalePanel) stalePanel.remove();
+      setCollectingUI(false);
+      $('userInput').value = '';
+      rememberSession('');
+      renderMessages();
+      setStageUI();
+    }
+
+    $('btnNewSession').addEventListener('click', startFreshSession);
+
+    // ── 历史会话（模块 C · P4 · A9）──────────────────────────────────
+
+    /**
+     * 打开历史浮层并加载洞察历史会话。
+     *
+     * ⚠️ 用**洞察专属端点** `/research-sessions/insight-history`
+     *    （服务端保证只返回 insight 会话；创作会话不会混进来）。
+     */
+    /**
+     * 删除历史会话。
+     *
+     * ⚠️ 与创作路径（`topic_research.html` 的 `deleteHistorySession`）同一套做法：
+     *    二次确认 → 调同一个 DELETE 端点 → 成功/失败都用页面内提示（不用 alert）
+     *    → 删除后**重新拉取**列表（而不是本地移除一行，避免与服务端不一致）。
+     */
+    async function deleteHistorySession(sid, goal) {
+      if (!sid) return;
+      const ok = window.confirm(
+        '确定删除「' + goal + '」？\n会终止该会话下进行中的采集，删除后不可恢复。'
+      );
+      if (!ok) return;
+      try {
+        await insightApi.deleteSession(sid);
+        if (sid === sessionId) {
+          // ⚠️ 必须走 `startFreshSession()`（与点「新会话」完全同一条路径）：
+          //    它清阶段面板、采集态、输入框、localStorage 并重绘。
+          //    只置空 session 再 renderMessages() 会留下半截状态
+          //    （欢迎语 + toast 混在一起，阶段条也没归位）。
+          startFreshSession();
+        } else {
+          localToast('已删除 ' + goal + '，相关采集已终止。');
+        }
+        await openHistory();
+      } catch (e) {
+        localToast('删除失败：' + (e.message || String(e)));
+      }
+    }
+
+    async function openHistory() {
+      const overlay = $('historyOverlay');
+      const list = $('historyList');
+      list.innerHTML = '<div class="insight-overlay-empty">加载中…</div>';
+      overlay.classList.add('is-open');
+      overlay.setAttribute('aria-hidden', 'false');
+      let rows = [];
+      try {
+        rows = await insightApi.insightHistory(30);
+      } catch (e) {
+        list.innerHTML = '<div class="insight-overlay-empty">历史加载失败：' +
+          (e.message || String(e)) + '</div>';
+        return;
+      }
+      if (!rows || !rows.length) {
+        list.innerHTML = '<div class="insight-overlay-empty">还没有历史洞察会话。</div>';
+        return;
+      }
+      list.innerHTML = '';
+      rows.forEach((r) => {
+        const row = document.createElement('div');
+        row.className = 'insight-history-row';
+        const goal = String(r.user_goal_raw || '').trim() || '（无标题）';
+        const stage = INSIGHT_STAGE_LABEL[r.stage] || r.stage || '';
+        // ⚠️ 历史旧报告与新报告必须**区分**：旧容器不参与聊天 / 读取 / 入口判断，
+        //    这里只如实标注，避免让人误以为它还能打开。
+        const badge = r.has_report
+          ? '已出报告'
+          : (r.legacy_report ? '历史旧报告（不可追问）' : stage);
+        row.innerHTML = '<div class="insight-history-main">' +
+          '<div class="insight-history-goal"></div>' +
+          '<div class="insight-history-meta"></div></div>' +
+          '<button type="button" class="insight-history-del" title="删除会话"' +
+          ' aria-label="删除 ' + goal + '">' + HIST_TRASH_SVG + '</button>';
+        row.querySelector('.insight-history-goal').textContent = goal;
+        row.querySelector('.insight-history-meta').textContent =
+          badge + ' · ' + (r.message_count || 0) + ' 条消息';
+
+        // 删除：必须 stopPropagation，否则会先触发整行的「打开会话」。
+        const delBtn = row.querySelector('.insight-history-del');
+        delBtn.addEventListener('click', (ev) => {
+          ev.stopPropagation();
+          deleteHistorySession(r.research_session_id, goal);
+        });
+
+        row.addEventListener('click', async () => {
+          $('historyOverlay').classList.remove('is-open');
+          $('historyOverlay').setAttribute('aria-hidden', 'true');
+          stopPoll();
+          try {
+            const rec = await insightApi.getSession(r.research_session_id);
+            sessionId = rec.research_session_id;
+            session = rec;
+            await refreshReportLayer();
+            rememberSession(sessionId);
+            renderMessages();
+            setStageUI();
+            try {
+              renderStagePanel(await insightApi.getInsightProgress(sessionId));
+            } catch (e) { /* 忽略 */ }
+            const rid = rec.active_run_id;
+            if (rid && rec.stage === 'running') beginPoll(rid);
+          } catch (e) {
+            await appendMessage('这个会话打不开：' + (e.message || String(e)),
+              { kind: 'error' });
+          }
+        });
+        list.appendChild(row);
+      });
+    }
+
+    $('btnHistory').addEventListener('click', openHistory);
+    $('historyClose').addEventListener('click', () => {
+      $('historyOverlay').classList.remove('is-open');
+      $('historyOverlay').setAttribute('aria-hidden', 'true');
+    });
+    $('historyOverlay').addEventListener('click', (e) => {
+      if (e.target === $('historyOverlay')) {
+        $('historyOverlay').classList.remove('is-open');
+        $('historyOverlay').setAttribute('aria-hidden', 'true');
+      }
+    });
+
+    // ══ 主流程：说目标 → 澄清 → 探索 → 报告 → 追问 ═════════════════
+
+    async function handleUserText(text) {
+      const latest = (text || '').trim();
+      if (!latest) return;
+      if (collecting) {
+        localToast('还在检索笔记，等这轮结束再继续聊。');
+        return;
+      }
+      await ensureSession(latest);
+
+      // ── 已有研究报告 ⇒ 走对话（围绕报告与证据交流）─────────────────
+      if (reportLayer && reportLayer.available) {
+        await runInsightChatTurn(latest);
+        return;
+      }
+
+      // ── 已有 brief 且 ready ⇒ 询问是否开始探索 ────────────────────
+      const brief = (session && session.research_brief) || null;
+      if (brief && brief.status === 'ready' && session.crawl_preview) {
+        await runInsightChatTurn(latest);
+        return;
+      }
+
+      // ── 第一轮：意图分析（可能澄清）────────────────────────────────
+      // ⚠️ 模块 C · P4 · A8：**首条用户消息不重复落盘**。
+      //    `POST /research-sessions/insight` 创建会话时**已经把 `user_goal_raw`
+      //    写成一条 `role=user` 消息**（服务端 `create_session` 的既有行为）。
+      //    ⇒ 这里若再 append 一次 ⇒ **同一条用户原话出现两次**。
+      //    ⇒ 判据：**最后一条用户消息**就是本轮内容 ⇒ 说明已落盘 ⇒ 跳过。
+      //    ⚠️ 用「最后一条」而非「任意一条」⇒ 用户真的重复同一句话时仍会被记录。
+      const userMsgs = (session.messages || []).filter((m) => m && m.role === 'user');
+      const lastUserMsg = userMsgs.length ? userMsgs[userMsgs.length - 1] : null;
+      const alreadyHasUserMsg =
+        !!lastUserMsg && String(lastUserMsg.content || '').trim() === latest;
+      if (!alreadyHasUserMsg) {
+        await appendMessage(latest, { role: 'user', action: 'insight_preview' });
+      }
+      const body = buildInsightScopeBody(latest, session);
+      let preview;
+      try {
+        preview = await insightApi.createPreview(body);
+      } catch (e) {
+        const d = e.detail;
+        const need = d && typeof d === 'object' &&
+          (d.error === 'retrieval_gated' || d.status === 'needs_clarification');
+        if (need) {
+          const b = d.brief || null;
+          const reply = (b && b.assistant_reply) || d.message || '再说细一点就行。';
+          await appendMessage(reply, { action: 'insight_preview' });
+          // ⚠️ 模块 C · P4 · A3：澄清态的 brief **也要落盘**
+          //    （否则刷新后连"在等澄清"这个状态都丢了）。
+          //    ⚠️ `creation_goal` 显式清空。
+          if (b) {
+            try {
+              session = await insightApi.patchSession(sessionId, {
+                research_brief: Object.assign({}, b, { creation_goal: '' }),
+                stage: 'clarifying',
+              });
+            } catch (e) {
+              session = await insightApi.getSession(sessionId);
+            }
+          } else {
+            session = await insightApi.getSession(sessionId);
+          }
+          session.research_brief = b;
+          session.stage = 'clarifying';
+          renderMessages();
+          setStageUI();
+          return;
+        }
+        await appendMessage('这轮没能开始：' + (e.message || String(e)),
+          { kind: 'error' });
+        return;
+      }
+
+      const pb = preview.research_brief || {};
+      const reply = pb.assistant_reply ||
+        ('我按「' + (pb.subject || latest) + '」来理解了，可以先找一批笔记看看场子。');
+      await appendMessage(reply, { action: 'insight_preview' });
+
+      // ⚠️ 模块 C · P4 · A3：**brief 必须落盘到服务端**。
+      //    `run_insight_research()` 硬依赖 `session.research_brief`
+      //    （前端内存里的它读不到）⇒ 不落盘 ⇒ 报告永远 `needs_clarification`。
+      //    ⇒ PATCH：`research_brief` + `stage` + `crawl_preview`。
+      //    ⚠️ `creation_goal` **显式清空**（洞察没有创作交付）。
+      //    ⚠️ **不传** `user_goal_raw`（创建时已写，重复写无意义）。
+      const briefToSave = Object.assign({}, pb, { creation_goal: '' });
+      const previewAnchor = {
+        preview_id: preview.preview_id,
+        scope_fingerprint: preview.scope_fingerprint,
+        composed_query: preview.composed_query || '',
+        effective_keywords: preview.effective_keywords || [],
+        scope_body: body,
+        expires_at: preview.expires_at || null,
+      };
+      try {
+        session = await insightApi.patchSession(sessionId, {
+          research_brief: briefToSave,
+          stage: 'brief_ready',
+          crawl_preview: previewAnchor,
+        });
+      } catch (e) {
+        await appendMessage('研究问题没能保存到服务器（' + (e.message || String(e)) +
+          '），这次可能生成不了报告。', { kind: 'error' });
+        session = await insightApi.getSession(sessionId);
+        renderMessages();
+        setStageUI();
+        return;
+      }
+      renderMessages();
+      setStageUI();
+      mountExploreButton();
+    }
+
+    /** 「开始探索」按钮（洞察专属：只启动检索，**没有**方向确认/选材/交接）。 */
+    function mountExploreButton() {
+      // ⚠️ 已有新报告 ⇒ 不再提供研究生成入口（一个会话只生成一份报告）。
+      if (reportLayer && reportLayer.available) return;
+      const log = $('chatLog');
+      const rows = log.querySelectorAll('.insight-msg-row.is-assistant');
+      const last = rows.length ? rows[rows.length - 1] : null;
+      if (!last) return;
+      if (last.querySelector('[data-insight-action="explore"]')) return;
+      const bar = document.createElement('div');
+      bar.className = 'insight-msg-actions';
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'insight-btn';
+      btn.setAttribute('data-insight-action', 'explore');
+      btn.textContent = '开始探索';
+      bar.appendChild(btn);
+      last.appendChild(bar);
+      btn.addEventListener('click', () => startExplore());
+    }
+
+    async function startExplore() {
+      // ⚠️ 防重入：`createRun` 是异步的，按钮在等待期间仍可点。
+      //    第二次点击会用**同一个** preview_id ⇒ 后端报
+      //    「该预览已用于创建任务」（预览一次性消费）。
+      //    实测：一次点击在会话里同时留下了这条错误和「开始检索了」。
+      if (exploring) return;
+      if (!session || !session.crawl_preview) return;
+      exploring = true;
+      const cp = session.crawl_preview;
+      const body = Object.assign({}, cp.scope_body || {}, {
+        preview_id: cp.preview_id,
+        scope_fingerprint: cp.scope_fingerprint,
+      });
+      setBusy(true);
+      // 立即给出反馈：请求返回前也有可见状态（否则点了像没反应）。
+      setCollectingUI(true, '正在准备检索…');
+      try {
+        const created = await insightApi.createRun(body);
+        // ⚠️ 模块 C · P4 · A3：**`active_run_id` 必须落盘**。
+        //    `run_insight_research()` 从 `session.active_run_id` 取 run；
+        //    若不落盘 ⇒ 它会**自己再发起一次采集**（`_start_crawl`）
+        //    ⇒ 重复采集 + 前端等的那次 run 与报告用的那次**不是同一个**。
+        //    ⚠️ 顺手把 `crawl_preview` 清掉（预览已消费 ⇒ 避免重复开搜）。
+        try {
+          session = await insightApi.patchSession(sessionId, {
+            active_run_id: created.run_id,
+            stage: 'running',
+            clear_crawl_preview: true,
+          });
+        } catch (e) {
+          session = await insightApi.getSession(sessionId);
+          session.active_run_id = created.run_id;
+          session.stage = 'running';
+        }
+        await appendMessage('开始检索了，稍等一下。', {
+          kind: 'status', action: 'insight_run_start', run_id: created.run_id,
+        });
+        // ⚠️ 进度框要**立刻**出现，而不是等材料收集完、研究开始时才出现。
+        //    此处只声明一个事实：材料收集正在执行（采集已启动）。
+        //    ⚠️ 不推进后续阶段：A/B/C/报告的状态一律由后端
+        //    `pipeline.stages` 覆盖（前端不自行推算）。
+        if (!lastPipeline || !Object.keys(lastPipeline.stages || {}).length) {
+          renderStagePanel({ pipeline: { stages: { materials: 'running' } } });
+        }
+        beginPoll(created.run_id);
+      } catch (e) {
+        setCollectingUI(false);
+        await appendMessage('启动检索失败：' + (e.message || String(e)) +
+          '。若预览过期，请重新说一次。', { kind: 'error' });
+        session = await insightApi.getSession(sessionId);
+        session.crawl_preview = null;
+        session.stage = 'clarifying';
+        renderMessages();
+        setStageUI();
+      } finally {
+        exploring = false;
+        setBusy(false);
+      }
+    }
+
+    // ── 采集轮询 ────────────────────────────────────────────────────
+
+    function stopPoll() {
+      if (pollTimer) clearInterval(pollTimer);
+      pollTimer = null;
+      activeRunId = null;
+    }
+
+    function beginPoll(runId) {
+      stopPoll();
+      activeRunId = runId;
+      setCollectingUI(true, '正在检索笔记…');
+      pollOnce(runId);
+      pollTimer = setInterval(() => pollOnce(runId), 2500);
+    }
+
+    async function pollOnce(runId) {
+      try {
+        const st = await insightApi.getRun(runId);
+        const human = humanInsightProgress(st);
+        setCollectingUI(true, human);
+        if (st.status === 'queued' || st.status === 'running') return;
+        stopPoll();
+        setCollectingUI(false);
+        if (st.status === 'failed' || st.status === 'interrupted') {
+          await appendMessage('这次检索没成功：' + (st.error || st.status) +
+            '。换个说法再试一次就行。', { kind: 'error' });
+          session = await insightApi.getSession(sessionId);
+          session.stage = 'brief_ready';
+          // 采集失败 ⇒ 撤掉本地声明的「材料收集中」，不留假进度。
+          renderStagePanel({ pipeline: { stages: {} } });
+          renderMessages();
+          setStageUI();
+          return;
+        }
+        await finishRun(runId);
+      } catch (e) {
+        setCollectingUI(true, '进度刷新暂时失败，仍在检索…');
+      }
+    }
+
+    async function finishRun(runId) {
+      setCollectingUI(true, '笔记找齐了，正在整理洞察…');
+      try {
+        const sync = await insightApi.syncRunMaterials(sessionId, {
+          run_id: runId,
+          merge: true,
+          crawl_phase: 'exploratory',
+        });
+        session = sync.session;
+        if (sync.error) {
+          await appendMessage('材料同步失败：' + sync.error, { kind: 'error' });
+          return;
+        }
+        await appendMessage('找到 ' + (sync.items || []).length +
+          ' 条相关内容，正在生成洞察报告…', {
+            kind: 'status', action: 'insight_run_done', run_id: runId,
+          });
+
+        // 触发洞察综合
+        // ⚠️ 这个 POST 是同步阻塞的（A/B/C/报告全在这一个请求里），
+        //    因此在它返回之前就启动阶段轮询，用户才能看到真实进度。
+        beginStagePoll();
+        stageRunning = true;
+        const out = await insightApi.runInsightResearch(sessionId);
+        stageRunning = false;
+        session = await insightApi.getSession(sessionId);
+        await refreshReportLayer();
+        if (out && out.status === 'already_reported') {
+          // ⚠️ 一个会话只生成一份新报告：不采集、不调 LLM，直接给现有报告入口。
+          //    会话不结束，后续聊天仍可围绕这份报告展开。
+          await appendMessage(
+            out.message ||
+              '本会话的研究报告已生成。如需研究其他主题或重新采集，请新建会话。',
+            { action: 'insight_research_done', run_id: out.report_run_id || runId }
+          );
+          session.stage = 'evidence_ready';
+        } else if (out && out.status === 'ok') {
+          session.stage = 'evidence_ready';
+          await appendMessage('洞察报告出来了。有疑问继续问我。', {
+            action: 'insight_research_done',
+          });
+        } else {
+          const why = (out && out.error) || '材料不足以形成结论';
+          await appendMessage('这次没能形成洞察报告：' + why, {
+            kind: 'error',
+          });
+          session.stage = 'materials_ready';
+        }
+        renderMessages();
+        setStageUI();
+      } catch (e) {
+        await appendMessage('生成洞察报告失败：' + (e.message || String(e)), { kind: 'error' });
+        session = await insightApi.getSession(sessionId);
+        renderMessages();
+        setStageUI();
+      } finally {
+        // ⚠️ 模块 C · P4 浏览器验收发现：**必须**在这里关闭采集态。
+        //    `pollOnce` 里只把 `collecting` 置 false（那只是横幅文案），
+        //    `finishRun` 全程 `setCollectingUI(true, ...)` ⇒ 结束后横幅仍是
+        //    `is-on` ⇒ **输入框与发送按钮永久禁用** ⇒ 用户无法继续追问。
+        setCollectingUI(false);
+        stageRunning = false;
+        stopStagePoll();
+        // 收尾时再读一次，确保面板显示的是最终状态而不是最后一次轮询的中间态。
+        try {
+          renderStagePanel(await insightApi.getInsightProgress(sessionId));
+        } catch (e) { /* 忽略 */ }
+      }
+    }
+
+    // ══ 洞察对话轮 ══════════════════════════════════════════════════
+
+    async function runInsightChatTurn(text) {
+      awaitingReply = true;
+      renderMessages();
+      try {
+        const res = await insightApi.insightChat(sessionId, { message: text });
+        session = res.session;
+        awaitingReply = false;
+        renderMessages();
+        setStageUI();
+        // ⚠️ 模块 C · P4 · A6：**不渲染补采建议条**。
+        //    补采执行链路尚不存在 ⇒ 渲染出来的按钮点了只会改文案、
+        //    没有任何请求 ⇒ 会让用户误以为「补采已提交」。
+        //    ⇒ 第一版隐藏；后端也已停止写 `insight_supplement`。
+        //    （字段保留在 schema 里，供未来扩展。）
+      } catch (e) {
+        awaitingReply = false;
+        await appendMessage('这轮没聊成：' + (e.message || String(e)), { kind: 'error' });
+        renderMessages();
+      }
+    }
+
+    /**
+     * 补采建议条（**已停用** —— 模块 C · P4 · A6）。
+     *
+     * ⚠️ **保留函数但不调用** —— 未来接入真实补采执行链路时的落点。
+     * ⚠️ 旧实现点击只改按钮文案（`已提交补充检索`），**不发任何请求**
+     *    ⇒ 是「看起来已提交、实际无人消费」的假入口。
+     */
+    function mountSupplementBar(keywords, reason) {
+      const log = $('chatLog');
+      const rows = log.querySelectorAll('.insight-msg-row.is-assistant');
+      const last = rows.length ? rows[rows.length - 1] : null;
+      if (!last) return;
+      if (last.querySelector('[data-insight-action="supplement"]')) return;
+      const bar = document.createElement('div');
+      bar.className = 'insight-msg-actions';
+      const label = (keywords || []).join('、');
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'insight-btn';
+      btn.setAttribute('data-insight-action', 'supplement');
+      btn.textContent = '补充检索「' + label + '」';
+      if (reason) btn.title = reason;
+      bar.appendChild(btn);
+      last.appendChild(bar);
+      btn.addEventListener('click', () => {
+        btn.disabled = true;
+        btn.textContent = '已提交补充检索';
+      });
+    }
+
+    // ══ 交互绑定 ══════════════════════════════════════════════════
+
+    function localToast(text) {
+      const log = $('chatLog');
+      log.appendChild(makeMsgRow('system', text));
+      log.scrollTop = log.scrollHeight;
+    }
+
+    // 与创作路径同一个垃圾桶图标（同一段 SVG，不另造图标）。
+    const HIST_TRASH_SVG =
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+      '<polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/>' +
+      '<path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/>' +
+      '</svg>';
+
+    $('btnSend').addEventListener('click', () => {
+      const el = $('userInput');
+      const text = el.value;
+      el.value = '';
+      autoGrow(el);
+      handleUserText(text);
+    });
+
+    $('userInput').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        $('btnSend').click();
+      }
+    });
+
+    function autoGrow(el) {
+      el.style.height = 'auto';
+      el.style.height = Math.min(el.scrollHeight, 140) + 'px';
+    }
+    $('userInput').addEventListener('input', (e) => autoGrow(e.target));
+
+    // ── 初始化 ─────────────────────────────────────────────────────
+    renderMessages();
+    setStageUI();
+    // ⚠️ 模块 C · P4 · A9：刷新后**恢复当前会话**（消息 + 报告 + 阶段）。
+    //    ⚠️ 失败静默（不是错误，只是没有可恢复的会话）。
+    restoreSession();
+  </script>
+</body>
+</html>

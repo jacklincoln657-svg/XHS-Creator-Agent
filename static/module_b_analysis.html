@@ -1,0 +1,392 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>账号内容分析（Agent 用）</title>
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/css/module-base.css" />
+  <style>
+    /* 页面专属样式（通用规范见 /static/css/module-base.css） */
+    .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+    .pill.warn{background:var(--st-warn-bg);color:var(--st-warn-fg)}
+    .pill.bad{background:var(--st-err-bg);color:var(--st-err-fg)}
+    .ext{background:#fff3e0;border:1px solid #ffcc80;padding:8px 10px;border-radius:10px;font-weight:700;font-size:13px;margin-bottom:8px}
+    /* 报告分节：替代卡片套卡片 */
+    .rpt-sec{padding:14px 0;border-bottom:1px solid var(--cat-line)}
+    .rpt-sec:last-child{border-bottom:none}
+    .rpt-h{font-size:15.5px;font-weight:800;color:var(--cat-ink);margin:0 0 8px}
+    .rpt-item{padding:10px 0;border-bottom:1px dashed var(--cat-line)}
+    .rpt-item:last-child{border-bottom:none}
+  </style>
+  <script src="/static/js/account_context.js"></script>
+  <script src="/static/js/direction_picker.js"></script>
+  <script src="/static/js/module_b_status.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <nav class="mnav"><a href="/static/index.html">← 首页</a><a href="/static/own_account.html">账号内容分析（个人用）</a></nav>
+  <h1>账号内容分析（Agent 用）</h1>
+  <p class="sub">把账号作品和评论拆成一条条带出处的结论：读者在要什么、哪些内容方向值得写、以及需要你确认的经验建议。这些结论会作为后续创作（选题、写稿）的依据。<br>本入口不是另一套给人读的账号报告 —— 人读的那份在 <a href="/static/own_account.html">账号内容分析（个人用）</a>。分析结果不会自动写入创作经验库，需人工审核后才成为正式经验。</p>
+
+  <div id="accountContext"></div>
+
+  <div class="card">
+    <p class="sub-title">① 选择账号数据</p>
+    <label>选择账号数据集</label>
+    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+      <select id="dsSelect" style="flex:1;min-width:200px;padding:9px 12px;border-radius:10px;border:1.5px solid var(--cat-line);font:inherit"></select>
+      <button type="button" id="refreshDs" class="ghost">刷新列表</button>
+    </div>
+    <input id="dsId" placeholder="ds_…" />
+    <div class="ext" id="capBox">能力：选择数据集后显示</div>
+  </div>
+
+  <div class="card">
+    <p class="sub-title">② 开始分析</p>
+    <p class="hint">对所选数据集做结构化分析：逐篇提炼读者需求与内容方向，输出带出处的结论、经验候选和可选方向。</p>
+    <div style="margin:10px 0">
+      <button id="startBtn">开始分析</button>
+    </div>
+    <p class="hint" id="meta"></p>
+    <p class="err" id="err"></p>
+    <div id="orphanTodo"></div>
+  </div>
+
+  <div class="card" id="out" style="display:none">
+    <h2 class="sect-title">分析结果</h2>
+    <div class="ext" id="roleBox"></div>
+    <div class="ext" id="perfBox"></div>
+    <div class="note-box warn ext" id="runErrBox" style="display:none"></div>
+    <div class="note-box info ext" id="limitsBox" style="display:none"></div>
+    <div class="card" style="box-shadow:none;background:#FFFDF9">
+      <p class="sub-title">分析详情</p>
+      <p id="stepBox" class="hint"></p>
+      <p id="gateBox" class="hint"></p>
+      <p id="metricBox" class="hint"></p>
+    </div>
+    <h3 class="sub-title">账号综合报告</h3>
+    <div id="synBox" class="scroll-box"></div>
+    <h3 class="sub-title">单篇评论</h3>
+    <div id="singleBox" class="scroll-box"></div>
+    <h3 class="sub-title">跨作品观察</h3>
+    <div id="crossBox" class="scroll-box"></div>
+    <h3 class="sub-title">经验候选（待人工审核）</h3>
+    <div id="candBox" class="scroll-box"></div>
+    <h3 class="sub-title">创作实验建议</h3>
+    <p class="hint">基于本次分析结果生成可执行、可验证的创作实验建议（需人工审核）。</p>
+    <div class="row" style="margin:8px 0">
+      <button type="button" id="expBtn">打开创作实验建议</button>
+    </div>
+    <p class="hint" id="expMeta"></p>
+    <h3 class="sub-title">内容方向（传给写稿页）</h3>
+    <p class="hint">
+      方向 id 来自本次分析归纳出的真实方向，用于写稿时匹配方向级创作经验。
+      不选也可以写 —— 方向为空只是不注入方向级经验，不影响独立创作。
+    </p>
+    <div id="dirBox"><p class="hint">本次分析完成后显示可选方向。</p></div>
+    <p class="hint" id="dirRelayHint"></p>
+    <div class="row" style="margin:8px 0">
+      <a id="dirWriteLink" href="/static/generate.html" style="color:#D4722A;font-weight:800;text-decoration:none">按此方向去写稿 ›</a>
+    </div>
+    <h3 class="sub-title">有限追问（不爬取）</h3>
+    <input id="fq" placeholder="基于已有证据提问…" />
+    <button id="askBtn">追问</button>
+    <pre id="fa"></pre>
+    <details class="fold">
+      <summary>原始 JSON</summary>
+      <pre id="raw"></pre>
+    </details>
+  </div>
+</div>
+<script>
+let aid=null, timer=null;
+const $=id=>document.getElementById(id);
+async function loadCaps(){
+  const id=$('dsId').value.trim();
+  if(!id){
+    $('capBox').textContent='能力：未选择账号数据集';
+    $('orphanTodo').innerHTML='';
+    return;
+  }
+  const r=await fetch('/api/own-account/datasets/'+id+'/capabilities');
+  const d=await r.json().catch(()=>({}));
+  if(!r.ok){$('capBox').textContent='能力：'+ (d.detail||r.status);return;}
+  const origin=(d.import_meta&&d.import_meta.declared_origin)||'尚未导入后台表现数据';
+  const roleCn={own:'自有账号',external_public:'外部公开账号',demo_account:'演示账号',simulated:'模拟身份'}[d.account_role]||d.account_role;
+  // 能力说明：人话分行，不再拼接 key=value
+  $('capBox').innerHTML=
+      `<b>账号性质：</b>${roleCn}　·　<b>作品表现对照：</b>${d.performance_comparison_available?'可用':'不可用（需导入后台导出数据）'}<br>`
+    + `<b>表现数据来源：</b>${origin}　·　<b>待确认归属：</b>${d.orphan_count||0} 条`
+    + ((d.analysis_capability_notes||[]).length?`<br><b>说明：</b>${d.analysis_capability_notes.join('　|　')}`:'');
+  // 待办提醒：待确认归属记录不得被折叠区藏住（处理界面已迁到「个人用」页）
+  const n=d.orphan_count||0;
+  $('orphanTodo').innerHTML = n
+    ? `<div class="note-box warn" style="margin-top:10px">有 <b>${n}</b> 条后台导入记录还没确认归属，确认后指标才会写入对应作品。
+       <a class="ghost" id="openImportBtn" style="margin-left:8px;display:inline-block;text-decoration:none" href="/static/own_account.html?dataset_id=${encodeURIComponent(id)}">去处理 ›</a></div>`
+    : '';
+  // 未导入后台数据时，给出去哪导入的入口（导入界面在「个人用」页）
+  if(!d.performance_comparison_available && !(d.import_meta&&d.import_meta.declared_origin)){
+    $('orphanTodo').innerHTML += `<div class="note-box info" style="margin-top:10px">本数据集还没有后台表现数据，本次分析不会包含作品之间的表现对比。
+       <a class="ghost" id="openImportBtn2" style="margin-left:8px;display:inline-block;text-decoration:none" href="/static/own_account.html?dataset_id=${encodeURIComponent(id)}#import">去导入后台数据 ›</a></div>`;
+  }
+}
+async function refreshDatasets(){
+   const r=await fetch('/api/own-account/datasets?limit=60');
+  const d=await r.json();
+  const own=(d.datasets||[]).filter(x=>x.account_role==='own');
+  const demo=(d.datasets||[]).filter(x=>x.account_role==='demo_account');
+  const sim=(d.datasets||[]).filter(x=>x.account_role==='simulated');
+  const opts=(list,label)=>list.map(x=>`<option value="${x.dataset_id}">${label} ${x.dataset_id} · ${x.work_count||0} works${x.display_label?' · '+x.display_label:''}</option>`).join('');
+  $('dsSelect').innerHTML='<option value="">— 选择账号数据集 —</option>'
+    + (own.length?'<optgroup label="自有账号">'+opts(own,'')+'</optgroup>':'')
+    + (sim.length?'<optgroup label="模拟身份">'+opts(sim,'[模拟]')+'</optgroup>':'')
+    + (demo.length?'<optgroup label="演示账号">'+opts(demo,'[演示]')+'</optgroup>':'');
+}
+$('refreshDs').onclick=refreshDatasets;
+$('dsSelect').onchange=()=>{ $('dsId').value=$('dsSelect').value; loadCaps(); };
+$('dsId').onchange=loadCaps;
+async function show(id){
+  $('out').style.display='block';
+  const r=await fetch('/api/module-b-analysis/runs/'+id);
+  const a=await r.json();
+  const ST=window.ModuleBStatus;
+  $('meta').innerHTML=`<b>分析记录：</b>${id}　·　<b>状态：</b>${ST.cnRunStatus(a.status)}`;
+  $('roleBox').innerHTML=`<b>分析对象：</b>${a.display_label||a.account_role}　·　<b>数据集：</b>${a.dataset_id}`;
+  const notes=(a.analysis_capability_notes||[]);
+  const comp=notes.find(n=>n.indexOf('表现对照资格=')===0);
+  $('perfBox').innerHTML=`<b>作品表现对照：</b>${a.performance_comparison_available?'可用':'不可用'}${comp?'　·　'+comp:''}`;
+  // --- 失败原因（error）：后端已记录，前端必须展示，不能只显示一个状态词 ---
+  const errBox=$('runErrBox');
+  if(a.error){
+    errBox.style.display='block';
+    errBox.innerHTML=`<b>未能完成分析：</b>${a.error}`;
+  }else{
+    errBox.style.display='none';
+    errBox.innerHTML='';
+  }
+  // --- 已知限制（known_limits）：后端逐条记录，前端必须如实展示 ---
+  const lims=(a.known_limits||[]).filter(x=>String(x||'').trim());
+  const limBox=$('limitsBox');
+  if(lims.length){
+    limBox.style.display='block';
+    limBox.innerHTML=`<b>本次分析的限制（${lims.length} 条）：</b><ul style="margin:6px 0 0 18px;padding:0">`
+      +lims.map(x=>`<li>${x}</li>`).join('')+`</ul>`;
+  }else{
+    limBox.style.display='none';
+    limBox.innerHTML='';
+  }
+  // 分步真实状态（核心/可选分开标注）
+  const ss=a.step_status||{};
+  const core=a.core_steps||[];
+  const opt=a.optional_steps||[];
+  const fmt=(k)=>`${ST.cnStepName(k)}：${ST.cnStepStatus(ss[k])}`;
+  const coreTxt=core.length?core.map(fmt).join('　·　'):'（未记录）';
+  const optTxt=opt.length?opt.map(fmt).join('　·　'):'（未记录）';
+  const usage=a.llm_usage||{};
+  const useTxt=(usage.singles_reused||usage.singles_analyzed)?`　·　复用 ${usage.singles_reused||0} 篇 / 新分析 ${usage.singles_analyzed||0} 篇`:'';
+  // claims_coverage 不在 core_steps/optional_steps 里，但 step_status 有 → 单独补一行，
+  // 否则它会完全不显示（后端写了但用户看不到）。
+  const ccTxt=(ss.claims_coverage)?`　·　<b>${ST.cnStepName('claims_coverage')}：</b>${ST.cnStepStatus(ss.claims_coverage)}`:'';
+  $('stepBox').innerHTML=`<b>核心步骤：</b>${coreTxt}<br><b>可选步骤：</b>${optTxt}${useTxt}${ccTxt}`;
+  const g=a.corpus_gate||{};
+  const capTxt={ready:'可做跨作品综合',thin_data:'样本偏薄（受限归纳）',blocked:'样本不足，无法跨作品综合'}[g.capability]||'（未判定）';
+  $('gateBox').innerHTML=
+      `<b>跨作品综合：</b>${g.passed_for_cross_work?'通过':'未通过'}　·　<b>样本能力：</b>${capTxt}<br>`
+    + `<b>正文可读：</b>${g.body_readable?'是':'否'}　·　<b>评论可归属：</b>${g.comments_attributed?'是':'否'}　·　<b>独立方向数：</b>${g.distinct_topic_works??'-'}${g.multi_direction?'（多方向账号）':''}<br>`
+    + (g.capability_reason||g.theme_notes?`<b>判定说明：</b>${g.capability_reason||g.theme_notes}<br>`:'')
+    + (g.reasons&&g.reasons.length?`<b>缺项：</b>${g.reasons.join('；')}`:'');
+  $('metricBox').innerHTML=comp?`<b>指标口径：</b>${comp}`:'<b>指标口径：</b>未记录';
+  const syn=a.account_synthesis;
+  // 证据块：带色条 + 前置标签；数量多时收进折叠区，但保留计数与展开入口
+  const evId=(()=>{let n=0;return()=>`ev${++n}`;})();
+  const ev=(list,label)=>{
+    const arr=(list||[]);
+    if(!arr.length) return '<div class="hint">（无已核验证据）</div>';
+    const body=arr.map(e=>`<div class="quote quote-ev"><b>${e.kind||'证据'}${e.source?' · '+e.source:''}${e.verified?' · 已核验':''}</b>　${e.note_id||''}${e.comment_id?' · 评论 '+e.comment_id:''}<br>${(e.excerpt||'').slice(0,160)}</div>`).join('');
+    // 少量直接展开；多条折叠但显示条数（依据可查，但不让它淹没结论）
+    if(arr.length<=2) return body;
+    return `<details class="fold"><summary>查看 ${arr.length} 条${label||'证据'}</summary>${body}</details>`;
+  };
+  $('singleBox').innerHTML=(a.single_note||[]).map(s=>{
+    // 单篇的固定字段合并成两行，避免每篇占满一屏
+    const row=(k,v)=>v?`<b>${k}</b> ${v}`:'';
+    const line1=[row('讨论',s.discussion_topic),row('共识',s.agreement),row('争议',s.disagreement)].filter(Boolean).join('　·　');
+    const line2=[row('反感点',s.audience_dislikes),row('提问',s.questions),row('观点干货',s.core_viewpoints_text),row('形式反馈',s.form_feedback)].filter(Boolean).join('　·　');
+    const claims=(s.claims||[]).map(c=>`<div class="rpt-item"><b>${ST.cnClaimKind(c.kind)}</b><div>${c.text}</div><div class="hint">支持证据：${(c.evidence&&c.evidence.length)?ev(c.evidence,'支持证据'):'（未绑定；仅整体印象，非单条评论语义核验）'}</div>${c.conclusion_boundary?`<div class="hint">结论边界：${c.conclusion_boundary}</div>`:''}</div>`).join('');
+    const claimsHtml=claims
+      ? (s.claims.length>1 ? `<details class="fold"><summary>查看 ${s.claims.length} 条核验结论</summary>${claims}</details>` : claims)
+      : '';
+    // 跳过/失败必须显示**原因** —— 后端写了 skip_reason，前端不能只显示一个状态词，
+    // 否则被跳过的作品看起来像正常分析完成。
+    const skipHtml=(s.skip_reason)?`<div class="hint warn">${s.status==='failed'?'失败原因':'未分析原因'}：${s.skip_reason}</div>`:'';
+    return `<div class="rpt-sec"><h4 class="rpt-h">${s.title||s.note_id} <span class="pill">${ST.cnSingleStatus(s.status)}</span></h4><div class="hint">作品 ID：${s.note_id} · 评论 ${s.comments_used}/${s.comments_fetched}${s.truncated_hint?' · '+s.truncated_hint:''}</div>${skipHtml}${line1?`<div class="rpt-item">${line1}</div>`:''}${line2?`<div class="rpt-item">${line2}</div>`:''}${claimsHtml}<div class="rpt-item"><b>代表性评论样本</b>（真实来源，≠结论支持证据）${ev(s.sample_comments||s.evidence,'评论样本')}</div></div>`;
+  }).join('')||'<p class="hint">无</p>';
+  $('crossBox').innerHTML=(a.cross_work||[]).map(c=>`<div class="rpt-sec"><h4 class="rpt-h"><span class="pill">${ST.cnClaimKind(c.kind)}</span> ${c.unverifiable?'<span class="pill warn">不可验证</span> ':''}${c.observation}</h4><div class="hint">作品：${(c.note_ids||[]).join(', ')}</div>${c.conclusion_boundary?`<div class="hint">边界：${c.conclusion_boundary}</div>`:''}${c.sample_and_fetch_limits?`<div class="hint">限制：${c.sample_and_fetch_limits}</div>`:''}<div class="rpt-item"><b>支持（${(c.supporting_evidence||[]).length}）</b>${ev(c.supporting_evidence,'支持证据')}</div><div class="rpt-item"><b>反例（${(c.counter_evidence||[]).length}）</b>${ev(c.counter_evidence,'反例')}</div>${(c.evidence_reject_notes||[]).length?`<div class="err">拒收摘录：${(c.evidence_reject_notes||[]).slice(0,5).join('; ')}</div>`:''}</div>`).join('')||'<p class="hint">无（可能门禁未过或已跳过）</p>';
+  $('candBox').innerHTML=(a.experience_candidates||[]).map(c=>`<div class="rpt-sec"><h4 class="rpt-h">${c.conclusion}</h4><div class="hint">置信 ${c.confidence}${c.confidence_reason?' · '+c.confidence_reason:''}</div><div class="rpt-item"><b>支持（${(c.supporting_evidence||[]).length}）</b>${ev(c.supporting_evidence,'支持证据')}</div><div class="rpt-item"><b>反例（${(c.counter_evidence||[]).length}）</b>${ev(c.counter_evidence,'反例')}</div>${c.data_limits?`<div class="hint">${c.data_limits}</div>`:''}<div class="row" style="margin:8px 0"><button type="button" data-save-cand="${c.candidate_id}">存为经验候选</button></div><div class="hint" data-save-msg="${c.candidate_id}"></div></div>`).join('')||'<p class="hint">无</p>';
+  // --- 经验候选 → 创作经验库 candidate（需人工审核后才生效）---
+  document.querySelectorAll('button[data-save-cand]').forEach(btn=>{
+    btn.onclick=async()=>{
+      const cid=btn.dataset.saveCand;
+      const msg=document.querySelector(`[data-save-msg="${cid}"]`);
+      btn.disabled=true;
+      if(msg) msg.textContent='提交中…';
+      const body={analysis_id:a.analysis_id||id,candidate_id:cid};
+      try{
+        const r=await fetch('/api/creator-memory/candidates/from-experience',{
+          method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),
+        });
+        const j=await r.json().catch(()=>({}));
+        if(r.ok&&j.ok){
+          if(msg) msg.innerHTML=`已生成候选 ${j.memory_id}（状态 candidate，<a href="/static/creator_memory.html" style="color:#D4722A;font-weight:800">去审核 ›</a>）`;
+          btn.textContent='已存为经验候选';
+        }else{
+          if(msg) msg.innerHTML=`<span class="err">${typeof j.detail==='string'?j.detail:JSON.stringify(j.detail||r.status)}</span>`;
+          btn.disabled=false;
+        }
+      }catch(e){
+        if(msg) msg.innerHTML=`<span class="err">${e}</span>`;
+        btn.disabled=false;
+      }
+    };
+  });
+  // ---- 账号综合报告（七部分）----
+  if(!syn){
+    $('synBox').innerHTML='<p class="hint">本次运行未生成账号综合报告。</p>';
+  } else {
+    // 分节用「带分隔线的小节」，不再卡片套卡片
+    const sec=(title,body,note)=>`<section class="rpt-sec"><h4 class="rpt-h">${title}</h4>${note?`<p class="hint">${note}</p>`:''}${body}</section>`;
+    const cov=syn.coverage||{};
+    const covHtml=sec('1 · 数据覆盖',`<div class="hint">作品 ${cov.works_analyzed||0}（有正文 ${cov.works_with_body||0}）· 评论 ${cov.comments_attributed||0} · 时间跨度 ${cov.time_range||'未记录'}</div><div class="hint">语料能力：${cov.corpus_capability||'-'}</div>`);
+    const dirHtml=sec('2 · 账号内容结构',(syn.content_directions||[]).map(d=>`<div class="rpt-item"><b>${d.name}</b><div class="hint">主题：${d.topic||'-'} · 类型：${(d.content_types||[]).join('/')||'-'} · 作品 ${d.work_count} 篇</div><div class="hint">叙事特点：${(d.narrative_patterns||[]).join('；')||'-'}</div><div class="hint">表达特点：${(d.expression_traits||[]).join('；')||'-'}</div><div><b>正文证据</b>${ev(d.body_evidence)}</div></div>`).join('')||'<p class="hint">未归纳出内容方向（可能证据不足）。</p>');
+    const needRow=(n)=>`<div class="rpt-item"><b>${n.description}</b><div class="hint">信号类型 ${n.signal_type} · 置信 ${n.confidence} · 覆盖 ${n.work_coverage} 篇作品 / ${n.support_count} 条证据${n.repeated_across_works?' · 跨作品重复':' · 孤立信号（仅单篇）'}${n.has_counter_evidence?' · 有反例':''}</div>${(n.direction_names&&n.direction_names.length)?`<div class="hint">方向归属：${n.level==='cross_direction'?'跨方向共同':(n.level==='direction'?'方向级':'未归属')} · ${n.direction_names.join(' / ')}</div>`:''}<div class="hint">依据：${n.confidence_reason||''}</div><div><b>支持证据（${(n.supporting_evidence||[]).length}）</b>${ev(n.supporting_evidence,'支持证据')}</div>${n.counter_evidence&&n.counter_evidence.length?`<div><b>反例（${n.counter_evidence.length}）</b>${ev(n.counter_evidence,'反例')}</div>`:''}</div>`;
+    // 需求条目：条数多时只展开前几条，其余折叠（保留总条数与展开入口）
+    const needList=(arr,label)=>{
+      const list=arr||[];
+      if(!list.length) return `<p class="hint">无${label}。</p>`;
+      if(list.length<=6) return list.map(needRow).join('');
+      return list.slice(0,6).map(needRow).join('')
+        + `<details class="fold"><summary>展开其余 ${list.length-6} 条${label}</summary>${list.slice(6).map(needRow).join('')}</details>`;
+    };
+    const resHtml=sec('3 · 读者认可与共鸣',needList(syn.resonance,'共鸣'));
+    const crossHtml=sec('4 · 跨方向共同需求',needList(syn.cross_direction_needs,'跨方向共同需求'),'证据跨 ≥2 个内容方向，属账号层面的共同规律');
+    const dirNeedHtml=sec('5 · 方向级需求',needList(syn.direction_needs,'方向级需求'),'只属于某一个内容方向，不代表账号整体');
+    const disHtml=sec('6 · 争议与反例',needList(syn.disputes,'争议'));
+    const perfHtml=sec('7 · 表现数据与分析局限',`<div class="hint">表现口径：${syn.performance_state||'-'}</div><div>${syn.performance_note||''}</div>${syn.direction_layer_note?`<div class="hint">${syn.direction_layer_note}</div>`:''}<div class="hint">垂直领域：${syn.vertical_domain_state==='declared'?(syn.vertical_domain||'-'):'未声明（不做垂直领域判断）'}</div><div class="hint">${(syn.limitations||[]).map(l=>'· '+l).join('<br>')}</div>`);
+    $('synBox').innerHTML=covHtml+dirHtml+resHtml+crossHtml+dirNeedHtml+disHtml+perfHtml;
+  }
+  $('raw').textContent=JSON.stringify(a,null,2);
+  if(a.status==='running'){clearTimeout(timer);timer=setTimeout(()=>show(id),2500);}
+  if(typeof renderAccountContext==='function') renderAccountContext();
+  renderDirectionBox(a);
+}
+
+// --- Stage 5.4：内容方向选择（传给写稿页）---
+// 方向 id **必须**来自本次分析归纳出的真实方向（ContentDirection.direction_id），
+// 不用方向名顶替、不由后端推断。未选方向不阻断使用。
+//
+// ⚠️ 用户已选方向必须跨轮询保留：
+//   分析运行期间 show() 每 2.5 秒重渲染一次，若每次都以 selected:[] 重建，
+//   用户在下拉里选的方向会被抹掉，最终写稿链接不带任何方向。
+//   ⇒ 选中态保存在 selectedDirectionIds，每次重渲染时回填；
+//     并过滤掉不属于**本次**分析的方向 id（换分析记录时不能带旧方向）。
+let analysisDirections=[];
+let selectedDirectionIds=[];
+function renderDirectionBox(a){
+  const box=$('dirBox');
+  if(!box)return;
+  analysisDirections=window.DirectionPicker.extractDirections(a);
+  if(!analysisDirections.length){
+    box.innerHTML='<p class="hint">本次分析未归纳出内容方向（可能证据不足）—— 方向留空不影响写稿。</p>';
+    // 本次分析没有方向 ⇒ 之前的选中态不再有效（写稿链接也不该带旧方向）
+    selectedDirectionIds=[];
+    updateDirectionRelayHint([]);
+    return;
+  }
+  // 只保留仍属于本次分析的方向 id
+  const validIds=analysisDirections.map(d=>d.direction_id);
+  selectedDirectionIds=selectedDirectionIds.filter(id=>validIds.indexOf(id)>=0);
+  window.DirectionPicker.renderDirectionPicker(box,{
+    directions:analysisDirections,
+    selected:selectedDirectionIds,
+    emptyHint:'本次分析未归纳出内容方向 —— 方向留空不影响写稿。',
+    onChange:(ids)=>{
+      selectedDirectionIds=(ids||[]).slice();
+      // 写稿页按 URL 参数接力；此处同时记住当前分析，供下一步使用。
+      window.DirectionPicker.saveDirectionIds(selectedDirectionIds);
+      updateDirectionRelayHint(selectedDirectionIds);
+    },
+  });
+  updateDirectionRelayHint(selectedDirectionIds);
+}
+function updateDirectionRelayHint(ids){
+  const el=$('dirRelayHint');
+  if(!el)return;
+  const n=(ids||[]).length;
+  el.textContent = n
+    ? `已选 ${n} 个方向，写稿时会带上对应方向 id（只影响方向级经验匹配）。`
+    : '未选方向 —— 写稿时只匹配账号级经验，方向级经验不会注入。';
+  // Stage 5.4：接力到写稿页（带 analysis_id + current_direction_ids）
+  const link=$('dirWriteLink');
+  if(!link)return;
+  const clean=(ids||[]).map(s=>(s||'').trim()).filter(Boolean);
+  let url='/static/generate.html?mode=direct';
+  if(aid) url+='&analysis_id='+encodeURIComponent(aid);
+  if(clean.length) url+='&current_direction_ids='+encodeURIComponent(clean.join(','));
+  link.href=url;
+  link.style.display = aid ? 'inline-block' : 'none';
+}
+
+$('startBtn').onclick=async()=>{
+  $('err').textContent='';
+  const body={dataset_id:$('dsId').value.trim(),max_notes_to_analyze:10,max_comments_per_note_for_llm:40,run_cross_work:true,run_candidates:true};
+  const r=await fetch('/api/module-b-analysis/runs',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+  const d=await r.json().catch(()=>({}));
+  if(!r.ok){$('err').textContent=d.detail||r.status;return;}
+  aid=d.analysis_id; show(aid);
+};
+$('askBtn').onclick=async()=>{
+  if(!aid)return;
+  const r=await fetch('/api/module-b-analysis/runs/'+aid+'/followup',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({question:$('fq').value})});
+  $('fa').textContent=JSON.stringify(await r.json(),null,2);
+};
+$('expBtn').onclick=async()=>{
+  if(!aid){$('expMeta').textContent='请先完成一次分析';return;}
+  const r=await fetch('/api/module-b-experiments?analysis_id='+encodeURIComponent(aid));
+  const d=await r.json().catch(()=>({}));
+  const n=(d.experiments||[]).length;
+  $('expMeta').textContent=n?`本次分析已有 ${n} 条实验建议，可在新页面查看与审核。`:'本次分析尚无实验建议，可在新页面点击「生成实验建议」。';
+  // Stage 5.4：把本次分析已选方向一并接力（不选也能用）
+  const ids=window.DirectionPicker.readDirectionIds();
+  let url='/static/module_b_experiment.html?analysis_id='+encodeURIComponent(aid);
+  if(ids.length) url+='&current_direction_ids='+encodeURIComponent(ids.join(','));
+  window.open(url,'_blank');
+};
+refreshDatasets();
+const q=new URLSearchParams(location.search);
+if(q.get('dataset_id')) {$('dsId').value=q.get('dataset_id'); loadCaps();}
+if(q.get('analysis_id')) {aid=q.get('analysis_id'); show(aid);}
+
+// --- Stage 5.1：账号上下文条 ---
+// 说明：账号数据集 / 分析记录属「账号内容分析」；创作账号属「YAML 身份」。
+// 两者归属关系**未经验证**（owner_account_key 为空），因此分列显示，绝不合并统计。
+function renderAccountContext(){
+  const dsId=($('dsId').value||'').trim();
+  const parts=[];
+  if(dsId) parts.push('数据集 '+dsId);
+  if(aid) parts.push('Analysis '+aid);
+  const taskLabel=parts.length?parts.join(' · '):null;
+  const nextAction=aid
+    ? {href:'/static/module_b_experiment.html?analysis_id='+encodeURIComponent(aid),
+       text:'去创作实验建议',
+       hint:'基于本次分析生成可执行的实验建议'}
+    : (dsId
+       ? {href:'/static/module_b_experiment.html', text:'去创作实验建议', hint:'先完成一次分析'}
+       : {href:'/static/own_account.html', text:'先选一个账号数据集', hint:''});
+  window.AccountContext.mount('accountContext',{taskLabel, nextAction});
+}
+renderAccountContext();
+// 账号变更由组件自身重绘（绑定状态随账号变化）。
+</script>
+</body>
+</html>

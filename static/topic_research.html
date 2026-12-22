@@ -1,0 +1,4442 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>选题对齐 · 小红书助手</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --cat-cream: #FFF9F0;
+      --cat-butter: #FFF1D6;
+      --cat-milk: #FFFFFF;
+      --cat-peach: #FFE2C4;
+      --cat-ginger: #E8893A;
+      --cat-ginger-deep: #D4722A;
+      --cat-ink: #3B2A1C;
+      --cat-ink-soft: #6B5344;
+      --cat-line: #F0DCC0;
+      --cat-shadow: rgba(212, 114, 42, 0.12);
+      --ok: #15803d;
+      --warn: #b45309;
+      --err: #b91c1c;
+      --run: #0369a1;
+      --drawer-w: 300px;
+      --font: "Nunito", "PingFang SC", "Microsoft YaHei", "Segoe UI", sans-serif;
+    }
+    * { box-sizing: border-box; }
+    html, body { height: 100%; margin: 0; }
+    body {
+      font-family: var(--font); color: var(--cat-ink);
+      background:
+        radial-gradient(1200px 600px at 10% -10%, #FFE8C8 0%, transparent 55%),
+        radial-gradient(900px 500px at 100% 0%, #FFF6E8 0%, transparent 50%),
+        var(--cat-cream);
+    }
+    a { color: var(--cat-ginger-deep); }
+    .app {
+      height: 100vh; display: flex; flex-direction: column; min-height: 100vh;
+    }
+    .topbar {
+      flex-shrink: 0; display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      padding: 12px 18px; border-bottom: 1px solid var(--cat-line);
+      background: rgba(255,255,255,0.72); backdrop-filter: blur(6px);
+      position: relative; z-index: 50; overflow: visible;
+    }
+    .topbar h1 { margin: 0; font-size: 1.15rem; font-weight: 800; color: var(--cat-ginger-deep); letter-spacing: .02em; }
+    .topbar .sub { margin: 2px 0 0; font-size: 0.8rem; color: var(--cat-ink-soft); font-weight: 600; }
+    .topbar .actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; overflow: visible; }
+    .link-quiet {
+      font-size: 0.85rem; font-weight: 700; color: var(--cat-ink-soft); text-decoration: none;
+    }
+    .link-quiet:hover { color: var(--cat-ginger-deep); }
+    .hist-wrap { position: relative; z-index: 51; overflow: visible; }
+    .hist-menu {
+      display: none; position: absolute; right: 0; top: calc(100% + 6px); z-index: 60;
+      min-width: 240px; max-width: 320px; max-height: min(360px, 55vh); overflow-y: auto; overflow-x: hidden;
+      background: #fff; border: 1px solid var(--cat-line); border-radius: 12px;
+      box-shadow: 0 10px 28px rgba(59, 42, 28, 0.16); padding: 6px;
+    }
+    .hist-wrap.is-open .hist-menu { display: block; }
+    .hist-menu .hist-empty {
+      padding: 10px 12px; font-size: 0.8rem; color: var(--cat-ink-soft); font-weight: 600;
+    }
+    .hist-row {
+      display: flex; align-items: flex-start; gap: 2px; border-radius: 8px;
+    }
+    .hist-row:hover { background: var(--cat-butter); }
+    .hist-row.current { background: var(--cat-peach); }
+    .hist-item {
+      flex: 1; min-width: 0; display: block; text-align: left; border: 0; background: transparent;
+      border-radius: 8px; padding: 8px 6px 8px 10px; cursor: pointer; font: inherit;
+      color: var(--cat-ink); font-weight: 700; font-size: 0.85rem;
+    }
+    .hist-row.current .hist-item { color: var(--cat-ginger-deep); }
+    .hist-item .sub {
+      display: block; margin-top: 2px; font-size: 0.72rem; font-weight: 600;
+      color: var(--cat-ink-soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .hist-del {
+      flex-shrink: 0; width: 28px; height: 28px; margin: 6px 4px 0 0; padding: 0;
+      border: 0; border-radius: 8px; background: transparent; color: var(--cat-ink-soft);
+      display: inline-flex; align-items: center; justify-content: center; cursor: pointer;
+    }
+    .hist-del:hover { background: #fee2e2; color: var(--err); }
+    .hist-del:disabled { opacity: .45; cursor: not-allowed; }
+    .hist-del svg { width: 14px; height: 14px; pointer-events: none; }
+    .workspace {
+      flex: 1; min-height: 0; display: flex; position: relative;
+    }
+    .chat-pane {
+      flex: 1; min-width: 0; display: flex; flex-direction: column;
+      background: linear-gradient(180deg, var(--cat-milk) 0%, var(--cat-cream) 100%);
+    }
+    .status-bar {
+      flex-shrink: 0; display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+      padding: 8px 18px; border-bottom: 1px solid var(--cat-line); font-size: 0.85rem;
+      background: rgba(255,249,240,0.9);
+    }
+    .pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 3px 10px; border-radius: 999px; background: var(--cat-butter);
+      font-weight: 700; color: var(--cat-ginger-deep); border: 1px solid var(--cat-line);
+    }
+    .pill.ok { background: #dcfce7; color: var(--ok); border-color: #bbf7d0; }
+    .pill.warn { background: #ffedd5; color: var(--warn); border-color: #fed7aa; }
+    .pill.err { background: #fee2e2; color: var(--err); border-color: #fecaca; }
+    .pill.run { background: #e0f2fe; color: var(--run); border-color: #bae6fd; }
+    .chat {
+      flex: 1; min-height: 0; overflow: auto; padding: 22px 18% 28px;
+      display: flex; flex-direction: column; gap: 18px;
+    }
+    @media (max-width: 960px) { .chat { padding: 18px 16px 24px; gap: 16px; } }
+    .bubble {
+      max-width: min(640px, 90%); padding: 11px 14px; border-radius: 14px;
+      font-size: 0.95rem; line-height: 1.7; white-space: pre-wrap; word-break: break-word;
+    }
+    .bubble.user {
+      align-self: flex-end;
+      background: linear-gradient(135deg, #FFE8C8, #FFF3DF);
+      border: 1px solid var(--cat-line); border-radius: 14px 14px 4px 14px; color: var(--cat-ink);
+    }
+    .bubble.assistant {
+      align-self: flex-start; background: transparent; padding: 2px 2px; color: var(--cat-ink);
+      max-width: min(680px, 94%);
+    }
+    .bubble.system {
+      align-self: center; background: transparent; color: var(--cat-ink-soft);
+      font-size: 0.8rem; font-weight: 600; padding: 2px 0;
+    }
+    .msg-row {
+      display: flex; flex-direction: column; gap: 8px; max-width: min(720px, 100%);
+    }
+    .msg-row.user { align-self: flex-end; align-items: flex-end; }
+    .msg-row.assistant, .msg-row.system, .msg-row.thinking-row { align-self: flex-start; align-items: flex-start; }
+    .msg-row .bubble { max-width: 100%; }
+    .bubble.thinking {
+      display: inline-flex; align-items: center; gap: 8px;
+      color: var(--cat-ink-soft); font-size: 0.86rem; font-weight: 600;
+      background: rgba(255,255,255,.7); border: 1px solid var(--cat-line);
+      border-radius: 14px; padding: 10px 14px;
+    }
+    .thinking-dots span {
+      display: inline-block; width: 5px; height: 5px; margin: 0 1px; border-radius: 50%;
+      background: var(--cat-ginger); animation: thinking-bounce 1.2s infinite ease-in-out;
+    }
+    .thinking-dots span:nth-child(2) { animation-delay: .15s; }
+    .thinking-dots span:nth-child(3) { animation-delay: .3s; }
+    @keyframes thinking-bounce {
+      0%, 80%, 100% { transform: translateY(0); opacity: .35; }
+      40% { transform: translateY(-3px); opacity: 1; }
+    }
+    .msg-actions {
+      display: flex; flex-wrap: wrap; gap: 8px; padding: 2px 0 4px;
+    }
+    .msg-actions button {
+      padding: 7px 14px; font-size: 0.82rem; background: #fff;
+      box-shadow: 0 1px 2px var(--cat-shadow);
+    }
+    .msg-actions button.primary {
+      background: linear-gradient(135deg, var(--cat-ginger), var(--cat-ginger-deep));
+      color: #fff; border-color: transparent;
+    }
+    .msg-actions.stale { opacity: .45; pointer-events: none; }
+    .handoff-card {
+      align-self: stretch; max-width: min(720px, 100%);
+      margin-top: 4px; padding: 16px 18px;
+      border-radius: 16px; border: 1px solid var(--cat-line);
+      background:
+        linear-gradient(180deg, #fff 0%, #FFF8EE 100%);
+      box-shadow: 0 8px 24px var(--cat-shadow);
+      display: grid; gap: 12px;
+    }
+    .handoff-card .hc-eyebrow {
+      font-size: 0.72rem; font-weight: 800; letter-spacing: .06em;
+      text-transform: uppercase; color: var(--cat-ginger-deep); margin: 0;
+    }
+    .handoff-card .hc-title {
+      margin: 0; font-size: 1.02rem; font-weight: 800; color: var(--cat-ink); line-height: 1.4;
+    }
+    .handoff-card .hc-sub {
+      margin: 0; font-size: 0.8rem; font-weight: 600; color: var(--cat-ink-soft); line-height: 1.45;
+    }
+    .handoff-card input {
+      padding: 10px 12px; border-radius: 12px; font-size: 0.88rem;
+    }
+    .handoff-card .hc-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .handoff-card #handoffResult { min-height: 0; }
+    /* ── S8 批次 4.5 · 方案 A：第一轮成果承接 ──────────────────────── */
+    .s6-fr-summary {
+      margin-bottom: 14px; padding: 13px 15px; border-radius: 13px;
+      border: 1px solid var(--cat-line);
+      background: linear-gradient(180deg, #fff 0%, #FFF8EE 100%);
+    }
+    .s6-fr-eyebrow {
+      margin: 0 0 5px; font-size: 0.72rem; font-weight: 800;
+      letter-spacing: .06em; text-transform: uppercase; color: var(--cat-ginger-deep);
+    }
+    .s6-fr-note { margin: 0; font-size: 0.84rem; font-weight: 600; color: var(--cat-ink-soft); line-height: 1.55; }
+    .s6-fr-closed { margin: 6px 0 0; font-size: 0.74rem; font-weight: 700; color: var(--cat-ink-soft); opacity: .8; }
+    .s6-fr-block { margin-bottom: 16px; }
+    .s6-fr-block-title {
+      margin: 0 0 8px; font-size: 0.8rem; font-weight: 800; color: var(--cat-ink);
+    }
+    .s6-fr-direction {
+      margin: 0; font-size: 1.0rem; font-weight: 800; color: var(--cat-ink); line-height: 1.45;
+    }
+    .s6-fr-angle { margin: 4px 0 0; font-size: 0.82rem; font-weight: 600; color: var(--cat-ink-soft); line-height: 1.5; }
+    .s6-fr-empty { margin: 0; font-size: 0.82rem; font-weight: 600; color: var(--cat-ink-soft); opacity: .8; }
+    .s6-fr-cands { margin: 0; padding-left: 18px; display: grid; gap: 7px; }
+    .s6-fr-cands li { font-size: 0.84rem; color: var(--cat-ink); line-height: 1.5; }
+    .s6-fr-cand-why { display: block; font-size: 0.78rem; font-weight: 600; color: var(--cat-ink-soft); }
+    .s6-fr-cand-lim { display: block; font-size: 0.74rem; font-weight: 600; color: #b26a00; }
+    .s6-fr-materials { display: grid; gap: 8px; }
+    /* ── S8 批次 4.5 · M2-f：材料按相关度分组 ───────────────────── */
+    .mat-group { display: grid; gap: 8px; }
+    .mat-group-title {
+      margin: 0 0 2px; font-size: 0.74rem; font-weight: 800;
+      letter-spacing: .04em; color: var(--cat-ginger-deep);
+    }
+    .mat-group-explore {
+      margin-top: 6px; padding: 8px 10px;
+      border: 1px dashed var(--cat-line); border-radius: 12px;
+      background: rgba(255,255,255,.5);
+    }
+    .mat-group-summary {
+      cursor: pointer; font-size: 0.76rem; font-weight: 700;
+      color: var(--cat-ink-soft);
+    }
+    .mat-group-summary:hover { color: var(--cat-ginger-deep); }
+    .mat-group-body { display: grid; gap: 8px; margin-top: 8px; }
+    /* ── S8 批次 4.5 · M2-e：方向卡（可点）───────────────────────── */
+    .dir-cards-wrap { align-self: stretch; max-width: min(720px, 100%); }
+    .dir-cards { display: grid; gap: 8px; margin-top: 4px; }
+    .dir-cards-title {
+      margin: 0 0 2px; font-size: 0.74rem; font-weight: 800;
+      letter-spacing: .04em; color: var(--cat-ginger-deep);
+    }
+    .dir-card {
+      display: grid; gap: 3px; text-align: left; cursor: pointer;
+      padding: 11px 13px; border-radius: 13px;
+      border: 1px solid var(--cat-line);
+      background: linear-gradient(180deg, #fff 0%, #FFF8EE 100%);
+      box-shadow: 0 4px 12px var(--cat-shadow);
+      transition: transform .12s ease, box-shadow .12s ease;
+    }
+    .dir-card:hover { transform: translateY(-1px); box-shadow: 0 7px 18px var(--cat-shadow); }
+    .dir-card:focus-visible { outline: 2px solid var(--cat-ginger-deep); outline-offset: 2px; }
+    .dir-card-title { font-size: 0.94rem; font-weight: 800; color: var(--cat-ink); line-height: 1.4; }
+    .dir-card-angle { font-size: 0.8rem; font-weight: 700; color: var(--cat-ginger-deep); line-height: 1.4; }
+    .dir-card-why { font-size: 0.8rem; font-weight: 600; color: var(--cat-ink-soft); line-height: 1.5; }
+    .dir-card-evidence { font-size: 0.74rem; font-weight: 600; color: var(--cat-ink-soft); opacity: .85; line-height: 1.45; }
+    .dir-card-limitation { font-size: 0.72rem; font-weight: 600; color: #b26a00; line-height: 1.45; }
+    .bubble .meta { display: block; margin-top: 6px; opacity: .65; font-size: 0.72rem; font-weight: 600; }
+    .bubble.notes-rail {
+      align-self: stretch; max-width: min(680px, 100%);
+      background: rgba(255,241,214,.65); border: 1px solid var(--cat-line); border-radius: 14px;
+      padding: 10px 12px; white-space: normal;
+    }
+    .notes-rail .rail-title {
+      font-size: 0.72rem; font-weight: 800; color: var(--cat-ginger-deep);
+      margin: 0 0 6px; letter-spacing: .04em; text-transform: uppercase;
+    }
+    .notes-rail .note-grid { display: grid; gap: 6px; }
+    .note-card {
+      background: var(--cat-milk); border: 1px solid var(--cat-line); border-radius: 10px;
+      padding: 8px 10px; box-shadow: none;
+    }
+    .note-card .t { font-weight: 800; font-size: 0.86rem; margin-bottom: 2px; color: var(--cat-ink); }
+    .note-card .m { font-size: 0.74rem; color: var(--cat-ink-soft); font-weight: 600; line-height: 1.4; }
+    .collecting-banner {
+      display: none; flex-shrink: 0; align-items: center; gap: 10px;
+      margin: 0; padding: 10px 18px; font-size: 0.88rem; font-weight: 700;
+      color: var(--run); background: #e0f2fe; border-bottom: 1px solid #bae6fd;
+    }
+    .collecting-banner.show { display: flex; }
+    .collecting-banner .spin {
+      width: 14px; height: 14px; border: 2px solid #bae6fd; border-top-color: var(--run);
+      border-radius: 50%; animation: spin .8s linear infinite; flex-shrink: 0;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .composer {
+      flex-shrink: 0; border-top: 1px solid var(--cat-line);
+      padding: 14px 18% 18px; background: rgba(255,249,240,0.96);
+      display: grid; gap: 8px;
+    }
+    .composer.is-collecting { opacity: .92; }
+    .composer.is-collecting textarea { background: #f5f5f5; cursor: not-allowed; }
+    @media (max-width: 960px) { .composer { padding: 12px 16px 16px; } }
+    .composer-bar {
+      display: flex; align-items: flex-end; gap: 10px;
+      padding: 10px 10px 10px 14px;
+      background: #fff; border: 1px solid var(--cat-line); border-radius: 22px;
+      box-shadow: 0 6px 20px var(--cat-shadow);
+    }
+    .composer-bar textarea {
+      flex: 1; min-width: 0; border: 0; outline: none; box-shadow: none;
+      resize: none; min-height: 24px; max-height: 140px; padding: 6px 4px;
+      background: transparent; font: inherit; color: var(--cat-ink); line-height: 1.5;
+    }
+    .composer-bar textarea:focus { outline: none; }
+    .send-btn {
+      flex-shrink: 0; width: 40px; height: 40px; padding: 0; border-radius: 50%;
+      display: inline-flex; align-items: center; justify-content: center;
+      background: linear-gradient(135deg, var(--cat-ginger), var(--cat-ginger-deep));
+      color: #fff; border: 0; box-shadow: 0 2px 8px var(--cat-shadow);
+    }
+    .send-btn:hover { filter: brightness(1.05); }
+    .send-btn:disabled { opacity: .4; filter: none; }
+    .send-btn svg { width: 18px; height: 18px; }
+    /* ⚠️ **必须排除 checkbox / radio** ——
+       否则 `width: 100%` 会把复选框拉成一条横线（实测：材料卡「保留」的
+       复选框被拉成 23.9px 宽，把「保留」两个字挤成两行，chip 高度 46px）。
+       下面的 `input[type="checkbox"]` 单独给回原生尺寸。
+    */
+    textarea, input:not([type="checkbox"]):not([type="radio"]) {
+      width: 100%; border: 1px solid var(--cat-line); border-radius: 12px; padding: 10px 12px;
+      font: inherit; resize: vertical; background: #fff; color: var(--cat-ink);
+    }
+    textarea:focus, input:focus { outline: 2px solid rgba(232,137,58,.28); border-color: var(--cat-ginger); }
+    /* 复选框 / 单选：回到浏览器原生尺寸与外观（不被上面的输入框样式污染） */
+    input[type="checkbox"], input[type="radio"] {
+      width: auto; height: auto; padding: 0; margin: 0;
+      border: initial; border-radius: 3px; background: #fff;
+      accent-color: var(--cat-ginger);
+      cursor: pointer;
+    }
+    .actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+    button {
+      border: 0; border-radius: 999px; padding: 8px 14px; font: inherit; font-weight: 700; cursor: pointer;
+      background: var(--cat-butter); color: var(--cat-ink); border: 1px solid var(--cat-line);
+    }
+    button.primary {
+      background: linear-gradient(135deg, var(--cat-ginger), var(--cat-ginger-deep));
+      color: #fff; border-color: transparent; box-shadow: 0 2px 8px var(--cat-shadow);
+    }
+    button.secondary { background: #fff; }
+    button.ghost { background: transparent; }
+    button.compact { padding: 6px 12px; font-size: 0.82rem; font-weight: 700; }
+    button:disabled { opacity: .45; cursor: not-allowed; box-shadow: none; }
+    .hint { font-size: 0.76rem; color: var(--cat-ink-soft); line-height: 1.4; font-weight: 600; margin: 0; }
+    /* ── 采集档位选择（crawl_depth）─────────────────────────────────
+       ⚠️ 控件**随每一轮采集动作生成**，紧跟「开始采集 / 定向采集」按钮
+       （它是这一轮的动作参数，不是全局设置）。
+       摸底与定向各带一组，各自带自己的「推荐」徽标。 */
+    .depth-row {
+      display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap;
+      margin-right: 10px; vertical-align: middle;
+    }
+    .depth-btn {
+      padding: 4px 12px; font-size: 0.76rem; font-weight: 700;
+      border: 1px solid var(--cat-line); border-radius: 999px;
+      background: #fff; color: var(--cat-ink-soft); cursor: pointer;
+      display: inline-flex; align-items: center; gap: 5px;
+    }
+    .depth-btn:hover { border-color: var(--accent); }
+    .depth-btn.active {
+      background: var(--accent); border-color: var(--accent); color: #fff;
+    }
+    .depth-badge {
+      font-size: 0.62rem; font-weight: 800; padding: 1px 6px;
+      border-radius: 999px; background: #fff3d6; color: #b45309;
+      border: 1px solid #f3c98a;
+    }
+    .depth-btn.active .depth-badge { background: rgba(255,255,255,.24); color: #fff; border-color: rgba(255,255,255,.5); }
+    .depth-row .hint { font-size: 0.72rem; }
+    .brief-box {
+      margin: 0 18% 0; padding: 8px 12px; border-radius: 12px;
+      background: #fff; border: 1px dashed var(--cat-line); font-size: 0.82rem; line-height: 1.45;
+      font-weight: 600; color: var(--cat-ink-soft);
+    }
+    @media (max-width: 960px) { .brief-box { margin: 0 16px; } }
+    .drawer {
+      width: var(--drawer-w); flex-shrink: 0; border-left: 1px solid var(--cat-line);
+      background: linear-gradient(180deg, var(--cat-butter) 0%, #FFEAD0 100%);
+      display: flex; flex-direction: column; min-height: 0;
+      transition: width .2s ease, margin .2s ease, opacity .2s ease;
+    }
+    /* S6：抽屉**默认收起**（收起时不占据宽度，聊天区不被挤压） */
+    .drawer:not(.is-open) {
+      width: 0; border: 0; opacity: 0; overflow: hidden; pointer-events: none;
+    }
+    .drawer.is-open { width: var(--drawer-w); opacity: 1; }
+    .drawer-head {
+      padding: 12px 12px 8px; font-weight: 800; font-size: 0.85rem; color: var(--cat-ginger-deep);
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .drawer-scroll { flex: 1; min-height: 0; overflow: auto; padding: 0 10px 14px; display: grid; gap: 10px; }
+    .drawer-card {
+      background: rgba(255,255,255,.82); border: 1px solid var(--cat-line); border-radius: 12px; padding: 10px;
+    }
+    .drawer-card h3 {
+      margin: 0 0 8px; font-size: 0.72rem; font-weight: 800; letter-spacing: .05em;
+      text-transform: uppercase; color: var(--cat-ink-soft);
+    }
+    .panel-body { font-size: 0.82rem; line-height: 1.5; font-weight: 600; color: var(--cat-ink-soft); white-space: pre-wrap; }
+    .note {
+      border: 1px solid var(--cat-line); border-radius: 10px; padding: 8px; margin-bottom: 6px; background: #fff;
+    }
+    .note .t { font-weight: 800; font-size: 0.82rem; margin-bottom: 3px; color: var(--cat-ink); }
+    .note .m { font-size: 0.72rem; color: var(--cat-ink-soft); font-weight: 600; }
+    .note .quote { margin-top: 6px; font-size: 0.72rem; color: var(--cat-ink-soft); font-weight: 600; line-height: 1.4; }
+    .note .hint-line { margin-top: 6px; font-size: 0.72rem; color: var(--cat-ginger-deep); font-weight: 700; line-height: 1.4; }
+    .note .miss { margin-top: 6px; font-size: 0.7rem; color: var(--cat-ink-soft); font-weight: 600; opacity: .85; }
+    .opp {
+      border: 1px solid var(--cat-line); border-radius: 10px; padding: 8px; margin-bottom: 6px; cursor: pointer; background: #fff;
+    }
+    .opp.selected { border-color: var(--cat-ginger); background: var(--cat-peach); }
+    .opp .t { font-weight: 800; margin-bottom: 4px; font-size: 0.85rem; }
+    .opp ul { margin: 6px 0 0 16px; padding: 0; font-size: 0.75rem; color: var(--cat-ink-soft); font-weight: 600; }
+    .empty { color: var(--cat-ink-soft); font-size: 0.8rem; padding: 4px 0; font-weight: 600; }
+    code { font-size: 0.75rem; background: var(--cat-peach); padding: 1px 5px; border-radius: 4px; }
+
+    /* ══ S6：浮层式资料查看 ══════════════════════════════════════
+       一套组件，两种模式：
+       - 模式 A：证据详情（正文高亮 / 评论高亮 + 上下文）
+       - 模式 B：材料全文（完整正文 + 本次采集到的评论）
+       桌面端最大宽度 860px，同时受 92vw 视口约束；
+       窄屏走近全屏，**不遮挡**对话。 */
+    .s6-overlay {
+      position: fixed; inset: 0; z-index: 60;
+      display: flex; align-items: center; justify-content: center;
+      padding: 24px 4vw;
+    }
+    .s6-overlay[hidden] { display: none; }
+    .s6-overlay-backdrop {
+      position: absolute; inset: 0; background: rgba(58, 42, 30, .42);
+      backdrop-filter: blur(1.5px);
+    }
+    .s6-overlay-panel {
+      position: relative;
+      width: 100%;
+      max-width: 860px;
+      max-width: min(860px, 92vw);
+      max-height: 88vh;
+      display: flex; flex-direction: column;
+      background: #fffdf9; border: 1px solid var(--cat-line);
+      border-radius: 16px; box-shadow: 0 18px 48px rgba(58, 42, 30, .22);
+      overflow: hidden;
+    }
+    .s6-overlay-head {
+      display: flex; align-items: flex-start; gap: 12px;
+      padding: 16px 18px 12px; border-bottom: 1px solid var(--cat-line);
+      background: linear-gradient(180deg, var(--cat-butter) 0%, #fffdf9 100%);
+    }
+    .s6-overlay-title {
+      flex: 1; min-width: 0; font-size: 1rem; font-weight: 800; color: var(--cat-ink);
+      line-height: 1.4; word-break: break-word;
+    }
+    .s6-overlay-meta {
+      padding: 8px 18px; font-size: 0.78rem; color: var(--cat-ink-soft); font-weight: 600;
+      border-bottom: 1px solid var(--cat-line); background: #fffdf9;
+    }
+    .s6-overlay-meta a { color: var(--cat-ginger-deep); }
+    .s6-overlay-close {
+      flex-shrink: 0; border: 1px solid var(--cat-line); background: #fff;
+      border-radius: 8px; width: 30px; height: 30px; cursor: pointer;
+      font-size: 1rem; line-height: 1; color: var(--cat-ink-soft);
+    }
+    .s6-overlay-close:hover { background: var(--cat-peach); }
+    .s6-overlay-body {
+      flex: 1; min-height: 0; overflow: auto; padding: 18px;
+      line-height: 1.75; font-size: 0.92rem; color: var(--cat-ink);
+    }
+    .s6-overlay-text {
+      white-space: pre-wrap; word-break: break-word; max-width: 68ch; margin: 0 auto;
+    }
+    .s6-mark {
+      background: #ffe9a8; color: inherit; border-radius: 3px;
+      padding: 1px 2px; font-weight: 700;
+    }
+    .s6-overlay-comments { margin-top: 22px; border-top: 1px solid var(--cat-line); padding-top: 14px; }
+    .s6-overlay-comments h4 {
+      margin: 0 0 10px; font-size: 0.78rem; font-weight: 800;
+      letter-spacing: .05em; text-transform: uppercase; color: var(--cat-ink-soft);
+    }
+    .s6-comment {
+      border-left: 3px solid transparent; padding: 7px 10px; margin-bottom: 7px;
+      background: rgba(255,255,255,.7); border-radius: 0 8px 8px 0;
+      font-size: 0.86rem; line-height: 1.65; color: var(--cat-ink-soft);
+    }
+    .s6-comment.is-matched {
+      border-left-color: var(--cat-ginger); background: var(--cat-peach);
+      color: var(--cat-ink); font-weight: 700;
+    }
+    .s6-overlay-boundary {
+      margin: 18px 0 0; padding: 9px 12px; border-radius: 8px;
+      background: rgba(255,255,255,.75); border: 1px dashed var(--cat-line);
+      font-size: 0.76rem; color: var(--cat-ink-soft); line-height: 1.55;
+    }
+    .s6-overlay-empty, .s6-overlay-fail {
+      padding: 18px; text-align: center; color: var(--cat-ink-soft);
+      font-size: 0.88rem; line-height: 1.6;
+    }
+    .s6-overlay-fail p { margin: 0; }
+    /* 材料卡可点击（打开材料全文浮层） */
+    .note[data-s6-note] { cursor: pointer; }
+    .note[data-s6-note]:hover { border-color: var(--cat-ginger); background: var(--cat-peach); }
+    .note .open-hint { margin-top: 6px; font-size: 0.72rem; color: var(--cat-ginger-deep); font-weight: 700; }
+
+    /* ══ S6：研究发现卡（显示在对话流里）═════════════════════════ */
+    .s6-findings-rail { margin: 10px 0 4px; }
+    .s6-findings {
+      background: rgba(255,255,255,.9); border: 1px solid var(--cat-line);
+      border-radius: 14px; padding: 14px 16px;
+    }
+    .s6-fresh-note {
+      margin-bottom: 10px; padding: 8px 11px; border-radius: 8px;
+      background: #fff4d6; border: 1px solid #f0d894;
+      font-size: 0.8rem; line-height: 1.55; color: #7a5a12; font-weight: 600;
+    }
+    .s6-status-note {
+      margin-bottom: 10px; font-size: 0.78rem; line-height: 1.5;
+      color: var(--cat-ink-soft); font-weight: 600;
+    }
+    /* ══ A+B：说明位（说清「这是什么 + 能做什么 + 做完去哪」）══════════════ */
+    .s6-purpose {
+      margin: 10px 0 14px; padding: 10px 12px; border-radius: 9px;
+      background: rgba(255,255,255,.72); border: 1px solid var(--cat-line);
+      font-size: 0.8rem; line-height: 1.68; color: var(--cat-ink-soft);
+    }
+    .s6-purpose strong { color: var(--cat-ink); }
+    .drawer-purpose {
+      margin: 0 0 10px; padding: 9px 11px; border-radius: 9px;
+      background: rgba(255,255,255,.72); border: 1px solid var(--cat-line);
+      font-size: 0.76rem; line-height: 1.65; color: var(--cat-ink-soft);
+    }
+    .drawer-purpose strong { color: var(--cat-ink); }
+    .drawer-sub {
+      font-size: 0.72rem; font-weight: 600; color: var(--cat-ink-soft);
+      margin-left: 4px;
+    }
+    /* ══ A+B：材料卡「保留」复选框 + 引用标注 ══════════════════════════════ */
+    .s6-keep {
+      display: inline-flex; align-items: center; gap: 6px; margin-top: 8px;
+      padding: 4px 10px; border-radius: 999px; cursor: pointer;
+      border: 1px solid var(--cat-line); background: #fff;
+      font-size: 0.76rem; font-weight: 700; color: var(--cat-ink-soft);
+      user-select: none;
+    }
+    .s6-keep:hover { border-color: var(--cat-ginger); background: var(--cat-peach); }
+    .s6-keep input { margin: 0; cursor: pointer; flex: 0 0 auto; }
+    /* ⚠️ 「保留」两个字**必须**在同一行 —— 加 `white-space: nowrap` 兜底 */
+    .s6-keep-label { white-space: nowrap; }
+    .s6-keep:has(input:checked) {
+      border-color: var(--cat-ginger); background: var(--cat-peach); color: var(--cat-ginger-deep);
+    }
+    .s6-note-ref {
+      margin-top: 7px; padding: 5px 9px; border-radius: 8px;
+      background: #f4f8ff; border: 1px solid #d9e6fb;
+      font-size: 0.73rem; line-height: 1.55; color: #2c4f7c; font-weight: 600;
+    }
+    .s6-summary { font-size: 0.92rem; line-height: 1.65; color: var(--cat-ink); margin-bottom: 12px; }
+    .s6-finding {
+      border-top: 1px solid var(--cat-line); padding-top: 12px; margin-top: 12px;
+    }
+    .s6-finding:first-child { border-top: 0; padding-top: 0; margin-top: 0; }
+    .s6-finding-title { font-size: 0.95rem; font-weight: 800; color: var(--cat-ink); margin-bottom: 4px; }
+    .s6-finding-body { font-size: 0.88rem; line-height: 1.68; color: var(--cat-ink); }
+    .s6-finding-why { font-size: 0.8rem; line-height: 1.6; color: var(--cat-ink-soft); margin-top: 5px; }
+    .s6-evi-head {
+      margin: 11px 0 5px; font-size: 0.72rem; font-weight: 800;
+      letter-spacing: .05em; color: var(--cat-ink-soft); text-transform: uppercase;
+    }
+    .s6-evi-head.is-counter { color: #a0622c; }
+    .s6-evi-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 7px; }
+    .s6-evi {
+      border: 1px solid var(--cat-line); border-radius: 9px; padding: 8px 10px;
+      background: #fff; font-size: 0.83rem; line-height: 1.55;
+    }
+    .s6-evi-text { color: var(--cat-ink); font-weight: 600; text-decoration: none; }
+    a.s6-evi-text:hover { color: var(--cat-ginger-deep); text-decoration: underline; }
+    .s6-evi-src { display: block; margin-top: 3px; font-size: 0.74rem; color: var(--cat-ink-soft); }
+    .s6-evi-action { display: inline-block; margin-top: 5px; font-size: 0.75rem; color: var(--cat-ginger-deep); font-weight: 700; }
+    .s6-evi.is-disabled { background: rgba(255,255,255,.55); border-style: dashed; }
+    .s6-evi.is-disabled .s6-evi-text { color: var(--cat-ink-soft); }
+    .s6-evi-off { display: block; margin-top: 3px; font-size: 0.74rem; color: #a0622c; font-weight: 700; }
+    .s6-finding-limits { margin-top: 9px; font-size: 0.78rem; line-height: 1.55; color: var(--cat-ink-soft); }
+    .s6-finding-conf { margin-top: 5px; font-size: 0.76rem; color: var(--cat-ink-soft); }
+    .s6-finding-actions { margin-top: 11px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .s6-btn {
+      border: 1px solid var(--cat-ginger); background: var(--cat-ginger); color: #fff;
+      border-radius: 8px; padding: 6px 12px; font-size: 0.8rem; font-weight: 700; cursor: pointer;
+    }
+    .s6-btn.ghost { background: #fff; color: var(--cat-ink-soft); border-color: var(--cat-line); }
+    .s6-btn:disabled { opacity: .45; cursor: not-allowed; }
+    .s6-action-hint { font-size: 0.75rem; color: #a0622c; font-weight: 600; }
+    /* S6：已做出选择的徽章 —— 确认是**关键动作**，反馈必须比 toast 明显 */
+    .s6-chosen {
+      display: inline-flex; align-items: center; gap: 4px;
+      border-radius: 999px; padding: 5px 12px;
+      font-size: 0.8rem; font-weight: 700;
+    }
+    .s6-chosen.is-accepted {
+      background: #e8f6ec; border: 1px solid #a8d9b6; color: #1f7a3d;
+    }
+    .s6-chosen.is-excluded {
+      background: #f2f2f2; border: 1px solid #d8d8d8; color: #6b6b6b;
+    }
+    .s6-limits { margin-top: 14px; border-top: 1px solid var(--cat-line); padding-top: 10px; font-size: 0.8rem; color: var(--cat-ink-soft); }
+    .s6-limits ul { margin: 6px 0 0 18px; padding: 0; }
+    .s6-limits li { margin-bottom: 3px; line-height: 1.55; }
+
+    /* ── S8 批次 4 · 出口①：独立研究成果视图 ─────────────────────── */
+    /* ⚠️ 独立成果视图比证据浮层**更宽** —— 一屏能看完一条发现的
+       「结论 / 依据 / 反例 / 局限」四要素。 */
+    .s6-results-overlay { z-index: 70; }
+    .s6-results-panel {
+      max-width: min(1040px, 94vw);
+      max-height: 90vh;
+    }
+    .s6-results-panel .s6-overlay-body { padding: 20px 22px 28px; }
+    .s6-results-bar {
+      display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+      padding: 10px 18px; border-bottom: 1px solid var(--cat-line); background: #fffdf9;
+    }
+    .s6-results-bar .s6-results-note {
+      flex: 1; min-width: 160px; font-size: 0.78rem; color: var(--cat-ink-soft); font-weight: 600;
+    }
+    .s6-results-bar button {
+      border: 1px solid var(--cat-line); background: #fff; border-radius: 8px;
+      padding: 6px 12px; font-size: 0.78rem; font-weight: 700;
+      color: var(--cat-ink); cursor: pointer;
+    }
+    .s6-results-bar button:hover { background: var(--cat-peach); }
+    .s6-results-bar button.is-primary {
+      background: var(--cat-ginger); border-color: var(--cat-ginger-deep); color: #fff;
+    }
+    .s6-results-bar button.is-primary:hover { background: var(--cat-ginger-deep); }
+    .s6-results-bar button[disabled] { opacity: .5; cursor: not-allowed; }
+    .s6-results-empty {
+      padding: 28px 10px; text-align: center; color: var(--cat-ink-soft); font-size: 0.9rem;
+    }
+    .s6-finding-meta {
+      margin-top: 6px; font-size: 0.76rem; color: var(--cat-ink-soft);
+      padding: 5px 9px; border-radius: 7px; background: #faf7f2;
+      border: 1px solid var(--cat-line); display: inline-block;
+    }
+
+    @media (max-width: 860px) {
+      .s6-overlay { padding: 0; align-items: stretch; }
+      .s6-overlay-panel {
+        max-width: 100%; max-height: 100vh; height: 100%;
+        border-radius: 0; border: 0;
+      }
+      .s6-overlay-body { padding: 14px; }
+    }
+    @media (max-width: 860px) {
+      .drawer.is-open {
+        position: absolute; right: 0; top: 0; bottom: 0; z-index: 20;
+        box-shadow: -8px 0 24px var(--cat-shadow);
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div>
+        <h1>选题对齐</h1>
+        <p class="sub">像聊天一样把方向聊清楚，再去写</p>
+      </div>
+      <div class="actions">
+        <div class="hist-wrap" id="histWrap">
+          <button type="button" class="secondary" id="btnHistory" title="查看历史会话">历史会话 ▾</button>
+          <div class="hist-menu" id="histMenu" role="menu" aria-label="历史会话列表">
+            <div class="hist-empty">加载中…</div>
+          </div>
+        </div>
+        <button type="button" class="secondary" id="btnNewSession" title="清空当前对话，开一条新选题">新会话</button>
+        <!-- ⚠️ S8 批次 4 · 出口①：独立研究成果视图的入口。
+             ⚠️ 研究还没出结果时**隐藏**（避免给用户一个空的成果页）。 -->
+        <button type="button" class="ghost" id="btnOpenResults" title="独立查看研究成果" hidden>研究成果</button>
+        <button type="button" class="ghost" id="btnToggleDrawer" title="浏览材料索引" aria-expanded="false" aria-controls="sideDrawer">材料（<span id="materialCount">0</span>）</button>
+        <a class="link-quiet" href="/static/index.html">← 首页</a>
+      </div>
+    </header>
+
+    <div class="workspace">
+      <section class="chat-pane" aria-label="对话">
+        <div class="status-bar">
+          <span class="pill" id="stagePill">created</span>
+          <span class="hint" id="sessionMeta">未开始</span>
+        </div>
+        <div class="collecting-banner" id="collectingBanner" aria-live="polite">
+          <span class="spin" aria-hidden="true"></span>
+          <span id="collectingText">正在找参考笔记，请稍候…对话暂不推进，以免打断采集。</span>
+        </div>
+        <div class="chat" id="chatLog"></div>
+        <div class="brief-box" id="briefBox" style="display:none"></div>
+        <div class="composer">
+          <div class="composer-bar">
+            <textarea id="userInput" rows="1" placeholder="想写啥直接说…例如：职场试用期真实吐槽，想做成共鸣向笔记"></textarea>
+            <button type="button" class="send-btn" id="btnSend" title="发送" aria-label="发送">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M22 2L11 13"/><path d="M22 2l-7 20-4-9-9-4 20-7z"/>
+              </svg>
+            </button>
+          </div>
+          <p class="hint" id="composerHint">发送后，助手会帮你澄清方向；下一步操作会出现在回复下方。</p>
+          <div id="accountContext"></div>
+          <p class="hint" style="margin:6px 0 0">
+            <label class="hint" style="display:inline-flex;align-items:center;gap:6px;cursor:pointer">
+              <input type="checkbox" id="useCreatorMemory" />
+              <span>参考我的既往创作经验（CreatorMemory）</span>
+            </label>
+            <a href="/static/creator_memory.html" style="margin-left:8px">管理经验</a>
+            <span id="cmStateHint">（默认关闭；开启后仅使用该账号下已确认、且方向匹配的经验）</span>
+          </p>
+        </div>
+      </section>
+
+      <!-- S6：抽屉只保留材料索引 / 研究范围 / 局限，**默认收起** -->
+      <aside class="drawer" id="sideDrawer" aria-label="材料索引" aria-hidden="true">
+        <div class="drawer-head">
+          <span>材料索引</span>
+          <button type="button" class="ghost" id="btnCloseDrawer" style="padding:4px 10px;font-size:0.75rem">收起</button>
+        </div>
+        <div class="drawer-scroll">
+          <div class="drawer-card">
+            <h3>当前进度</h3>
+            <div class="panel-body" id="statusDetail">从对话里发一句想法开始。</div>
+          </div>
+          <div class="drawer-card">
+            <!-- ⚠️ A+B 说明位 ②：说清「这些东西是干嘛用的」+「勾选意味着什么」──── -->
+            <h3>本轮材料 <span class="drawer-sub" id="materialDrawerSub"></span></h3>
+            <div class="drawer-purpose" id="materialPurpose">
+              这里展示的是本轮研究纳入的公开笔记材料。你可以查看实际采集到的正文和评论；<strong>评论仅代表本次采集到的部分，有些笔记可能没有可用评论</strong>。
+              <br /><br />
+              <strong>勾选的笔记会作为本次写稿的原始材料来源，供写稿助手参考。</strong>
+              未勾选的笔记不会作为完整材料进入本次写稿素材包；
+              但如果它已经被确认的研究发现引用，相关证据摘录仍可能随研究发现一起传递。
+            </div>
+            <div class="panel-body" id="materialsPanel"><div class="empty">还没有材料。摸底完成后会出现在这里，方便对照讨论。</div></div>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <!-- ══ S6：浮层式资料查看（证据详情 / 材料全文，同一套组件）══ -->
+  <div class="s6-overlay" id="s6Overlay" hidden>
+    <div class="s6-overlay-backdrop" id="s6OverlayBackdrop"></div>
+    <div class="s6-overlay-panel" id="s6OverlayPanel">
+      <div class="s6-overlay-head">
+        <div class="s6-overlay-title" id="s6OverlayTitle">未命名材料</div>
+        <button type="button" class="s6-overlay-close" id="s6OverlayClose" aria-label="关闭">×</button>
+      </div>
+      <div class="s6-overlay-meta" id="s6OverlayMeta"></div>
+      <div class="s6-overlay-body" id="s6OverlayBody"></div>
+    </div>
+  </div>
+
+  <!-- ══ S8 批次 4 · 出口①：独立研究成果视图 ══ -->
+  <!-- ⚠️ 与聊天流里的 Findings 卡**分开**：
+  <!--    聊天流那一份服务于「边聊边看」；这一份是**独立的成果视图**，
+  <!--    可以在研究结束后（或任何时候）单独打开、回看、追溯。 -->
+  <div class="s6-overlay s6-results-overlay" id="s6ResultsOverlay" hidden>
+    <div class="s6-overlay-backdrop" id="s6ResultsBackdrop"></div>
+    <div class="s6-overlay-panel s6-results-panel" id="s6ResultsPanel">
+      <div class="s6-overlay-head">
+        <div class="s6-overlay-title" id="s6ResultsTitle">研究成果</div>
+        <button type="button" class="s6-overlay-close" id="s6ResultsClose" aria-label="关闭">×</button>
+      </div>
+      <div class="s6-overlay-meta" id="s6ResultsMeta"></div>
+      <div class="s6-overlay-body" id="s6ResultsBody"></div>
+    </div>
+  </div>
+
+<script src="/static/js/account_context.js"></script>
+<script type="module">
+import {
+  STAGE_LABEL,
+  DEFAULT_RESEARCH_COUNT,
+  isValidOppIndex,
+  hasOppSelection as coreHasOppSelection,
+  hasCrawlPreview,
+  hasMaterialRefs,
+  hasResearchBrief,
+  esc,
+  humanIntentReply,
+  buildConversationContext as coreBuildConversationContext,
+  scopeBodyFromLatest as coreScopeBodyFromLatest,
+  buildOpportunitySnapshot,
+  humanCollectProgress,
+  computeTopicActions,
+  readCreatorMemoryPrefs,
+  saveCreatorMemoryPrefs,
+  api,
+  topicApi,
+} from '/static/js/topic_research_core.js?v=extresearch1';
+import {
+  createOverlay,
+  createDrawer,
+  openEvidenceOverlay,
+  openNoteOverlay,
+} from '/static/js/topic_research_view.js?v=s6c';
+import {
+  buildFindingsModel,
+  buildSelectionPayload,
+  mergeSelection,
+  freshnessNotice,
+  researchStatusText,
+  // A+B：材料选择状态统计 + 「被哪条发现引用」反向索引（前端现算）
+  countMaterialSelection,
+  buildNoteReferenceMap,
+  hasCreationCommitForWrite,
+  hasCurrentTaskCreationCommit,
+  // A+B 收尾：旧 Session（notes 缺 `selected_for_writing`）的默认全选口径
+  buildMaterialSelectionMap,
+  // S8 批次 4.5 · M2-g · 第一轮特化：读后端写的「第一轮」标记
+  isFirstRound,
+  // S8 批次 4.5 · M2-f：材料按「与当前方向相关度」分组
+  groupMaterialsByTopic,
+  // S8 批次 5 修正：任务身份生命周期（第二轮定向采集沿用当前任务）
+  currentResearchTaskId,
+  resolveCrawlTaskId,
+} from '/static/js/topic_research_core.js?v=b5task';
+
+(function () {
+  const params = new URLSearchParams(location.search);
+  let sessionId = (params.get('session_id') || '').trim();
+  if (!sessionId) {
+    try { sessionId = (localStorage.getItem('xhs_active_research_session_id') || '').trim(); } catch (_) {}
+  }
+  let session = null;
+  let materials = [];
+  // ⚠️ S8 批次 4.5 · M2-f：探索期泛池分组是否展开（默认折叠）
+  let matExploreOpen = false;
+  // ⚠️ S8 批次 4.5 · M2-f：本轮采集实际用过的关键词（含中英文别名）
+  let matCrawlKeywords = [];
+  // ⚠️ **最近一次采集的观测**（`result.budget_used`）——
+  //    用于在「当前进度」里如实告知采集是否完整。
+  //    ⚠️ 正常采集时**不显示任何东西**（只在有损失时提示）。
+  let lastCrawlBudgetUsed = null;
+  let readingCards = [];
+  let oppPreview = null;
+  let selectedOppIndex = null;
+  let pollTimer = null;
+  let busy = false;
+  let activeCollectRunId = null;
+  let finishingCollect = false;
+
+  // ── S8 批次 2：研究触发状态 ────────────────────────────────────────
+  // ⚠️ `researchTaskId` = **本次研究请求的身份**（不是输入指纹）。
+  //    同一任务重试 ⇒ 复用同一个；用户**重新授权** ⇒ 换一个新的。
+  let researchTaskId = '';
+  // ⚠️ 正在跑研究 ⇒ 不得重复提交（前端侧的第一道保护；
+  //    后端有任务身份幂等兜底）。
+  let researchRunning = false;
+  let researchPollTimer = null;
+
+  const $ = (id) => document.getElementById(id);
+
+  // ── S6：浮层（证据详情 / 材料全文，一套组件两种模式）──────────────
+  const s6Overlay = createOverlay({
+    root: $('s6Overlay'),
+    panel: $('s6OverlayPanel'),
+    body: $('s6OverlayBody'),
+    title: $('s6OverlayTitle'),
+    meta: $('s6OverlayMeta'),
+    closeBtn: $('s6OverlayClose'),
+    backdrop: $('s6OverlayBackdrop'),
+  });
+
+  // ── S6：抽屉只做材料索引，默认收起 ──────────────────────────────
+  const s6Drawer = createDrawer({
+    drawer: $('sideDrawer'),
+    toggle: $('btnToggleDrawer'),
+    label: null,
+    count: $('materialCount'),
+  });
+
+  // ══ S8 批次 4 · 出口①：独立研究成果视图 ═══════════════════════════
+  //
+  // ⚠️ **独立**成果视图 —— 不是聊天流里那张卡的复制粘贴：
+  //    · 独立挂载（自己的浮层 + 自己的操作条）
+  //    · 可在研究**结束后**（或任何时候）从会话里**再次打开**
+  //    · 内容**来自已持久化的 `research_topics`** —— 打开它**不重新跑研究**
+  //
+  // ⚠️ 自己实现浮层（**不**复用 `createOverlay`）——
+  //    证据浮层是「读一段材料」，成果视图是「读整份研究成果 + 操作条」。
+  // ── S8 批次 4.5 · 方案 A：第一轮成果承接 ──────────────────────────
+  //
+  // ⚠️ **不新造报告系统** —— 复用 `s6Results` 浮层 + 现有 `noteCardHtml`。
+  //
+  // ⚠️ **内容口径**（方案 A）：
+  //   ① 用户**已敲定的方向**（`intent_pack.confirmed_title/angle`）
+  //   ② 本轮**摸底材料摘要**（材料卡，可点开追溯）
+  //
+  // ⚠️ **不展示 Findings** —— 第一轮按设计没有正式结论。
+
+  /**
+   * 成果视图的操作条（**结束研究 / 重新打开会话继续研究**）。
+   *
+   * ⚠️ **S8 批次 4.5 · 方案 A 修正（2026-12-01）**：
+   *    提到独立函数 ⇒ **第一轮成果视图也用它**。
+   *
+   * ⚠️ **为什么第一轮也要**：
+   *    第一轮按设计没有正式 Findings ⇒ 用户看不到「结束研究」按钮
+   *    ⇒ **没法结束研究**（出口① 在第一轮失效）
+   *    ⇒ 且已结束研究后**没法重新打开**（出口② 失效）
+   *    ⇒ 与方案 A「结束研究后能回看成果」的初衷自相矛盾。
+   *
+   * ⚠️ 「结束研究」**只**写一个时间戳 —— **不**调用 Writer、不创建写稿任务、
+   *    **不**改研究结果 / Findings / 材料（批次 4 出口① 的既定语义）。
+   */
+  function buildResultsActionBar() {
+    const closedAt = (session && session.research_closed_at) || '';
+    const bar = document.createElement('div');
+    bar.className = 's6-results-bar';
+    const note = document.createElement('span');
+    note.className = 's6-results-note';
+    note.textContent = closedAt
+      ? '本轮研究已结束。成果独立保存，可随时回看。'
+      : '这份成果独立保存，可随时回看。';
+    bar.appendChild(note);
+
+    if (closedAt) {
+      const reopen = document.createElement('button');
+      reopen.type = 'button';
+      reopen.textContent = '重新打开会话继续研究';
+      reopen.addEventListener('click', async () => {
+        await reopenResearch();
+        s6Results.hide();
+      });
+      bar.appendChild(reopen);
+    } else {
+      const closeBtn = document.createElement('button');
+      closeBtn.type = 'button';
+      closeBtn.className = 'is-primary';
+      closeBtn.textContent = '结束研究';
+      closeBtn.addEventListener('click', async () => {
+        closeBtn.disabled = true;
+        try {
+          await closeResearch();
+          s6Results.render();
+        } finally {
+          closeBtn.disabled = false;
+        }
+      });
+      bar.appendChild(closeBtn);
+    }
+    return bar;
+  }
+
+  /** 第一轮成果视图的 HTML。 */
+  function buildFirstRoundResultsHtml() {
+    const pack = (session && session.intent_pack) || {};
+    const title = String(pack.confirmed_title || '').trim();
+    const angle = String(pack.confirmed_angle || '').trim();
+    const cands = (session && session.direction_candidates) || [];
+    const list = Array.isArray(materials) ? materials : [];
+    const closedAt = (session && session.research_closed_at) || '';
+
+    let html = '';
+    html += '<div class="s6-fr-summary">';
+    html += '<p class="s6-fr-eyebrow">摸底成果</p>';
+    html += '<p class="s6-fr-note">这是<strong>第一轮摸底</strong>的成果：本轮还没有正式研究结论，' +
+      '这里保留你敲定的方向和摸底到的材料，供你随时回看。</p>';
+    if (closedAt) {
+      html += '<p class="s6-fr-closed">已于 ' + esc(closedAt) + ' 结束研究</p>';
+    }
+    html += '</div>';
+
+    // ① 已敲定方向
+    html += '<div class="s6-fr-block">';
+    html += '<p class="s6-fr-block-title">你敲定的方向</p>';
+    if (title || angle) {
+      html += '<p class="s6-fr-direction">' + esc(title || angle) + '</p>';
+      if (title && angle) {
+        html += '<p class="s6-fr-angle">' + esc(angle) + '</p>';
+      }
+    } else {
+      html += '<p class="s6-fr-empty">还没有敲定方向（可以在对话里说，或用方向卡选一个）。</p>';
+    }
+    html += '</div>';
+
+    // ② 方向候选（第一轮特有：Agent 给过但用户还没选/已选）
+    if (Array.isArray(cands) && cands.length) {
+      html += '<div class="s6-fr-block">';
+      html += '<p class="s6-fr-block-title">这轮给过的方向</p>';
+      html += '<ul class="s6-fr-cands">';
+      cands.forEach((c) => {
+        const t2 = String((c && c.title) || '').trim();
+        if (!t2) return;
+        const why = String((c && c.why) || '').trim();
+        const lim = String((c && c.limitation) || '').trim();
+        html += '<li><strong>' + esc(t2) + '</strong>' +
+          (why ? '<span class="s6-fr-cand-why">' + esc(why) + '</span>' : '') +
+          (lim ? '<span class="s6-fr-cand-lim">局限：' + esc(lim) + '</span>' : '') +
+          '</li>';
+      });
+      html += '</ul></div>';
+    }
+
+    // ③ 摸底材料摘要（**可点开追溯**）
+    // ⚠️ **S8 批次 4.5 · M2-f**：与材料面板**同样按相关度分组**
+    //    （否则成果视图里 24 篇平铺 ⇒ 用户又看不出哪些相关）。
+    html += '<div class="s6-fr-block">';
+    const frGrouped = groupMaterialsByTopic(list, session, matCrawlKeywords);
+    const frOn = frGrouped.onTopic || [];
+    const frOff = frGrouped.offTopic || [];
+    const frHasGroups = frOff.length > 0 && frOn.length > 0;
+    html += '<p class="s6-fr-block-title">摸底材料（' + esc(String(list.length)) + ' 篇）</p>';
+    if (list.length) {
+      if (frHasGroups) {
+        html += '<div class="s6-fr-materials">';
+        html += '<p class="mat-group-title">与当前方向相关（' + esc(String(frOn.length)) + ' 篇）</p>';
+        frOn.forEach((it, i) => {
+          // ⚠️ `compact=false` ⇒ 材料卡**可点开**（验收③）
+          html += noteCardHtml(it, i, false);
+        });
+        html += '</div>';
+        html += '<details class="mat-group mat-group-explore">';
+        html += '<summary class="mat-group-summary">探索期找到的（' + esc(String(frOff.length)) +
+          ' 篇 · 找方向时搜到的，可展开查看）</summary>';
+        html += '<div class="mat-group-body s6-fr-materials">';
+        frOff.forEach((it, i) => {
+          html += noteCardHtml(it, frOn.length + i, false);
+        });
+        html += '</div></details>';
+      } else {
+        html += '<div class="s6-fr-materials">';
+        list.forEach((it, i) => {
+          // ⚠️ `compact=false` ⇒ 材料卡**可点开**（验收③）
+          html += noteCardHtml(it, i, false);
+        });
+        html += '</div>';
+      }
+    } else {
+      html += '<p class="s6-fr-empty">这轮还没有摸底到材料。</p>';
+    }
+    html += '</div>';
+
+    return html;
+  }
+
+  /** 第一轮成果视图里的材料卡点击绑定（复用 `openNoteById`）。 */
+  function bindFirstRoundMaterialClicks(root) {
+    if (!root) return;
+    root.querySelectorAll('[data-s6-note]').forEach((el) => {
+      el.addEventListener('click', (ev) => {
+        // ⚠️ 复选框 / 链接不触发浮层
+        if (ev.target && ev.target.closest && ev.target.closest('input')) return;
+        if (ev.target && ev.target.closest && ev.target.closest('a')) return;
+        const noteId = el.getAttribute('data-s6-note');
+        if (noteId) openNoteById(noteId, el);
+      });
+    });
+  }
+
+  const s6Results = {
+    root: $('s6ResultsOverlay'),
+    panel: $('s6ResultsPanel'),
+    body: $('s6ResultsBody'),
+    title: $('s6ResultsTitle'),
+    meta: $('s6ResultsMeta'),
+    bar: null,
+    open: false,
+    lastFocus: null,
+
+    show: function () {
+      if (!this.root) return;
+      this.lastFocus = document.activeElement;
+      this.root.hidden = false;
+      this.root.classList.add('is-open');
+      this.open = true;
+      document.body.style.overflow = 'hidden';
+      const cb = $('s6ResultsClose');
+      if (cb) cb.focus();
+      this.render();
+    },
+
+    hide: function () {
+      if (!this.open) return;
+      this.open = false;
+      if (this.root) {
+        this.root.hidden = true;
+        this.root.classList.remove('is-open');
+      }
+      document.body.style.overflow = '';
+      if (this.lastFocus && typeof this.lastFocus.focus === 'function') {
+        try { this.lastFocus.focus({ preventScroll: true }); } catch (_) { /* ignore */ }
+      }
+      this.lastFocus = null;
+    },
+
+    isOpen: function () { return this.open; },
+
+    /**
+     * 渲染成果视图。
+     *
+     * ⚠️ **不重新运行研究** —— 只读 `s6Topics`（已从
+     *    `GET .../research-topics` 持久化结果读回）。
+     */
+    render: function () {
+      if (!this.body) return;
+      const topic = s6Topics;
+      const closedAt = (session && session.research_closed_at) || '';
+
+      // ── 标题 / 元信息 ──────────────────────────────────────────────
+      if (this.title) {
+        this.title.textContent = '研究成果';
+      }
+      if (this.meta) {
+        const bits = [];
+        if (topic && topic.scope && topic.scope.summary) {
+          bits.push(esc(topic.scope.summary));
+        } else if (topic && topic.scope && topic.scope.notes_used) {
+          bits.push('基于 ' + esc(topic.scope.notes_used) + ' 篇笔记');
+        }
+        if (topic && topic.created_at) bits.push('生成于 ' + esc(topic.created_at));
+        if (closedAt) bits.push('已于 ' + esc(closedAt) + ' 结束研究');
+        this.meta.innerHTML = bits.join(' · ');
+      }
+
+      if (!topic || !topic.has_result) {
+        // ── S8 批次 4.5 · 方案 A：第一轮成果承接 ─────────────────────
+        //
+        // ⚠️ 第一轮**没有正式 Findings**（按设计）⇒ 但用户「结束研究」后
+        //    **不该空手而归** ⇒ 这里展示「**已敲定方向 + 摸底材料摘要**」。
+        //
+        // ⚠️ **不新造报告系统** —— 复用 `s6Results` 浮层 + 现有材料卡。
+        // ⚠️ 材料**可点开追溯**（复用 `openNoteById`）⇒ 满足验收③。
+        if (isFirstRound(session) === true) {
+          // ⚠️ **S8 批次 4.5 · 方案 A 修正（2026-12-01）**：
+          //    第一轮**也要**操作条（否则：
+          //    ① 用户在第一轮**没法「结束研究」**（出口① 不可用）
+          //    ② 已结束研究后**没法「重新打开会话继续研究」**（出口② 不可用）
+          //    ⇒ 与方案 A 的初衷（「结束研究后空手而归」）自相矛盾。
+          const frBar = buildResultsActionBar();
+          this.body.innerHTML = '';
+          this.body.appendChild(frBar);
+          const frWrap = document.createElement('div');
+          frWrap.innerHTML = buildFirstRoundResultsHtml();
+          this.body.appendChild(frWrap);
+          bindFirstRoundMaterialClicks(this.body);
+          return;
+        }
+        this.body.innerHTML =
+          '<div class="s6-results-empty">本轮还没有研究成果。' +
+          '完成研究后，这里会独立展示研究发现、依据、反例与局限。</div>';
+        return;
+      }
+
+      const model = buildFindingsModel(topic);
+      const fresh = freshnessNotice(model.freshness);
+
+      // ── 操作条 ────────────────────────────────────────────────────
+      // ⚠️ **S8 批次 4.5 · 方案 A 修正（2026-12-01）**：
+      //    操作条**提到独立函数** `buildResultsActionBar()` ⇒
+      //    **第一轮成果视图也用它**（修复：第一轮看不到「结束研究」按钮 ⇒ 无法结束研究）。
+      const bar = buildResultsActionBar();
+
+      // ── 主体：与聊天流**同一份** Findings HTML ────────────────────
+      const wrap = document.createElement('div');
+      wrap.innerHTML = buildFindingsHtml(model, fresh, { standalone: true });
+
+      this.body.innerHTML = '';
+      this.body.appendChild(bar);
+      this.body.appendChild(wrap);
+      bindFindingsInteractions(wrap);
+    },
+  };
+
+  // 关闭按钮 / 背景点击 / Esc
+  (function bindResultsOverlay() {
+    const cb = $('s6ResultsClose');
+    if (cb) cb.addEventListener('click', () => s6Results.hide());
+    const bd = $('s6ResultsBackdrop');
+    if (bd) bd.addEventListener('click', () => s6Results.hide());
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && s6Results.isOpen()) s6Results.hide();
+    });
+  })();
+
+  function hasOppSelection() {
+    return coreHasOppSelection(selectedOppIndex, session);
+  }
+
+  function buildConversationContext(excludeLastUserText) {
+    return coreBuildConversationContext(session, excludeLastUserText);
+  }
+
+  function scopeBodyFromLatest(latestText) {
+    return coreScopeBodyFromLatest(latestText, session, DEFAULT_RESEARCH_COUNT);
+  }
+
+  // ── 采集档位（crawl_depth）──────────────────────────────────────────
+  // ⚠️ 与 crawl.html 共享同一份 localStorage 键 ⇒ 两页选择互相可见。
+  var CRAWL_DEPTH_KEY = 'xhs_crawl_depth';
+
+  /**
+   * ⭐ 写稿选材上限（**固定 20**，不跟随采集档位）。
+   *
+   * ⚠️ 与后端 `MAX_SELECTION_CAP`（=20）**语义不同**，不可混用：
+   *   - `MAX_SELECTION_CAP` 管**单轮采集的入选数**（`max_n = min(20, target_count)`）
+   *   - 本常量管**写稿交接的素材数**（用户在素材栏勾选的上限）
+   *
+   * ⚠️ 与后端 `app/services/research/material_limits.py` 的
+   *    `MAX_WRITING_MATERIALS` **保持同值**（=20）。前端无法 import Python 常量，
+   *    ⇒ 改这里时**必须**同步改那个文件。
+   */
+  var MAX_WRITING_MATERIALS = 20;
+
+  /** 读当前档位；只接受 quick/standard，非法值回落 standard。 */
+  function currentCrawlDepth() {
+    try {
+      var v = (localStorage.getItem(CRAWL_DEPTH_KEY) || '').trim();
+      return (v === 'quick') ? 'quick' : 'standard';
+    } catch (e) {
+      return 'standard';
+    }
+  }
+
+  /** 档位 → 入选条数上限（后端 max_n = min(20, target_count)）。 */
+  function depthTargetCount(depth) {
+    return depth === 'quick' ? 12 : 20;
+  }
+
+  /**
+   * ⭐ 采集档位控件的 HTML（**随每一轮采集动作生成**）。
+   *
+   * ⚠️ **为什么按 phase 分别生成**：
+   *   摸底与定向的推荐档位不同（摸底推荐快速 / 定向推荐标准），
+   *   而且两个动作可能同时出现在不同轮次里 ⇒ 各带一组，互不干扰。
+   *
+   * ⚠️ 档位值存在 `localStorage.xhs_crawl_depth`（与 crawl.html 共享），
+   *   但**每组控件独立显示** —— 摸底那组显示当前值，定向那组也显示当前值，
+   *   点哪组改哪组（改的是同一个存储值）。
+   */
+  function depthControlHtml(phase) {
+    var current = currentCrawlDepth();
+    var recommended = phase === 'targeted' ? 'standard' : 'quick';
+    var hintText =
+      phase === 'targeted'
+        ? '定向补料建议用「标准」：正文抓得更全，选材质量更高。'
+        : '摸底建议用「快速」：更快更省，先判断方向够不够。';
+    function btn(d, label) {
+      return '<button type="button" class="depth-btn' + (d === current ? ' active' : '') + '" ' +
+        'data-depth="' + d + '" data-depth-phase="' + phase + '">' + label +
+        (d === recommended ? '<span class="depth-badge">推荐</span>' : '') +
+        '</button>';
+    }
+    return '<span class="depth-row" data-depth-group="' + phase + '">' +
+      '<span class="hint">采集档位</span>' +
+      btn('quick', '快速') + btn('standard', '标准') +
+      '<span class="hint" data-depth-hint="' + phase + '">' + esc(hintText) + '</span>' +
+      '</span>';
+  }
+
+  /**
+   * 刷新所有已生成的档位控件（高亮 + 推荐徽标）。
+   * ⚠️ **只标注，不自动切换、不改 localStorage** —— 用户自己决定。
+   */
+  function refreshDepthUI() {
+    document.querySelectorAll('[data-depth-group]').forEach(function (row) {
+      var phase = row.getAttribute('data-depth-group');
+      var recommended = phase === 'targeted' ? 'standard' : 'quick';
+      var current = currentCrawlDepth();
+      row.querySelectorAll('[data-depth]').forEach(function (b) {
+        var d = b.getAttribute('data-depth');
+        b.classList.toggle('active', d === current);
+        var badge = b.querySelector('.depth-badge');
+        if (badge) badge.style.display = d === recommended ? '' : 'none';
+      });
+    });
+  }
+
+  /**
+   * 初始化：**事件委托**（控件是动态生成的，不能逐个绑定）。
+   * ⚠️ storage 事件只在**其它标签页**触发。
+   */
+  function initDepthUI() {
+    document.addEventListener('click', function (ev) {
+      var b = ev.target && ev.target.closest ? ev.target.closest('[data-depth]') : null;
+      if (!b) return;
+      var d = b.getAttribute('data-depth');
+      try { localStorage.setItem(CRAWL_DEPTH_KEY, d); } catch (e) { /* 忽略 */ }
+      refreshDepthUI();
+    });
+    window.addEventListener('storage', function (e) {
+      if (e.key === CRAWL_DEPTH_KEY) refreshDepthUI();
+    });
+  }
+
+  function isCollecting() {
+    const stage = (session && session.stage) || '';
+    return finishingCollect || stage === 'running' || !!pollTimer || !!activeCollectRunId;
+  }
+
+  function setCollectingUI(on, detailText) {
+    const banner = $('collectingBanner');
+    const text = $('collectingText');
+    const composer = document.querySelector('.composer');
+    const input = $('userInput');
+    if (banner) banner.classList.toggle('show', !!on);
+    if (text && detailText) text.textContent = detailText;
+    else if (text && on) {
+      text.textContent = '正在找参考笔记，请稍候…对话暂不推进，以免打断采集。';
+    }
+    if (composer) composer.classList.toggle('is-collecting', !!on);
+    if (input) {
+      input.disabled = !!on;
+      input.placeholder = on
+        ? '采集进行中，完成后才能继续聊方向…'
+        : '想写啥直接说…例如：职场试用期真实吐槽，想做成共鸣向笔记';
+    }
+  }
+
+  function setBusy(v) {
+    busy = !!v;
+    const send = $('btnSend');
+    if (send) send.disabled = busy || isCollecting();
+    if (!v) syncActionButtons();
+    else mountFlowChrome();
+  }
+
+  function currentActionFlags() {
+    const stage = (session && session.stage) || 'created';
+    const oppCount = (oppPreview && (oppPreview.opportunities || []).length) || 0;
+    return computeTopicActions({
+      session,
+      stage,
+      materialsLength: materials.length,
+      oppCount,
+      hasSelectedOpp: hasOppSelection(),
+      collecting: isCollecting(),
+      busy,
+      // A+B：四态提示状态机需要「已确认发现数」与「已选材料数」
+      findings: (s6FindingsModel && s6FindingsModel.findings) || [],
+      selectedMap: (s6FindingsModel && s6FindingsModel.selectedMap) || {},
+    });
+  }
+
+  /** A+B：勾选状态变化后刷新底部提示（四态提示需反映最新选材数）。 */
+  function refreshTopicActions() {
+    syncActionButtons();
+  }
+
+  function selectedDirectionTitle() {
+    if (isValidOppIndex(selectedOppIndex) && oppPreview && oppPreview.opportunities) {
+      const op = oppPreview.opportunities[selectedOppIndex];
+      if (op && op.title) return op.title;
+    }
+    const sel = session && session.selected_opportunity;
+    if (sel && (sel.title || (sel.snapshot && sel.snapshot.title))) {
+      return sel.title || sel.snapshot.title;
+    }
+    const pack = session && session.intent_pack;
+    if (pack && (pack.confirmed_title || pack.confirmed_angle)) {
+      return pack.confirmed_title || pack.confirmed_angle;
+    }
+    const brief = session && session.research_brief;
+    return (brief && brief.subject) || (session && session.user_goal_raw) || '当前方向';
+  }
+
+  let draftConstraints = '';
+  let draftAllowFictional = true;
+  let draftCreatorExperience = '';
+  let lastHandoffBanner = '';
+  let lastHandoffId = '';
+
+  function lastMsgRow(log, role) {
+    const rows = log.querySelectorAll('.msg-row.' + role);
+    return rows.length ? rows[rows.length - 1] : null;
+  }
+
+  /** 在最新 AI 回复下挂动作条；交付卡片挂在聊天流底部 */
+  // ── S8 批次 4.5 · M2-e：方向卡（可点）─────────────────────────────
+  //
+  // ⚠️ **卡片不落进 `messages`** —— 它是**界面层**（和交付卡同级），
+  //    渲染时从 `session.direction_candidates` 读（**后端已落盘**）。
+  // ⚠️ **点选 ⇒ 调 `/select-direction`**（后端写 `confirmed_title` /
+  //    `confirmed_angle` / 任务绑定）⇒ **前端不得**自行改写 intent_pack。
+  //
+  // ⚠️ **只在「第一轮 + 有候选 + 还没确认方向」时展示** ——
+  //    已确认方向就不该再让用户选（第二轮已有正式 Findings）。
+
+  /**
+   * 是否该展示方向卡。
+   */
+  function shouldShowDirectionCards() {
+    if (!session) return false;
+    // ⚠️ 已确认方向 ⇒ 不再展示
+    const pack = session.intent_pack || {};
+    if (String(pack.confirmed_title || '').trim() || String(pack.confirmed_angle || '').trim()) {
+      return false;
+    }
+    // ⚠️ 只有第一轮（还没出正式 Findings）
+    if (session.first_round !== true) return false;
+    const cands = session.direction_candidates;
+    return Array.isArray(cands) && cands.length > 0;
+  }
+
+  /**
+   * 渲染方向卡 HTML。
+   */
+  function directionCardsHtml(candidates, runId) {
+    const list = Array.isArray(candidates) ? candidates : [];
+    if (!list.length) return '';
+    // ⚠️ **run_id 兜底**：第一轮采集完成后 `active_run_id` 已被清空
+    //    ⇒ 退回 `material_refs.run_ids` 的最后一个（本轮 run）。
+    let rid = String(runId || '').trim();
+    if (!rid && session) {
+      rid = String(session.active_run_id || '').trim();
+      if (!rid) {
+        const refs = session.material_refs || {};
+        const ids = Array.isArray(refs.run_ids) ? refs.run_ids : [];
+        rid = ids.length ? String(ids[ids.length - 1] || '').trim() : '';
+      }
+    }
+    let html = '<div class="dir-cards" data-run-id="' + esc(rid) + '">';
+    html += '<p class="dir-cards-title">挑一个方向（也可以直接说自己想写什么）</p>';
+    list.forEach((c, i) => {
+      const title = String(c && c.title ? c.title : '').trim();
+      if (!title) return;
+      html += '<button type="button" class="dir-card" data-dir-title="' + esc(title) + '" data-dir-index="' + i + '">';
+      html += '<span class="dir-card-title">' + esc(title) + '</span>';
+      const angle = String(c && c.angle ? c.angle : '').trim();
+      if (angle) html += '<span class="dir-card-angle">' + esc(angle) + '</span>';
+      const why = String(c && c.why ? c.why : '').trim();
+      if (why) html += '<span class="dir-card-why">' + esc(why) + '</span>';
+      const ev = String(c && c.evidence ? c.evidence : '').trim();
+      if (ev) html += '<span class="dir-card-evidence">依据：' + esc(ev) + '</span>';
+      const lim = String(c && c.limitation ? c.limitation : '').trim();
+      if (lim) html += '<span class="dir-card-limitation">局限：' + esc(lim) + '</span>';
+      html += '</button>';
+    });
+    html += '</div>';
+    return html;
+  }
+
+  /**
+   * 点选方向卡 ⇒ 调后端 ⇒ 刷新界面。
+   * ⚠️ 「使用我自己的方向」走同一端点的 `custom_direction`。
+   */
+  async function selectDirectionByCard(runId, title) {
+    if (!sessionId) return;
+    const t = String(title || '').trim();
+    if (!t) return;
+    setBusy(true);
+    try {
+      const rec = await topicApi.selectDirection(sessionId, { run_id: runId, title: t });
+      if (rec) session = rec;
+      renderMessages();
+      setStageUI();
+      syncActionButtons();
+      localToast('方向已敲定，接下来按这个方向定向采集。');
+    } catch (e) {
+      localToast('方向没选成：' + ((e && e.message) || '原因不明') + '。可以再试一次。');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  /** 「使用我自己的方向」⇒ 用输入框里用户写的那句。 */
+  async function useCustomDirection(runId) {
+    if (!sessionId) return;
+    const input = $('userInput');
+    if (!input) return;
+    const text = String(input.value || '').trim();
+    if (!text) {
+      localToast('先在上面说一句你想写什么，我按这个方向来。');
+      input.focus();
+      return;
+    }
+    setBusy(true);
+    try {
+      const rec = await topicApi.selectDirection(sessionId, {
+        run_id: runId,
+        custom_direction: text,
+      });
+      if (rec) session = rec;
+      input.value = '';
+      autoGrowInput();
+      renderMessages();
+      setStageUI();
+      syncActionButtons();
+      localToast('方向已敲定，接下来按这个方向定向采集。');
+    } catch (e) {
+      localToast('方向没选成：' + ((e && e.message) || '原因不明') + '。可以再试一次。');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function mountFlowChrome() {
+    const log = $('chatLog');
+    if (!log) return;
+    if ($('constraints')) draftConstraints = ($('constraints').value || '').trim();
+    if ($('allowFictionalExperience')) {
+      draftAllowFictional = !!$('allowFictionalExperience').checked;
+    }
+    if ($('creatorExperience')) {
+      draftCreatorExperience = ($('creatorExperience').value || '').trim();
+    }
+
+    log.querySelectorAll('.msg-actions, .handoff-card, .dir-cards').forEach((el) => el.remove());
+    if (awaitingReply) return;
+
+    const flags = currentActionFlags();
+    const collecting = isCollecting();
+    if (collecting) setCollectingUI(true);
+    else setCollectingUI(false);
+
+    const send = $('btnSend');
+    if (send) send.disabled = busy || collecting;
+
+    const hint = $('composerHint');
+    if (hint) hint.textContent = flags.hint;
+
+    const actionBits = [];
+    // ── 采集档位（crawl_depth）─────────────────────────────────────
+    // ⚠️ **位置**：紧跟「开始采集 / 定向采集」按钮 ⇒ 档位是**这一轮**的动作参数，
+    //    不是全局设置（之前放在输入框区是错的：用户会理解成「下一条消息用哪档」，
+    //    且与「采集进行中」提示混在一起）。
+    // ⚠️ 摸底与定向**各带一组**（它们的推荐档位不同），互不影响。
+    if (flags.showConfirmStart) {
+      actionBits.push(depthControlHtml('exploratory'));
+      actionBits.push('<button type="button" class="primary" data-chat-action="confirm-start">开始找摸底笔记</button>');
+    }
+    if (flags.showTargetedCrawl) {
+      actionBits.push(depthControlHtml('targeted'));
+      actionBits.push('<button type="button" class="primary" data-chat-action="targeted-crawl">按敲定方向定向采集素材</button>');
+    }
+    if (flags.showSkipToWrite) {
+      actionBits.push('<button type="button" class="secondary" data-chat-action="skip-to-write">仅用当前已选样本去写稿</button>');
+    }
+    if (flags.showSupplement) {
+      actionBits.push('<button type="button" class="secondary" data-chat-action="supplement">再补充一些笔记</button>');
+    }
+    // ── S8 批次 2：研究触发 ──────────────────────────────────────────
+    // ⚠️ 前端**不判定** material_mode —— 只判断「已授权 + 有材料 + 尚无 Findings」。
+    if (flags.showResearch) {
+      actionBits.push('<button type="button" class="primary" data-chat-action="run-research">开始研究</button>');
+    }
+    // ── S8 批次 4.5 · 方案 A：第一轮「结束研究」入口 ──────────────────
+    //
+    // ⚠️ **为什么必须在这里**：出口①的「结束研究」按钮**只在成果视图的操作条里**
+    //    ⇒ 第一轮成果入口隐藏 ⇒ **进不去成果视图** ⇒ **点不到「结束研究」**
+    //    ⇒ 死锁（用户「结束研究后空手而归」）。
+    //
+    // ⚠️ 复用现有 `closeResearch()`（只写 `research_closed_at` 时间戳，
+    //    **不**进入 Writer、**不**创建写稿任务、**不**改研究结果）。
+    if (flags.showCloseResearch) {
+      actionBits.push('<button type="button" class="secondary" data-chat-action="close-research">结束研究</button>');
+    }
+
+    if (actionBits.length) {
+      const host = lastMsgRow(log, 'assistant') || lastMsgRow(log, 'system') || log;
+      const bar = document.createElement('div');
+      bar.className = 'msg-actions';
+      bar.innerHTML = actionBits.join('');
+      host.appendChild(bar);
+    }
+
+    // ── S8 批次 4.5 · M2-e：方向卡（第一轮 + 有候选 + 未确认方向）──
+    if (shouldShowDirectionCards()) {
+      const cands = session.direction_candidates || [];
+      const card = document.createElement('div');
+      card.className = 'dir-cards-wrap';
+      card.innerHTML = directionCardsHtml(cands, session.active_run_id || '');
+      const host2 = lastMsgRow(log, 'assistant') || lastMsgRow(log, 'system') || log;
+      host2.appendChild(card);
+      // ⚠️ 「使用我自己的方向」入口（用输入框里已写的那句）
+      const custom = document.createElement('div');
+      custom.className = 'msg-actions';
+      custom.innerHTML =
+        '<button type="button" class="secondary" data-chat-action="use-custom-direction">用我自己的方向</button>';
+      host2.appendChild(custom);
+    }
+
+    if (flags.showGoWrite) {
+      const card = document.createElement('div');
+      card.className = 'handoff-card';
+      card.innerHTML =
+        '<p class="hc-eyebrow">准备去写稿</p>' +
+        '<p class="hc-title">' + esc(selectedDirectionTitle()) + '</p>' +
+        '<p class="hc-sub">确认后会把当前方向与参考笔记交给写稿页；可先补一句写稿要求，并设定经历授权。</p>' +
+        // ⚠️ A+B（P2）：交付卡要说明**两路输入** ——
+        //    ① 你确认的研究发现及其证据；② 你勾选的原始材料。
+        //    两者独立，用户才知道「没勾选 = 不会进稿子」这个说法不准确。
+        '<p class="hc-sub">这会把两样东西交给写稿助手：① 你确认的研究发现及其证据；' +
+        '② 你勾选的原始材料。未勾选的材料不会作为完整素材进入，' +
+        '但已被确认发现引用的证据仍可能随研究发现一起传递。</p>' +
+        '<input id="constraints" placeholder="写稿要求补充（可选），例如：少写方法论清单，保留真实口吻" />' +
+        '<label class="check-row" style="display:flex;gap:8px;align-items:flex-start;margin-top:10px;font-size:13px">' +
+        '<input type="checkbox" id="allowFictionalExperience" checked />' +
+        '<span>允许 AI 使用虚构的第一人称经历（默认开；关则标题与成稿不得编「我亲测」）</span>' +
+        '</label>' +
+        '<textarea id="creatorExperience" rows="2" placeholder="你的真实经历（可选），有则写稿优先使用" style="margin-top:8px;width:100%;box-sizing:border-box"></textarea>' +
+        '<div class="hc-actions">' +
+        '<button type="button" class="primary" data-chat-action="confirm-handoff">确定本次创作主题，交给写稿助手</button>' +
+        '</div>' +
+        '<div class="hint" id="handoffResult"></div>';
+      log.appendChild(card);
+      if ($('constraints')) $('constraints').value = draftConstraints;
+      if ($('allowFictionalExperience') && typeof draftAllowFictional === 'boolean') {
+        $('allowFictionalExperience').checked = draftAllowFictional;
+      }
+      if ($('creatorExperience') && draftCreatorExperience) {
+        $('creatorExperience').value = draftCreatorExperience;
+      }
+      if (session && typeof session.allow_fictional_experience === 'boolean' && $('allowFictionalExperience')) {
+        $('allowFictionalExperience').checked = !!session.allow_fictional_experience;
+      }
+      if (session && session.creator_experience && $('creatorExperience') && !$('creatorExperience').value) {
+        $('creatorExperience').value = session.creator_experience;
+      }
+      if (lastHandoffBanner && $('handoffResult')) $('handoffResult').innerHTML = lastHandoffBanner;
+    } else if (lastHandoffBanner) {
+      const card = document.createElement('div');
+      card.className = 'handoff-card';
+      card.innerHTML =
+        '<p class="hc-eyebrow">写稿交接</p>' +
+        '<div class="hint" id="handoffResult">' + lastHandoffBanner + '</div>';
+      log.appendChild(card);
+    }
+
+    log.scrollTop = log.scrollHeight;
+  }
+
+  function syncActionButtons() {
+    mountFlowChrome();
+  }
+
+  function displayStage() {
+    const stage = (session && session.stage) || 'created';
+    const matN = materials.length ||
+      ((session && session.material_refs && (session.material_refs.note_ids || []).length) || 0);
+    if (matN && (stage === 'brief_ready' || stage === 'materials_ready' || stage === 'opportunities')) {
+      return 'sample_ready';
+    }
+    return stage;
+  }
+
+  /**
+   * 生成「采集完整性」提示文案。
+   *
+   * ⚠️ **设计原则（用户明确要求）**：**正常采集时不显示任何东西**。
+   *    只在**确实有损失**（候选没被检查完 / 抓取失败 / 评估失败）时才提示。
+   *
+   * ⚠️ **只说损失，不说过程**：
+   *    · 召回多少 / 评了多少 / 多少篇不相关 / 多少篇超额落选
+   *      —— 这些是**正常业务结果**，不显示（否则用户会困惑「90 篇只选 10 篇」）。
+   *    · 只显示「有多少候选**没被检查**」和「结果基于多少篇」。
+   *
+   * ⚠️ **口径来源**（全部现成字段，无新增接口）：
+   * | 事实 | 字段 |
+   * |---|---|
+   * | 召回候选 | `candidate_funnel.effective_candidate_count` |
+   * | 送去抓取正文 | `body_fetch_stats.candidates` |
+   * | 成功抓到正文 | `body_fetch_stats.succeeded` |
+   * | 因时间限制未处理 | `body_fetch_stats.unprocessed` |
+   * | 正文抓取失败 | `body_fetch_stats.failed` |
+   * | 正文抓取超时 | `body_fetch_stats.timed_out` |
+   * | 正文为空 | `body_fetch_stats.empty_body` |
+   * | 实际参与判断 | `material_gate.evaluated_count` |
+   * | 相关性评估失败 | `material_gate.failed_count` |
+   *
+   * ⚠️ **「结果基于多少篇」用 `evaluated_count - failed_count`**（实际完成判断的篇数），
+   *    **不用** `succeeded`（正文成功数可能小于参与判断的篇数 ——
+   *    正文可来自 Bundle 复用）。
+   */
+  function buildCollectIntegrityNote(budgetUsed) {
+    if (!budgetUsed || typeof budgetUsed !== 'object') return '';
+    const bf = budgetUsed.body_fetch_stats || {};
+    const mg = budgetUsed.material_gate || {};
+    const fn = budgetUsed.candidate_funnel || {};
+    const num = (v) => (typeof v === 'number' && isFinite(v) ? v : 0);
+
+    const recalled = num(fn.effective_candidate_count);
+    const unprocessed = num(bf.unprocessed);
+    const fetchFailed = num(bf.failed);
+    const timedOut = num(bf.timed_out);
+    const emptyBody = num(bf.empty_body);
+    const evalFailed = num(mg.failed_count);
+
+    // ⚠️ **正常 = 没有任何损失** ⇒ 不显示。
+    const lossTotal = unprocessed + fetchFailed + timedOut + emptyBody + evalFailed;
+    if (lossTotal <= 0) return '';
+
+    const parts = [];
+    // ⚠️ 各类损失**分开说**，不混成「采集失败」——
+    //    「时间不够」和「页面抓不到」对用户的含义完全不同。
+    if (unprocessed > 0) parts.push(unprocessed + ' 篇因采集时间限制未能处理');
+    if (fetchFailed > 0) parts.push(fetchFailed + ' 篇抓取失败');
+    if (timedOut > 0) parts.push(timedOut + ' 篇抓取超时');
+    if (emptyBody > 0) parts.push(emptyBody + ' 篇正文为空');
+    if (evalFailed > 0) parts.push(evalFailed + ' 篇未能完成相关性判断');
+
+    const lines = [];
+    lines.push('⚠️ 本次采集未完成：' + parts.join('、') + '。');
+    // ⚠️ 「结果基于多少篇」= **实际完成相关性判断**的篇数。
+    //    ⚠️ **不能用** `succeeded`（正文成功数）：它**小于**实际参与判断的篇数
+    //    （正文可能来自 Bundle 复用），减掉评估失败数会算少。
+    const evaluated = num(mg.evaluated_count);
+    const judged = evaluated - evalFailed > 0 ? evaluated - evalFailed : 0;
+    if (judged > 0) {
+      lines.push('当前结果仅基于已完成相关性判断的 ' + judged + ' 篇笔记。');
+    }
+    if (recalled > 0 && unprocessed > 0) {
+      lines.push('（本次召回候选 ' + recalled + ' 篇，未被完整检查。）');
+    }
+    return lines.join('\n');
+  }
+
+  function setStageUI() {
+    const stage = (session && session.stage) || 'created';
+    const shown = displayStage();
+    // ⚠️ **S8 批次 4 · 出口①**：成果视图入口的可见性。
+    //    ⚠️ 只看「**有没有研究成果**」—— **不**看 `research_closed_at`：
+    //    结束研究**不**隐藏入口（用户要能**再次打开**成果）。
+    const hasTopics = !!(s6Topics && s6Topics.has_result);
+    const btnResults = $('btnOpenResults');
+    if (btnResults) {
+      // ⚠️ **S8 批次 4.5 · M2-g · 第一轮特化**：
+      //    第一轮按设计没有正式成果 ⇒ 入口不显示。
+      // ⚠️ `isFirstRound(session) === true` 才特化；`null`（老会话/未知）⇒ 保持原行为。
+      //
+      // ⚠️ **S8 批次 4.5 · 方案 A（第一轮成果承接 · 2026-12-01）**：
+      // 第一轮**结束研究后** ⇒ 入口**可见** ⇒ 用户能回看
+      // 「已敲定方向 + 摸底材料」（否则「结束研究」按钮进不去 ⇒ 死锁）。
+      const closedAt0 = (session && session.research_closed_at) || '';
+      const firstRoundEnded = isFirstRound(session) === true && !!closedAt0;
+      btnResults.hidden = firstRoundEnded
+        ? false
+        : (!hasTopics || isFirstRound(session) === true);
+      const closedAt = (session && session.research_closed_at) || '';
+      btnResults.title = closedAt
+        ? '独立查看研究成果（本轮研究已结束）'
+        : '独立查看研究成果';
+    }
+    const pill = $('stagePill');
+    pill.textContent = STAGE_LABEL[shown] || shown;
+    pill.className = 'pill' + (
+      shown === 'running' ? ' run' :
+      shown === 'confirmed' ? ' ok' :
+      shown === 'clarifying' ? ' warn' :
+      (shown === 'sample_ready' || shown === 'intent_ready' || shown === 'evidence_ready' ||
+        shown === 'materials_ready' || shown === 'opportunities' || shown === 'brief_ready') ? ' ok' : ''
+    );
+    const runN = ((session && session.run_ids) || []).length;
+    $('sessionMeta').textContent = sessionId
+      ? (runN ? ('进行中 · 已找过 ' + runN + ' 轮参考') : '进行中')
+      : '未开始';
+    const hasPreview = hasCrawlPreview(session);
+    const matN = materials.length || ((session && session.material_refs && (session.material_refs.note_ids || []).length) || 0);
+    const lines = [];
+    lines.push('阶段：' + (STAGE_LABEL[shown] || shown));
+    if (shown === 'running') lines.push('正在找参考笔记…');
+    else if (shown === 'sample_ready' || shown === 'intent_ready') lines.push('已有参考笔记约 ' + matN + ' 条，可对着样本聊方向');
+    else if (shown === 'materials_ready') lines.push('材料已就绪，正在提炼切入方向…');
+    else if (hasPreview && shown === 'brief_ready') lines.push('方向已理清，可以开始找参考笔记');
+    else if (matN) lines.push('已有参考笔记约 ' + matN + ' 条');
+    // ⚠️ **采集完整性如实告知**（只在**确实有损失**时出现；正常采集不显示）。
+    //    ⚠️ 数据来自**最近一次**采集的 `result.budget_used`（不累加多轮）。
+    const collectNote = buildCollectIntegrityNote(lastCrawlBudgetUsed);
+    if (collectNote) lines.push(collectNote);
+    $('statusDetail').textContent = lines.join('\n');
+    renderBrief();
+    syncActionButtons();
+  }
+
+  function renderBrief() {
+    // Brief 只在对话气泡里说一遍，避免下方再堆一块重复
+    const box = $('briefBox');
+    if (box) box.style.display = 'none';
+  }
+
+  function readingCardForItem(it, i) {
+    const rc = it && it._reading;
+    if (rc) return rc;
+    if (it && it.url) {
+      const hit = readingCards.find((c) => c && c.url && c.url === it.url);
+      if (hit) return hit;
+    }
+    return readingCards[i] || null;
+  }
+
+  function noteCardHtml(it, i, compact) {
+    const card = readingCardForItem(it, i);
+    const title = (card && card.title) || it.title || '无标题';
+    const author = (card && card.author) || it.author || '未知作者';
+    const likes = (card && card.likes != null) ? card.likes : (it.likes || 0);
+    const fav = (card && card.favorites != null) ? card.favorites : (it.favorites || 0);
+    const comments = (card && card.comments != null) ? card.comments : (it.comments || 0);
+    const srcUrl = (card && card.url) || it.url;
+    const url = srcUrl ? '<a href="' + esc(srcUrl) + '" target="_blank" rel="noopener">来源</a>' : '无链接';
+    const bodySrc = (card && card.body_excerpt) || String(it.content || '');
+    const clip = compact ? 64 : 200;
+    let extra = '';
+    if (!compact && card) {
+      const quotes = (card.comment_quotes || []).filter(Boolean).slice(0, 2);
+      if (quotes.length) {
+        extra += '<div class="quote">评论原话：「' + esc(quotes[0]) + '」' +
+          (quotes[1] ? ' / 「' + esc(quotes[1]) + '」' : '') + '</div>';
+      } else if (card.comments_missing_raw) {
+        extra += '<div class="miss">评论 ' + comments + ' · 当前未获取评论原文</div>';
+      }
+      if (card.creation_hint) {
+        extra += '<div class="hint-line">创作参考：' + esc(card.creation_hint) + '</div>';
+      }
+    }
+    // S6：材料卡可点击 → 打开**完整正文**浮层
+    const noteId = (card && card.note_id) || it.note_id || it.id || '';
+    const clickable = !compact && noteId;
+    // S6：材料卡预览 —— 标题 + 作者 + 正文/评论规模（不截正文）
+    const bodyLen = it._s6BodyLength != null ? it._s6BodyLength : String(bodySrc || '').length;
+    const cmtN = it._s6CommentsCollected != null ? it._s6CommentsCollected : null;
+    let preview = '';
+    if (bodyLen) preview += '正文约 ' + bodyLen + ' 字';
+    if (cmtN !== null) preview += (preview ? ' · ' : '') + '采集到 ' + cmtN + ' 条评论';
+    // ── A+B：材料卡加「保留」复选框 + 「被哪条发现引用」标注 ─────────────
+    // ⚠️ 复选框**不**放在 `data-s6-note` 的点击区域内 —— 点复选框不应打开全文浮层。
+    //    （`renderMaterials` 的点击处理会跳过 `closest('input')`）
+    const selected = !!(it.selected_for_writing || (card && card.selected_for_writing));
+    const checkbox = noteId
+      ? '<label class="s6-keep" title="勾选的笔记会作为写稿原始素材">' +
+        '<input type="checkbox" class="s6-keep-box" data-s6-keep="' + esc(noteId) + '"' +
+        (selected ? ' checked' : '') + ' />' +
+        '<span class="s6-keep-label">保留</span>' +
+        '</label>'
+      : '';
+    // 「被哪条发现引用」—— 前端现算（`buildNoteReferenceMap`），零后端改动
+    const refs = noteId ? (s6NoteRefMap[noteId] || []) : [];
+    let refNote = '';
+    if (refs.length) {
+      const first = refs[0];
+      const roleText = first.role === 'counter' ? '不同观点来源' : '支持依据';
+      const more = refs.length > 1 ? ' 等 ' + refs.length + ' 条发现引用' : '';
+      refNote = '<div class="s6-note-ref">⭐ 被《' + esc(first.title || first.findingId) +
+        '》引用 · ' + roleText + more + '</div>';
+    }
+    return (
+      '<div class="' + (compact ? 'note-card' : 'note') + '"' +
+      (clickable ? (' data-s6-note="' + esc(noteId) + '" title="点击查看完整正文"') : '') +
+      '>' +
+      '<div class="t">' + (i + 1) + '. ' + esc(title) + '</div>' +
+      '<div class="m">' + esc(author) +
+      ' · 赞 ' + likes + ' · 藏 ' + fav + ' · 评 ' + comments +
+      ' · ' + url + '</div>' +
+      (preview ? '<div class="m" style="margin-top:6px">' + esc(preview) + '</div>' : '') +
+      extra +
+      refNote +
+      checkbox +
+      (clickable ? '<div class="open-hint">点击查看完整正文与评论 →</div>' : '') +
+      '</div>'
+    );
+  }
+
+  function mergeReadingCardsOntoMaterials(cards) {
+    readingCards = Array.isArray(cards) ? cards.slice() : [];
+    const byUrl = {};
+    readingCards.forEach((c) => {
+      if (c && c.url) byUrl[c.url] = c;
+    });
+    materials = (materials || []).map((it, i) => {
+      const hit = (it && it.url && byUrl[it.url]) || readingCards[i] || null;
+      if (!hit) return it;
+      return Object.assign({}, it, { _reading: hit, content: hit.body_excerpt || it.content });
+    });
+  }
+
+  function hasDiscoveryBriefForRun(runId) {
+    const rid = String(runId || '');
+    const msgs = (session && session.messages) || [];
+    return msgs.some((m) => m && m.action === 'discovery_brief' && String(m.run_id || '') === rid);
+  }
+
+  function oppCardHtml(op, idx) {
+    const sel = selectedOppIndex === idx ? ' selected' : '';
+    const defMark = (selectedOppIndex === idx && idx === 0) ? ' · 默认已选' : '';
+    const ev = (op.evidence || []).slice(0, 3);
+    const why = op.audience_need || op.novelty || op.why || op.summary || '';
+    let html = '<div class="opp' + sel + '" data-idx="' + idx + '">' +
+      '<div class="t">' + esc(op.title || ('方向 ' + (idx + 1))) + esc(defMark) + '</div>' +
+      '<div class="hint">' + esc(why) +
+      (op.evidence_strength ? (' · 证据强度 ' + esc(op.evidence_strength)) : '') +
+      (op.limitations ? (' · 局限：' + esc(op.limitations)) : '') +
+      '</div>';
+    if (ev.length) {
+      html += '<ul>' + ev.map((e) => {
+        if (typeof e === 'string') return '<li>' + esc(e) + '</li>';
+        return '<li>' + esc((e.note_title || '') + (e.text ? (' — ' + e.text) : '')) + '</li>';
+      }).join('') + '</ul>';
+    }
+    html += '</div>';
+    return html;
+  }
+
+  function bindOppClicks(root) {
+    if (!root) return;
+    root.querySelectorAll('.opp').forEach((el) => {
+      el.addEventListener('click', () => {
+        selectedOppIndex = parseInt(el.getAttribute('data-idx'), 10);
+        const op = oppPreview && oppPreview.opportunities[selectedOppIndex];
+        if (!op) return;
+        persistSelection(op);
+        renderOpportunities();
+        setStageUI();
+      });
+    });
+  }
+
+  function injectChatCards() {
+    const log = $('chatLog');
+    if (!log) return;
+    log.querySelectorAll('.bubble.notes-rail, .bubble.opp-rail, .chat-rail').forEach((el) => el.remove());
+  }
+
+  let pendingUserText = null;
+  let awaitingReply = false;
+  let pendingCrawlPhase = 'exploratory';
+
+  function appendThinkingRow(log) {
+    if (!log || !awaitingReply) return;
+    if (log.querySelector('.thinking-row')) return;
+    const row = document.createElement('div');
+    row.className = 'msg-row thinking-row';
+    row.innerHTML =
+      '<div class="bubble thinking" aria-live="polite">' +
+      '<span class="thinking-dots" aria-hidden="true"><span></span><span></span><span></span></span>' +
+      (totalMaterialCount() > 0 ? '正在结合参考笔记分析…' : '正在分析意图…') +
+      '</div>';
+    log.appendChild(row);
+  }
+
+  function makeMsgRow(role, content) {
+    const row = document.createElement('div');
+    row.className = 'msg-row ' + role;
+    const bubble = document.createElement('div');
+    bubble.className = 'bubble ' + role;
+    bubble.textContent = content || '';
+    row.appendChild(bubble);
+    return row;
+  }
+
+  function shouldHideMachineStatus(m) {
+    if (!m) return true;
+    const act = m.action || '';
+    // 旧机会卡路径残留：一律不展示
+    if (act === 'select_opportunity' || act === 'reanalyze') return true;
+    if (m.kind === 'error') return false;
+    const hide = {
+      start_run: true,
+      targeted_preview: true,
+      run_done: true,
+      run_done_targeted: true,
+      preview: true,
+      confirm: true,
+      supplement: true,
+    };
+    if (!hide[act]) return false;
+    if (m.kind === 'chat') return false;
+    return true;
+  }
+
+  function renderMessages() {
+    const log = $('chatLog');
+    const savedConstraints = (($('constraints') && $('constraints').value) || '').trim();
+    const savedHandoffHtml = ($('handoffResult') && $('handoffResult').innerHTML) || '';
+    log.innerHTML = '';
+    const msgs = (session && session.messages) || [];
+    const pending = (pendingUserText || '').trim();
+    const pendingAlready = !!(pending && msgs.some((m) => m.role === 'user' && m.content === pending));
+
+    if (!msgs.length && !pending) {
+      log.appendChild(makeMsgRow('system', '想写啥直接说就行，比如某部动漫、某个槽点，或「想做新番吐槽」。'));
+      if (awaitingReply) appendThinkingRow(log);
+      else {
+        injectChatCards();
+        mountFlowChrome();
+      }
+      if (savedConstraints && $('constraints')) $('constraints').value = savedConstraints;
+      if (savedHandoffHtml && $('handoffResult')) $('handoffResult').innerHTML = savedHandoffHtml;
+      log.scrollTop = log.scrollHeight;
+      return;
+    }
+    msgs.forEach((m) => {
+      if (shouldHideMachineStatus(m)) return;
+      const role = m.role === 'user' ? 'user' : (m.role === 'assistant' ? 'assistant' : 'system');
+      log.appendChild(makeMsgRow(role, m.content || ''));
+    });
+    if (pending && !pendingAlready) {
+      log.appendChild(makeMsgRow('user', pending));
+    }
+    if (awaitingReply) {
+      appendThinkingRow(log);
+    } else {
+      injectChatCards();
+      mountFlowChrome();
+      if (savedConstraints && $('constraints')) $('constraints').value = savedConstraints;
+      if (savedHandoffHtml && $('handoffResult')) $('handoffResult').innerHTML = savedHandoffHtml;
+    }
+    log.scrollTop = log.scrollHeight;
+  }
+
+  function renderMaterials() {
+    const panel = $('materialsPanel');
+    if (!materials.length) {
+      panel.innerHTML = '<div class="empty">还没有素材。摸底完成后会出现在这里。</div>';
+    } else {
+      // ── S8 批次 4.5 · M2-f：按「与当前方向相关度」分组 ────────────
+      // ⚠️ **只改呈现，不改采集**。泛池材料**仍然保留、可点开、可勾选**。
+      // ⚠️ 分组依据是**硬关键词命中**（作品名），不是模糊相似度。
+      const grouped = groupMaterialsByTopic(materials, session, matCrawlKeywords);
+      const onTopic = grouped.onTopic || [];
+      const offTopic = grouped.offTopic || [];
+      const hasGroups = offTopic.length > 0 && onTopic.length > 0;
+      let html = '';
+      if (hasGroups) {
+        html += '<div class="mat-group mat-group-main">';
+        html += '<p class="mat-group-title">与当前方向相关（' + esc(String(onTopic.length)) + ' 篇）</p>';
+      }
+      html += onTopic.map((it, i) => noteCardHtml(it, i, false)).join('');
+      if (hasGroups) {
+        html += '</div>';
+        // ⚠️ 探索期泛池：**默认折叠**（不展开占版面），但**完整保留**
+        html += '<details class="mat-group mat-group-explore"' + (matExploreOpen ? ' open' : '') + '>';
+        html += '<summary class="mat-group-summary">探索期找到的（' + esc(String(offTopic.length)) +
+          ' 篇 · 找方向时搜到的，可展开查看）</summary>';
+        html += '<div class="mat-group-body">';
+        html += offTopic.map((it, i) => noteCardHtml(it, onTopic.length + i, false)).join('');
+        html += '</div></details>';
+      } else {
+        html += offTopic.map((it, i) => noteCardHtml(it, onTopic.length + i, false)).join('');
+      }
+      panel.innerHTML = html;
+      // S6：材料卡**可点击** → 打开材料全文浮层（同一套浮层组件）
+      panel.querySelectorAll('[data-s6-note]').forEach((el) => {
+        el.addEventListener('click', (ev) => {
+          // 链接不触发浮层（用户可能想直接去原平台）
+          if (ev.target && ev.target.closest && ev.target.closest('a')) return;
+          // ⚠️ A+B：点**复选框**不触发浮层（复选框有自己的 change 处理）
+          if (ev.target && ev.target.closest && ev.target.closest('.s6-keep')) return;
+          const nid = el.getAttribute('data-s6-note');
+          if (!nid) return;
+          openNoteById(nid, el);
+        });
+      });
+      // ── A+B：材料卡「保留」复选框 ─────────────────────────────────
+      // ⚠️ **串行提交** —— 多个复选框快速切换时，若并发 PATCH，
+      //    后到的请求可能覆盖先到的（后端锁保证原子性，但**不**保证提交顺序）。
+      //    ⇒ 用一条 Promise 链把保存请求排成串行。
+      //
+      // ⚠️ **必须冻结快照** —— 在 change 发生的瞬间取当时的勾选集合。
+      //    若在链的执行时再读实时 DOM，后续请求会把前面的操作全部覆盖
+      //    （实测：连续取消 15 个 ⇒ 最终后端变成「全部取消」）。
+      panel.querySelectorAll('[data-s6-keep]').forEach((box) => {
+        box.addEventListener('change', () => {
+          // ⭐ 写稿选材上限（MAX_WRITING_MATERIALS = 20）：
+          //   勾第 21 篇 ⇒ **阻止本次勾选**（还原 checkbox）+ 提示。
+          //   ⚠️ 只阻止**新增**，不取消任何已有勾选。
+          //   ⚠️ 不静默截断 —— 明确告诉用户超了，让用户自己取消部分。
+          if (box.checked && currentSelectedIds().length > MAX_WRITING_MATERIALS) {
+            box.checked = false;
+            localToast(
+              '最多保留 ' + MAX_WRITING_MATERIALS + ' 篇材料（已保留 ' +
+              MAX_WRITING_MATERIALS + ' 篇，请先取消部分再勾选）'
+            );
+            return;
+          }
+          const snapshot = currentSelectedIds();
+          s6SelectionChain = s6SelectionChain
+            .then(() => saveMaterialSelection(snapshot))
+            .catch(() => {});
+        });
+      });
+    }
+    // S6：抽屉入口显示材料数量
+    s6Drawer.setCount(totalMaterialCount());
+    // A+B：抽屉副标题（已保留 / 总数）
+    refreshMaterialDrawerSub();
+    if (!awaitingReply) {
+      injectChatCards();
+      mountFlowChrome();
+    }
+  }
+
+  /**
+   * A+B：保存当前勾选状态到后端（专用接口，只传 ID 列表）。
+   *
+   * ⚠️ **绝不**用 `patchSession({material_refs})` ——
+   *    `patch_session` 对 `material_refs` 是整体替换，漏字段会清空研究材料集合
+   *    ⇒ 指纹变化 ⇒ 研究结果 stale ⇒ 后续 Handoff 报 409。
+   *
+   * ⚠️ **必须传快照，不能在执行时读实时 DOM** ——
+   *    串行提交链里，每次执行时读到的都是「此刻」DOM 状态；
+   *    用户连续勾选/取消时，后续请求会把前面的操作**全部覆盖**。
+   *    ⇒ 在 **change 发生的瞬间**冻结 ID 列表，作为参数传入。
+   */
+  let s6SelectionChain = Promise.resolve();
+
+  /** 取当前勾选的材料 ID（DOM 快照）。 */
+  function currentSelectedIds() {
+    const panel = $('materialsPanel');
+    if (!panel) return [];
+    return Array.from(panel.querySelectorAll('[data-s6-keep]'))
+      .filter((b) => b.checked)
+      .map((b) => b.getAttribute('data-s6-keep'))
+      .filter(Boolean);
+  }
+
+  /** 刷新抽屉副标题（已保留 / 总数）。 */
+  function refreshMaterialDrawerSub() {
+    const sub = $('materialDrawerSub');
+    if (!sub) return;
+    const sel = countMaterialSelection(session);
+    // ⭐ 写稿选材上限（MAX_WRITING_MATERIALS = 20）——
+    //   副标题显示「已保留 N / 20」，让用户看到上限。
+    //   ⚠️ 已超限的历史会话照常显示真实数字（不静默改数据）。
+    sub.textContent = sel.totalCount
+      ? '（' + sel.selectedCount + ' / ' + MAX_WRITING_MATERIALS +
+        ' 已保留，共 ' + sel.totalCount + ' 篇）· 选中的会作为写稿原始素材'
+      : '· 选中的会作为写稿原始素材';
+  }
+
+  async function saveMaterialSelection(ids) {
+    if (!sessionId) return;
+    const list = Array.isArray(ids) ? ids : currentSelectedIds();
+    try {
+      await topicApi.updateMaterialSelection(sessionId, list);
+      // 同步本地状态（供 hint 状态机即时反映）
+      const refs = Object.assign({}, session.material_refs || {});
+      const notes = (refs.notes || []).map((n) => Object.assign({}, n, {
+        selected_for_writing: list.indexOf(String(n.note_id || '')) >= 0,
+      }));
+      session.material_refs = Object.assign({}, refs, { notes: notes });
+      refreshMaterialDrawerSub();
+      refreshTopicActions();
+      if (!list.length) {
+        localToast('已取消全部材料。至少保留一篇才能交给写稿。');
+      }
+    } catch (err) {
+      const code = (err && err.detail) || '';
+      if (code === 'unknown_note_id') {
+        localToast('这份材料列表已经更新了，正在刷新…');
+        await reloadMaterialsFromRefs();
+        renderMaterials();
+      } else if (code === 'too_many_selected') {
+        // ⚠️ 阶段三：后端硬闸（前端也会先拦，这里是兜底）。
+        //   不静默截断 —— 告诉用户上限，让用户自己取消部分。
+        localToast(
+          '最多保留 ' + MAX_WRITING_MATERIALS + ' 篇材料，请先取消部分再勾选。'
+        );
+        await reloadMaterialsFromRefs();
+        renderMaterials();
+      } else {
+        localToast('没能保存这次勾选，请稍后再试。');
+      }
+    }
+  }
+
+  /** S6：打开材料全文浮层（模式 B） */
+  async function openNoteById(noteId, trigger) {
+    if (!sessionId || !noteId) return;
+    try {
+      const detail = await topicApi.getNoteDetail(sessionId, noteId);
+      openNoteOverlay(s6Overlay, detail, trigger);
+    } catch (err) {
+      const model = {
+        mode: 'note', state: 'failed', title: '材料', author: '', url: '',
+        metrics: {}, noteId: noteId, text: '', hasBody: false, highlight: '',
+        excerpt: '', commentsHeading: '评论', comments: [], commentsEmpty: true,
+        commentsNote: '', failureReason: '无法读取这篇材料的内容。', boundaryNote: '',
+      };
+      s6Overlay.show(model, trigger);
+    }
+  }
+
+  function renderOpportunities() {
+    // 机会卡入口已下线：清空内存态，面板保持隐藏
+    oppPreview = null;
+    selectedOppIndex = null;
+    const card = $('oppDrawerCard');
+    if (card) {
+      card.style.display = 'none';
+      card.setAttribute('aria-hidden', 'true');
+    }
+    if (!awaitingReply) {
+      injectChatCards();
+      mountFlowChrome();
+    }
+  }
+
+  /* ══ S6：研究发现（显示在对话流里）═════════════════════════════
+     对话是研究主入口：研究发现 / 支持依据 / 不同观点
+     都直接出现在对话流中，不做成独立面板。 */
+
+  let s6Topics = null;          // 最近一次读取的研究结果
+  let s6TopicsJob = null;       // 轮询句柄
+  // A+B：材料卡「被哪条发现引用」反向索引（前端现算，零后端改动）
+  let s6NoteRefMap = {};
+  // A+B：最近一次构建的 findings 模型（供 hint 状态机与引用映射使用）
+  let s6FindingsModel = null;
+
+  async function refreshResearchTopics() {
+    if (!sessionId) return;
+    try {
+      const topics = await topicApi.getResearchTopics(sessionId);
+      s6Topics = topics || null;
+      renderResearchFindings();
+      // ⚠️ **S8 批次 4**：成果视图入口的可见性依赖「有没有研究成果」。
+      setStageUI();
+    } catch (err) {
+      /* 读取失败不打扰用户（下次轮询会再试） */
+    }
+  }
+
+  // ══ S8 批次 2：真实研究触发 ═════════════════════════════════════
+  //
+  // ⚠️ **职责边界**
+  //   · 前端**只**做两件事：① 传达「用户已授权」② 传达「本次请求的任务身份」
+  //   · 前端**不**判定 material_mode（后端是唯一判定者）
+  //   · 前端**不**自行决定要不要采集（后端按授权 + 模式决定）
+  //
+  // ⚠️ **任务身份 vs 输入指纹**
+  //   · `researchTaskId` = 本次研究请求的身份 → 重试复用、重新授权换新
+  //   · 输入指纹是后端内部概念，前端**不**参与
+
+  /** 生成一个新的研究任务身份（重新授权时调用）。 */
+  function newResearchTaskId() {
+    // ⚠️ 不用 crypto 强依赖：这里只要一个**不透明且唯一**的串。
+    const rand = Math.random().toString(36).slice(2, 10);
+    return 'rt_' + Date.now().toString(36) + '_' + rand;
+  }
+
+  /** 授予研究授权（用户真实动作触发）。 */
+  async function grantResearchAuthorization(opts) {
+    if (!sessionId) return null;
+    const o = opts || {};
+    const taskId = o.taskId || researchTaskId || newResearchTaskId();
+    researchTaskId = taskId;
+    try {
+      const rec = await topicApi.grantResearchAuthorization(sessionId, {
+        task_id: taskId,
+        authorized_run_id: o.runId || '',
+        source: o.source || 'user_action',
+      });
+      if (rec) session = rec;
+      return taskId;
+    } catch (err) {
+      // ⚠️ 授权失败 ⇒ **不**继续触发研究（否则后端会判 not_authorized）
+      return null;
+    }
+  }
+
+  /**
+   * 触发研究综合（M7：让 Findings 从正常用户路径产生）。
+   *
+   * @param {object} opts
+   * @param {string} [opts.taskId] 本次请求的任务身份（重试时复用同一个）
+   * @param {string} [opts.authorizedRunId] 本次授权对应的 run（前端已完成采集时传）
+   */
+  async function triggerResearch(opts) {
+    if (!sessionId) return null;
+    const o = opts || {};
+    if (researchRunning) {
+      // ⚠️ 前端第一道保护：已在跑 ⇒ 不重复提交
+      return null;
+    }
+    const taskId = o.taskId || researchTaskId || newResearchTaskId();
+    researchTaskId = taskId;
+    researchRunning = true;
+    stopResearchPoll();
+    try {
+      const out = await topicApi.runResearchTopics(sessionId, {
+        task_id: taskId,
+        authorized_run_id: o.authorizedRunId || '',
+        // ⚠️ **S8 批次 3**：补采确认标志 + 版本（P1）。
+        // ⚠️ **不得**在这里传检索词 —— 后端只执行持久化的那份（P2 / P4）。
+        supplement_confirmed: !!o.supplementConfirmed,
+        supplement_result_version: o.supplementResultVersion || '',
+      });
+      return await handleResearchResponse(out, taskId);
+    } catch (err) {
+      researchRunning = false;
+      await appendMsg('研究没跑起来：' + (err && err.message ? err.message : '未知错误') + '。可以再试一次。', {
+        role: 'system', kind: 'error', action: 'research_failed',
+      });
+      return null;
+    }
+  }
+
+  /** 处理研究响应：done / running / 空 / 失败，各走各的。 */
+  async function handleResearchResponse(out, taskId, opts) {
+    const o = opts || {};
+    // ⚠️ **S8 批次 4.5 · 2026-12-01**：`auto=true` = 自动恢复触发的响应
+    //    ⇒ **不产生用户可见消息**（用户没点任何东西）。
+    const isAuto = !!o.auto;
+    if (!out) {
+      researchRunning = false;
+      return null;
+    }
+    const status = String(out.status || '').trim();
+
+    if (status === 'running') {
+      // ⚠️ 采集仍在进行 ⇒ 轮询，**不**误报失败
+      // ⚠️ 这里的轮询是**用户主动触发后**的后续 ⇒ 不是 auto ⇒ 响应可写消息
+      beginResearchPoll(taskId, out.run_id || '', false);
+      return out;
+    }
+
+    researchRunning = false;
+    stopResearchPoll();
+
+    if (status === 'not_authorized') {
+      await appendMsg('还没开始研究 —— 需要你先授权我去找参考笔记。', {
+        role: 'system', kind: 'error', action: 'research_not_authorized',
+      });
+      return out;
+    }
+    if (status === 'needs_clarification') {
+      await appendMsg(out.clarifying_question || '我还需要确认一点再开始。', {
+        role: 'assistant', kind: 'chat', action: 'research_clarify',
+      });
+      return out;
+    }
+    if (status === 'failed') {
+      await appendMsg('研究没跑完：' + (out.error || '原因不明') + '。材料还在，可以再试一次。', {
+        role: 'system', kind: 'error', action: 'research_failed',
+      });
+      return out;
+    }
+    // ⚠️ **S8 批次 3**：补采被拒 ⇒ **如实说明原因**，不静默降级。
+    if (status === 'supplement_rejected') {
+      await appendMsg(out.error || '这次补采没能执行。', {
+        role: 'system', kind: 'error', action: 'supplement_rejected',
+      });
+      await refreshResearchTopics();
+      return out;
+    }
+    // ⚠️ **S8 批次 4.5 · 2026-12-01 补**：第一轮不产生正式 Findings。
+    //
+    // ⚠️ **此前缺这个分支** ⇒ 后端返回该 status 时前端直接掉进最后的「done」
+    //    ⇒ 刷新页面（无 Findings、无变化）⇒ **用户点了完全没反应**（静默失败）。
+    //
+    // ⚠️ 正常路径下前端已不显示该入口（`showResearch` 第一轮为假），
+    //    此分支是**兜底**：万一状态与前端判定不一致，必须**说清楚**而不是静默。
+    //
+    // ⚠️ **2026-12-01 二次修正**：`auto=true`（自动恢复）⇒ **静默**。
+    //    否则每次刷新页面都会自动触发一次研究 ⇒ 每次都写一条说明
+    //    ⇒ **聊天流里堆满重复消息**（本轮真人走查实测发现的真实缺陷）。
+    if (status === 'first_round_no_synthesis') {
+      if (!isAuto) {
+        await appendMsg(
+          '这一轮还不出正式结论 —— 先敲定方向、定向采集之后才有。' +
+          '下面可以说说这次想写什么、面向谁，我按这个方向去定向找材料。',
+          { role: 'assistant', kind: 'chat', action: 'first_round_no_synthesis' }
+        );
+      }
+      await refreshResearchTopics();
+      return out;
+    }
+    if (status === 'empty') {
+      await appendMsg('这批材料里没能形成研究发现。可能是材料太少或评论还没抓下来 —— 可以让我补一些。', {
+        role: 'assistant', kind: 'chat', action: 'research_empty',
+      });
+      await refreshResearchTopics();
+      return out;
+    }
+
+    // ✅ done —— 刷新并展示 Findings
+    await refreshResearchTopics();
+    // ⚠️ **S8 批次 3**：研究完成但**证据不足** ⇒ 展示「待确认的补采建议」。
+    // ⚠️ **只是建议** —— 用户点一下才真的补采。
+    if (out.supplement && out.supplement.status === 'pending') {
+      await renderSupplementProposal(out.supplement);
+    }
+    return out;
+  }
+
+  /**
+   * 渲染「待用户确认的补采建议」。
+   *
+   * ⚠️ **S8 批次 3**：这里**只展示**，**不执行**。
+   * ⚠️ 展示的检索词 = 后端返回的 = **后端将实际执行的那一份**（P2 / P4）。
+   */
+  async function renderSupplementProposal(sup) {
+    const kws = (sup && sup.keywords) || [];
+    if (!kws.length) return;
+    await appendMsg(
+      '证据还不够 —— 建议按「' + kws.join('、') + '」补一轮。' +
+      (sup.gap_note || '') + ' 要补吗？',
+      { role: 'assistant', kind: 'chat', action: 'supplement_proposal' }
+    );
+    // ⚠️ 挂一个待点击的按钮（复用现有 `data-chat-action` 机制）
+    const log = $('chatLog');
+    if (!log) return;
+    const rows = log.querySelectorAll('.msg-row.assistant');
+    const last = rows && rows.length ? rows[rows.length - 1] : null;
+    if (!last) return;
+    const bar = document.createElement('div');
+    bar.className = 'msg-actions';
+    bar.innerHTML =
+      '<button type="button" class="primary" data-chat-action="confirm-supplement">🔍 按「' +
+      esc(kws.join('、')) + '」补采</button>';
+    last.appendChild(bar);
+  }
+
+  /**
+   * 用户确认补采 ⇒ **再次调用**研究端点（这次带 `supplement_confirmed`）。
+   *
+   * ⚠️ **S8 批次 3**：这是补采真正发生的唯一入口 ——
+   *    后端会校验版本（P1）、幂等（P3）、单轮上限（§6.4）。
+   */
+  async function confirmSupplement() {
+    if (researchRunning) return;
+    const taskId = researchTaskId || newResearchTaskId();
+    researchTaskId = taskId;
+    researchRunning = true;
+    stopResearchPoll();
+    try {
+      const out = await topicApi.runResearchTopics(sessionId, {
+        task_id: taskId,
+        authorized_run_id: '',
+        supplement_confirmed: true,
+        // ⚠️ 带上当前结果版本 ⇒ 后端校验「确认的是当前这版结果」（P1）
+        supplement_result_version: (s6Topics && s6Topics.result_version) || '',
+      });
+      await handleResearchResponse(out, taskId);
+    } catch (err) {
+      researchRunning = false;
+      await appendMsg(
+        '补采没跑起来：' + (err && err.message ? err.message : '未知错误') + '。可以再试一次。',
+        { role: 'system', kind: 'error', action: 'supplement_failed' }
+      );
+    }
+  }
+
+  /** 研究轮询（采集仍在进行时）。 */
+  function stopResearchPoll() {
+    if (researchPollTimer) clearInterval(researchPollTimer);
+    researchPollTimer = null;
+  }
+
+  /**
+   * 恢复/轮询研究综合。
+   *
+   * ⚠️ **S8 批次 4.5 · 2026-12-01**：新增 `auto` 标记 ——
+   *    `true` = **自动恢复**（页面加载时）；`false`/缺省 = 用户主动触发后的轮询。
+   *
+   * ## 为什么需要
+   * 自动恢复拿到的响应**不该产生用户可见消息** ——
+   * 用户没点任何东西，凭什么聊天流里多一条说明？
+   * ⇒ 「被守卫拒绝」这类响应在自动路径下必须**静默**。
+   *
+   * @param {string} taskId
+   * @param {string} runId
+   * @param {boolean} [auto] 是否是「自动恢复」触发的
+   */
+  function beginResearchPoll(taskId, runId, auto) {
+    stopResearchPoll();
+    const isAuto = !!auto;
+    const tick = async () => {
+      try {
+        const out = await topicApi.runResearchTopics(sessionId, {
+          task_id: taskId,
+          authorized_run_id: runId || '',
+        });
+        if (String(out.status || '') === 'running') return; // 继续等
+        await handleResearchResponse(out, taskId, { auto: isAuto });
+      } catch (err) {
+        // ⚠️ 轮询失败**不**判定研究失败 —— 下一拍再试
+        researchPollTimer = setTimeout(() => { beginResearchPoll(taskId, runId, isAuto); }, 2500);
+      }
+    };
+    researchPollTimer = setInterval(tick, 2500);
+    tick();
+  }
+
+  /**
+   * 构建 Findings 卡片的 HTML（**S8 批次 4**：聊天流与独立成果视图**共用**）。
+   *
+   * ⚠️ 两处渲染**内容完全一致** —— 独立成果视图**不是**另一套展示逻辑，
+   *    只是挂载位置不同。
+   *
+   * @param {object} model  `buildFindingsModel(s6Topics)` 的结果
+   * @param {object} fresh  `freshnessNotice(model.freshness)` 的结果
+   * @param {object} opts   `{ standalone: boolean }`
+   *        `standalone=true` ⇒ 独立成果视图：显示**证据强度**、**材料数**等追溯信息，
+   *        并**保留**「确认/排除」按钮（用户可在成果视图里继续选）。
+   */
+  function buildFindingsHtml(model, fresh, opts) {
+    const o = opts || {};
+    const standalone = !!o.standalone;
+
+    let html = '<div class="s6-findings">';
+    if (fresh.level === 'warn' && fresh.text) {
+      html += '<div class="s6-fresh-note">' + esc(fresh.text) + '</div>';
+    } else {
+      // fresh 时也给一句状态说明（用户知道这份结果是什么状态）
+      const stText = researchStatusText(s6Topics.status, {
+        degraded: model.degraded,
+      });
+      if (stText) html += '<div class="s6-status-note">' + esc(stText) + '</div>';
+    }
+    if (model.summary) {
+      html += '<div class="s6-summary">' + esc(model.summary) + '</div>';
+    }
+    // ── A+B 说明位 ①：说清「这是什么 + 能做什么 + 做完去哪」──────────────
+    html += '<div class="s6-purpose">'
+      + '<strong>这里展示的是本轮研究从公开材料中归纳出的发现。</strong>'
+      + '你可以查看每条发现的支持依据、证据强度和适用范围；'
+      + '存在不同观点或反例时，也会展示相应内容。'
+      + '<br />点「确认这条研究发现」= 把它作为后续创作参考，<strong>可以多选</strong>。'
+      + '<strong>确认研究发现不等于决定以它为题写稿</strong> —— '
+      + '是否以它为本次创作主题，由你在交付卡片决定。'
+      + '</div>';
+    for (const f of model.findings) {
+      html += '<div class="s6-finding">';
+      if (f.title) html += '<div class="s6-finding-title">' + esc(f.title) + '</div>';
+      html += '<div class="s6-finding-body">' + esc(f.finding) + '</div>';
+      if (f.why) html += '<div class="s6-finding-why">' + esc(f.why) + '</div>';
+
+      if (f.supporting.length) {
+        html += '<div class="s6-evi-head">支持依据</div><ul class="s6-evi-list">';
+        html += f.supporting.map((e) => s6EvidenceLi(e, f.findingId)).join('');
+        html += '</ul>';
+      }
+      if (f.counter.length) {
+        html += '<div class="s6-evi-head is-counter">不同观点</div><ul class="s6-evi-list">';
+        html += f.counter.map((e) => s6EvidenceLi(e, f.findingId)).join('');
+        html += '</ul>';
+      }
+      if (f.limits) html += '<div class="s6-finding-limits">' + esc(f.limits) + '</div>';
+      if (f.confidenceText) {
+        html += '<div class="s6-finding-conf">' + esc(f.confidenceText) + '</div>';
+      }
+      // ── S8 批次 4：独立成果视图**显式**展示证据强度与材料数 ─────────
+      // ⚠️ 聊天流里这些信息已经隐含在「证据强度」措辞中；
+      //    独立成果视图是**追溯**场景 ⇒ 把它们**明写**出来。
+      if (standalone) {
+        const bits = [];
+        if (f.evidenceLabel) bits.push('证据强度：' + f.evidenceLabel);
+        if (f.typeLabel) bits.push('类型：' + f.typeLabel);
+        if (f.noteCount) bits.push('涉及材料 ' + f.noteCount + ' 篇');
+        if (f.supportingCount) bits.push('支持依据 ' + f.supportingCount + ' 条');
+        if (f.counterCount) bits.push('不同观点 ' + f.counterCount + ' 条');
+        if (!f.counterCount) bits.push('未发现反例（不等于无争议）');
+        if (bits.length) {
+          html += '<div class="s6-finding-meta">' + esc(bits.join(' · ')) + '</div>';
+        }
+      }
+      // S6：已做出选择的发现 → 显示**状态徽章**（可改选），
+      //    而不是原封不动的两个按钮（用户点了看不到变化 = 反馈缺失）。
+      const chosen = f.selectedStatus; // 'accepted' | 'excluded' | 'undecided'
+      if (chosen === 'accepted' || chosen === 'excluded') {
+        const isAcc = chosen === 'accepted';
+        html += '<div class="s6-finding-actions">';
+        html += '<span class="s6-chosen ' + (isAcc ? 'is-accepted' : 'is-excluded') + '">' +
+          (isAcc ? '✓ 已确认这条研究发现' : '✕ 已标记为暂不采用这条研究发现') + '</span>';
+        if (fresh.canConfirm) {
+          // 允许改选 —— 按钮携带**目标状态**（不是固定的 accepted）
+          const target = isAcc ? 'excluded' : 'accepted';
+          html += '<button type="button" class="s6-btn ghost" data-s6-set="' + esc(f.findingId) +
+            '" data-s6-status="' + target + '">';
+          html += isAcc ? '改为暂不采用这条研究发现' : '改为确认这条研究发现';
+          html += '</button>';
+        }
+        html += '</div>';
+      } else {
+        html += '<div class="s6-finding-actions">';
+        html += '<button type="button" class="s6-btn" data-s6-accept="' + esc(f.findingId) + '"' +
+          (fresh.canConfirm ? '' : ' disabled') + '>确认这条研究发现</button>';
+        html += '<button type="button" class="s6-btn ghost" data-s6-exclude="' + esc(f.findingId) + '"' +
+          (fresh.canConfirm ? '' : ' disabled') + '>暂不采用这条研究发现</button>';
+        if (!fresh.canConfirm) {
+          html += '<span class="s6-action-hint">' + esc(fresh.text) + '</span>';
+        }
+        html += '</div>';
+      }
+      html += '</div>';
+    }
+    if (model.limits && model.limits.length) {
+      html += '<div class="s6-limits"><b>研究范围与局限</b><ul>';
+      for (const l of model.limits) html += '<li>' + esc(l) + '</li>';
+      html += '</ul></div>';
+    }
+    html += '</div>';
+    return html;
+  }
+
+  /** 给任意容器里的 Findings 卡片**绑定交互**（证据下钻 / 确认 / 排除 / 改选）。 */
+  function bindFindingsInteractions(root) {
+    if (!root) return;
+    // 证据点击 → 直接打开浮层（**不经抽屉**）
+    root.querySelectorAll('[data-s6-evidence]').forEach((el) => {
+      el.addEventListener('click', (ev) => {
+        ev.preventDefault();
+        openEvidenceByLocator(
+          el.getAttribute('data-s6-finding'),
+          el.getAttribute('data-s6-locator'),
+          el
+        );
+      });
+    });
+    // 确认 / 排除
+    root.querySelectorAll('[data-s6-accept]').forEach((el) => {
+      el.addEventListener('click', () => submitSelection(el.getAttribute('data-s6-accept'), 'accepted'));
+    });
+    root.querySelectorAll('[data-s6-exclude]').forEach((el) => {
+      el.addEventListener('click', () => submitSelection(el.getAttribute('data-s6-exclude'), 'excluded'));
+    });
+    // S6：改选（已选中的发现 → 切换到另一个状态）
+    root.querySelectorAll('[data-s6-set]').forEach((el) => {
+      el.addEventListener('click', () => submitSelection(
+        el.getAttribute('data-s6-set'),
+        el.getAttribute('data-s6-status') || 'accepted'
+      ));
+    });
+  }
+
+  function renderResearchFindings() {
+    const log = $('chatLog');
+    if (!log) return;
+    // 移除旧卡
+    log.querySelectorAll('.s6-findings-rail').forEach((el) => el.remove());
+
+    // ⚠️ **S8 批次 4.5 · M2-g · 第一轮特化**：
+    //    第一轮（摸底与方向选择）**按设计不出正式 Findings**
+    //    ⇒ 这一轮**不显示**研究发现区（只显示方向卡 + 摸底样本）。
+    //
+    // ⚠️ 判据 = 后端标记 `session.first_round`（前端**不**自己推导轮次）。
+    // ⚠️ `null`（老会话 / 未知）⇒ **按老行为**渲染（不改变既有表现）。
+    if (isFirstRound(session) === true) {
+      s6FindingsModel = null;
+      s6NoteRefMap = {};
+      return;
+    }
+    if (!s6Topics || !s6Topics.has_result) return;
+
+    const model = buildFindingsModel(s6Topics);
+    // A+B：缓存 findings 模型 + 重建「note_id → 发现」反向索引
+    // （材料卡要显示「被哪条发现引用」，前端现算，零后端改动）
+    s6FindingsModel = model;
+    s6NoteRefMap = buildNoteReferenceMap(model.findings);
+    const fresh = freshnessNotice(model.freshness);
+    const rail = document.createElement('div');
+    rail.className = 's6-findings-rail';
+
+    rail.innerHTML = buildFindingsHtml(model, fresh, { standalone: false });
+
+    log.appendChild(rail);
+
+    bindFindingsInteractions(rail);
+
+    if (!awaitingReply) mountFlowChrome();
+  }
+
+  function s6EvidenceLi(e, findingId) {
+    if (!e.drilldownAvailable) {
+      return '<li class="s6-evi is-disabled">' +
+        '<span class="s6-evi-text">' + esc(e.excerpt || e.noteTitle) + '</span>' +
+        '<span class="s6-evi-off">' + esc(e.drilldownNote) + '</span>' +
+        '</li>';
+    }
+    // ⚠️ locator **直接**放进 data 属性 ——
+    //    不用文本匹配（两条证据摘录相似时会匹配错）。
+    return '<li class="s6-evi">' +
+      '<a href="#" class="s6-evi-text" data-s6-evidence="1" data-s6-finding="' + esc(findingId) + '"' +
+      ' data-s6-locator="' + esc(e.locator) + '">' +
+      esc(e.excerpt || e.noteTitle) + '</a>' +
+      (e.noteTitle ? '<span class="s6-evi-src">' + esc(e.noteTitle) + '</span>' : '') +
+      '<span class="s6-evi-action">查看原文 →</span>' +
+      '</li>';
+  }
+
+  /** S6：打开证据浮层（模式 A） */
+  async function openEvidenceByLocator(findingId, locator, trigger) {
+    if (!sessionId || !findingId || !locator || !s6Topics) return;
+    try {
+      const drilldown = await topicApi.getEvidence(sessionId, findingId, locator);
+      // 证据的展示元信息（标题 / 作者）取自模型
+      const model = buildFindingsModel(s6Topics);
+      let target = null;
+      for (const f of model.findings) {
+        if (f.findingId !== findingId) continue;
+        const all = f.supporting.concat(f.counter);
+        for (const e of all) {
+          if (e.locator === locator) { target = e; break; }
+        }
+        break;
+      }
+      openEvidenceOverlay(s6Overlay, drilldown, target || {}, trigger);
+    } catch (err) {
+      const failed = {
+        mode: 'evidence', state: 'failed', title: '原文',
+        author: '', url: '', metrics: {}, noteId: '',
+        excerpt: '', kind: 'comment', failureReason: '无法读取原文。',
+        commentsHeading: '', comments: [], boundaryNote: '',
+      };
+      s6Overlay.show(failed, trigger);
+    }
+  }
+
+  /**
+   * A′：**合并**当前操作与已有选择，避免覆盖掉用户已确认的其它发现。
+   *
+   * ⚠️ 后端 `save_selection()` 是**整单替换**语义 ⇒ 前端必须提交**完整集合**。
+   * ⚠️ 已有选择以 `s6Topics.selection`（来自 `GET /research-topics`）为准 ——
+   *    那是**服务端真实状态**，不是本地猜测。
+   */
+  function currentSelectionMap() {
+    const sel = (s6Topics && s6Topics.selection) || {};
+    const list = Array.isArray(sel.selections) ? sel.selections : [];
+    const out = {};
+    for (const s of list) {
+      if (!s || typeof s !== 'object') continue;
+      const fid = String(s.finding_id || '').trim();
+      if (!fid) continue;
+      out[fid] = { status: String(s.status || 'undecided'), note: String(s.note || '') };
+    }
+    return out;
+  }
+
+  /**
+   * S6：提交用户选择（带 result_version；409/422 → 提示刷新）
+   *
+   * ⚠️ A′：**串行提交** —— 连续快速确认多条发现时，
+   *    后一次请求必须基于**前一次的结果**（而不是各自拿着同一份旧快照），
+   *    否则两个请求会互相覆盖（后到的把先到的选择抹掉）。
+   *    ⇒ 用一条 Promise 链把提交排成串行，且**每次都重新读取**最新选择状态。
+   */
+  let s6SelectionSubmitChain = Promise.resolve();
+
+  function submitSelection(findingId, status) {
+    if (!sessionId || !s6Topics) return Promise.resolve();
+    s6SelectionSubmitChain = s6SelectionSubmitChain
+      .then(() => doSubmitSelection(findingId, status))
+      .catch(() => {});
+    return s6SelectionSubmitChain;
+  }
+
+  async function doSubmitSelection(findingId, status) {
+    if (!sessionId || !s6Topics) return;
+    // ⚠️ **在链的执行时刻**读取最新选择状态 ⇒ 并发点击不会互相覆盖
+    const merged = mergeSelection(currentSelectionMap(), findingId, status);
+    const payload = buildSelectionPayload(merged, s6Topics.result_version);
+    try {
+      await topicApi.patchSession(sessionId, { research_findings_selection: payload });
+      await refreshResearchTopics();
+      // ⚠️ 确认是**关键动作** —— 必须给用户可见反馈（不只是徽章变化）
+      // ⚠️ A+B（GPT-6 收紧版）：措辞**不得**暗示「确认发现 ⇒ 立即交给 Writer」，
+      //    也不得忽略 stale 限制（结果更新后需重新确认）。
+      localToast(
+        status === 'accepted'
+          ? '已确认这条研究发现。它可以作为后续创作参考；在研究结果保持最新的情况下，' +
+            '确认的发现和相关证据会随你后续的写稿交接提供给写稿助手。' +
+            '是否以它为本次创作主题，由你决定。'
+          : '已标记为暂不采用这条研究发现。'
+      );
+    } catch (err) {
+      // 409 = 结果版本冲突 / 结果已过期；422 = finding_id 不属于当前结果
+      // 两者都是「结果已更新」语义 → 统一刷新后让用户重选
+      if (err && (err.status === 409 || err.status === 422)) {
+        localToast('这份结果已经更新过了，正在刷新…');
+        await refreshResearchTopics();
+      } else {
+        localToast('没能保存这次选择，请稍后再试。');
+      }
+    }
+  }
+
+  function setDrawerCollapsed(collapsed) {
+    if (collapsed) s6Drawer.close();
+    else s6Drawer.open();
+    try { localStorage.setItem('xhs_topic_drawer_collapsed', collapsed ? '1' : '0'); } catch (_) {}
+  }
+
+  // ══ S8 批次 4 · 出口①：结束研究 ══════════════════════════════════
+  //
+  // ⚠️ **只表达一个用户动作**：「我把这轮研究收尾了」。
+  // ⚠️ **不**进入 Writer、**不**创建写稿任务、**不**改研究结果 / Findings / 材料。
+  // ⚠️ **不新增 stage**（计划 §7.1）—— 只写一个轻量时间戳字段。
+
+  /** 用户明确「结束研究」⇒ 记录结束时间。 */
+  async function closeResearch() {
+    if (!sessionId) return null;
+    const closedAt = new Date().toISOString();
+    session = await topicApi.patchSession(sessionId, { research_closed_at: closedAt });
+    await appendMsg(
+      '已结束本轮研究。研究成果已独立保存，之后可以随时从「研究成果」里回看。',
+      { role: 'assistant', kind: 'status', action: 'research_closed' }
+    );
+    setStageUI();
+    return closedAt;
+  }
+
+  /** 重新打开会话继续研究 ⇒ 清除结束标记。 */
+  async function reopenResearch() {
+    if (!sessionId) return null;
+    session = await topicApi.patchSession(sessionId, { research_closed_at: null });
+    await appendMsg(
+      '已重新打开这轮研究，可以继续聊、继续深入。',
+      { role: 'assistant', kind: 'status', action: 'research_reopened' }
+    );
+    setStageUI();
+    return null;
+  }
+
+  /** 打开独立成果视图（**不重新运行研究**）。 */
+  function openResultsView() {
+    s6Results.show();
+  }
+
+  /** 仅本地提示，不写会话、不碰意图/采集后端 */
+  function localToast(content) {
+    const log = $('chatLog');
+    if (!log) return;
+    log.appendChild(makeMsgRow('system', content));
+    if (!awaitingReply) mountFlowChrome();
+    log.scrollTop = log.scrollHeight;
+  }
+
+  async function appendMsg(content, extra) {
+    extra = extra || {};
+    session = await topicApi.appendMessage(sessionId, {
+      role: extra.role || 'assistant',
+      content: content,
+      kind: extra.kind || 'chat',
+      action: extra.action || null,
+      run_id: extra.run_id || null,
+      ref_id: extra.ref_id || null,
+    });
+    renderMessages();
+    setStageUI();
+  }
+
+  async function patchSession(body) {
+    session = await topicApi.patchSession(sessionId, body);
+    renderMessages();
+    setStageUI();
+    return session;
+  }
+
+  function setUrlSession(id) {
+    sessionId = id;
+    const u = new URL(location.href);
+    u.searchParams.set('session_id', id);
+    history.replaceState(null, '', u.toString());
+    try { localStorage.setItem('xhs_active_research_session_id', id); } catch (_) {}
+  }
+
+  function clearUrlSession() {
+    sessionId = '';
+    const u = new URL(location.href);
+    u.searchParams.delete('session_id');
+    history.replaceState(null, '', u.toString());
+    try { localStorage.removeItem('xhs_active_research_session_id'); } catch (_) {}
+  }
+
+  function resetLocalWorkspace() {
+    stopPoll();
+    activeCollectRunId = null;
+    finishingCollect = false;
+    busy = false;
+    materials = [];
+    readingCards = [];
+    oppPreview = null;
+    selectedOppIndex = null;
+    setCollectingUI(false);
+    if ($('userInput')) {
+      $('userInput').value = '';
+      $('userInput').placeholder = '想写啥直接说…例如：职场试用期真实吐槽，想做成共鸣向笔记';
+      autoGrowInput();
+    }
+    draftConstraints = '';
+    draftAllowFictional = true;
+    draftCreatorExperience = '';
+    lastHandoffBanner = '';
+    lastHandoffId = '';
+    if ($('constraints')) $('constraints').value = '';
+    if ($('allowFictionalExperience')) $('allowFictionalExperience').checked = true;
+    if ($('creatorExperience')) $('creatorExperience').value = '';
+    if ($('handoffResult')) $('handoffResult').textContent = '';
+  }
+
+  /** 开新选题会话：清 URL / localStorage / 内存态，旧会话文件仍保留在服务端 */
+  function startFreshSession() {
+    if (isCollecting()) {
+      localToast('还在找参考笔记，请等这轮结束再开新会话（本页采集中不会切走）。');
+      return;
+    }
+    const stage = (session && session.stage) || '';
+    if (stage === 'running') {
+      const okRun = window.confirm(
+        '当前会话采集可能仍在后台跑。开新会话不会取消旧采集；若马上在新会话再开采集，可能抢同一浏览器资源。仍要开新会话吗？'
+      );
+      if (!okRun) return;
+    }
+    const hasStuff =
+      !!(session && ((session.messages || []).length || session.research_brief || materials.length));
+    if (hasStuff && stage !== 'running') {
+      const ok = window.confirm('确定开新会话？当前对话仍保存在历史里（可从「历史会话」点回），这里从空白重新开始。');
+      if (!ok) return;
+    }
+    resetLocalWorkspace();
+    session = null;
+    clearUrlSession();
+    renderMessages();
+    renderMaterials();
+    renderOpportunities();
+    setStageUI();
+    localToast('已开新会话，直接说你想写什么就行。会话状态按 session 隔离，不会和旧会话串 Brief/材料。');
+    refreshHistoryMenu();
+  }
+
+  function stageShort(st) {
+    return STAGE_LABEL[st] || st || '';
+  }
+
+  const HIST_TRASH_SVG =
+    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+    '<polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/>' +
+    '<path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/>' +
+    '</svg>';
+
+  let histMenuBusy = false;
+
+  function setHistoryMenuOpen(on) {
+    const wrap = $('histWrap');
+    const btn = $('btnHistory');
+    if (!wrap) return;
+    wrap.classList.toggle('is-open', !!on);
+    if (btn) btn.setAttribute('aria-expanded', on ? 'true' : 'false');
+  }
+
+  function bindHistoryMenuHandlers(menu) {
+    menu.querySelectorAll('.hist-item').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const sid = btn.getAttribute('data-sid');
+        if (sid) {
+          setHistoryMenuOpen(false);
+          switchToSession(sid);
+        }
+      });
+    });
+    // pointerdown 早于 focus，避免点垃圾桶时重建 DOM 吞掉点击
+    menu.querySelectorAll('.hist-del').forEach((btn) => {
+      btn.addEventListener('pointerdown', (ev) => {
+        ev.preventDefault();
+        ev.stopPropagation();
+        const sid = btn.getAttribute('data-sid');
+        const label = btn.getAttribute('data-label') || 'task';
+        if (sid) deleteHistorySession(sid, label);
+      });
+    });
+  }
+
+  async function refreshHistoryMenu() {
+    const menu = $('histMenu');
+    if (!menu || histMenuBusy) return;
+    histMenuBusy = true;
+    menu.innerHTML = '<div class="hist-empty">加载中…</div>';
+    try {
+      const rows = await topicApi.listSessions(60);
+      if (!rows || !rows.length) {
+        menu.innerHTML = '<div class="hist-empty">还没有历史会话</div>';
+        return;
+      }
+      menu.innerHTML = rows.map((r) => {
+        const label = r.task_label || 'task';
+        const cur = r.research_session_id === sessionId ? ' current' : '';
+        const goal = (r.user_goal_raw || '').trim() || '（尚未写目标）';
+        const meta = stageShort(r.stage) + (r.active_run_id ? ' · 采集中' : '');
+        return (
+          '<div class="hist-row' + cur + '" data-sid="' + esc(r.research_session_id) + '">' +
+          '<button type="button" class="hist-item" data-sid="' + esc(r.research_session_id) +
+          '" role="menuitem">' + esc(label) +
+          '<span class="sub">' + esc(meta) + ' · ' + esc(goal.slice(0, 36)) +
+          (goal.length > 36 ? '…' : '') + '</span></button>' +
+          '<button type="button" class="hist-del" data-sid="' + esc(r.research_session_id) +
+          '" data-label="' + esc(label) + '" title="删除会话" aria-label="删除 ' + esc(label) + '">' +
+          HIST_TRASH_SVG + '</button></div>'
+        );
+      }).join('');
+      bindHistoryMenuHandlers(menu);
+    } catch (e) {
+      menu.innerHTML = '<div class="hist-empty">加载失败：' + esc(e.message || String(e)) + '</div>';
+    } finally {
+      histMenuBusy = false;
+    }
+  }
+
+  async function deleteHistorySession(sid, label) {
+    if (!sid) return;
+    setHistoryMenuOpen(true);
+    const ok = window.confirm(
+      '确定删除「' + label + '」？\n会终止该会话下进行中的采集，删除后不可恢复。'
+    );
+    if (!ok) return;
+    try {
+      await topicApi.deleteSession(sid);
+      if (sid === sessionId) {
+        resetLocalWorkspace();
+        session = null;
+        clearUrlSession();
+        renderMessages();
+        renderMaterials();
+        renderOpportunities();
+        setStageUI();
+        localToast('已删除当前会话，相关采集已终止。');
+      } else {
+        localToast('已删除 ' + label + '，相关采集已终止。');
+      }
+      await refreshHistoryMenu();
+      setHistoryMenuOpen(true);
+    } catch (e) {
+      localToast('删除失败：' + (e.message || String(e)));
+    }
+  }
+
+  async function switchToSession(sid) {
+    if (!sid || sid === sessionId) return;
+    if (isCollecting()) {
+      localToast('本页还在采集中，请等结束再切换历史会话。');
+      return;
+    }
+    const stage = (session && session.stage) || '';
+    if (stage === 'running') {
+      const ok = window.confirm(
+        '当前会话标记为采集中。切换不会取消后台旧采集；新会话若再开采集可能抢浏览器。仍要切换吗？'
+      );
+      if (!ok) return;
+    }
+    resetLocalWorkspace();
+    setUrlSession(sid);
+    session = null;
+    await restore();
+    localToast('已切换到历史会话。');
+    refreshHistoryMenu();
+  }
+
+  async function ensureSession(goal) {
+    if (sessionId) {
+      session = await topicApi.getSession(sessionId);
+      return session;
+    }
+    // Stage 5.1：把当前创作账号写进会话，
+    // 否则 CreatorMemory 注入拿不到 request.account_id（真实不可达问题）。
+    const acct = window.AccountContext.getAccountId();
+    session = await topicApi.createSession({
+      user_goal_raw: goal || '',
+      account_id: acct || null,
+      // ⚠️ 模块 C：创作研究路径。**创建时固化，之后不可变**（决策 13）。
+      //    显式写出（服务端缺省同样是 "creation"，这里写明是为可读性与自证）。
+      research_path: 'creation',
+    });
+    setUrlSession(session.research_session_id);
+    return session;
+  }
+
+  async function persistSelection(op) {
+    if (!sessionId || !oppPreview) return;
+    const title = (op && op.title) || '';
+    const prev = (session && session.selected_opportunity) || {};
+    if (prev.title === title && prev.index === selectedOppIndex) return;
+    const snap = buildOpportunitySnapshot(op, selectedOppIndex);
+    await patchSession({
+      opportunity_preview_id: oppPreview.preview_id || session.opportunity_preview_id,
+      selected_opportunity: {
+        preview_id: oppPreview.preview_id || null,
+        index: selectedOppIndex,
+        title: title || null,
+        snapshot: snap,
+      },
+    });
+  }
+
+  function totalMaterialCount() {
+    return materials.length ||
+      ((session && session.material_refs && (session.material_refs.note_ids || []).length) || 0);
+  }
+
+  let lastMaterialChatMeta = null;
+
+  async function runMaterialChatTurn(latest) {
+    const ctx = buildConversationContext(latest);
+    const resp = await topicApi.materialChat(sessionId, {
+      message: latest,
+      conversation_context: ctx || null,
+    });
+    session = resp.session || (await topicApi.getSession(sessionId));
+    lastMaterialChatMeta = {
+      need_supplement_crawl: !!resp.need_supplement_crawl,
+      suggested_supplement_query: resp.suggested_supplement_query || '',
+    };
+    return resp;
+  }
+
+  async function analyzeGoal(text) {
+    if (isCollecting()) {
+      localToast('还在找参考笔记，先等这轮结束再聊方向。');
+      return;
+    }
+    const latest = (text || '').trim();
+    if (!latest) return;
+    pendingUserText = latest;
+    awaitingReply = true;
+    renderMessages();
+    setBusy(true);
+    try {
+      await ensureSession(latest);
+
+      // Y 路由：已有材料 → 材料研讨；否则 → 意图门禁预览
+      if (totalMaterialCount() > 0) {
+        const already =
+          (session.messages || []).some((m) => m.role === 'user' && m.content === latest);
+        // material-chat API 会自行 append user；若前端已乐观展示，避免重复 append
+        if (already) {
+          // 仍走研讨，但 API 会再 append 一条同文 — 先删不掉；改为仅当未落盘时走 API 的 append
+        }
+        // 若消息尚未落盘，API 内会 append；若已落盘（罕见），仍调用研讨但可能重复 user 行 — 简化：总是走 API，API 总是 append
+        // 为避免双 user：仅当尚未在服务端时由 API append。此处若已有则先不调用 append 路径…
+        // 实际：乐观 pending 未写服务端；ensureSession 后 messages 通常还没有 latest → API append 一次即可。
+        try {
+          await runMaterialChatTurn(latest);
+        } catch (e) {
+          await appendMsg('材料研讨失败：' + e.message, { role: 'system', kind: 'error', action: 'material_chat' });
+        }
+        return;
+      }
+
+      const already =
+        (session.messages || []).some((m) => m.role === 'user' && m.content === latest);
+      if (!already) {
+        session = await topicApi.appendMessage(sessionId, {
+          role: 'user',
+          content: latest,
+          kind: 'chat',
+          action: null,
+        });
+        renderMessages();
+      }
+      const body = scopeBodyFromLatest(latest);
+      // ⭐ 采集档位跟随：摸底/定向都按当前档位决定候选池、墙钟与条数。
+      body.crawl_depth = currentCrawlDepth();
+      body.target_count = depthTargetCount(body.crawl_depth);
+
+      let preview;
+      try {
+        preview = await topicApi.createPreview(body);
+      } catch (e) {
+        const d = e.detail;
+        const need =
+          d && typeof d === 'object' &&
+          (d.error === 'retrieval_gated' || d.status === 'needs_clarification');
+        if (need) {
+          const brief = d.brief || null;
+          await patchSession({
+            stage: 'clarifying',
+            research_brief: brief,
+            clear_crawl_preview: true,
+            append_message: {
+              role: 'assistant',
+              content: humanIntentReply(Object.assign({}, brief || {}, d), d.message || '再说细一点就行。'),
+              kind: 'clarify',
+              action: 'clarify_ask',
+            },
+          });
+          $('userInput').placeholder = '接着说就行…';
+          return;
+        }
+        await appendMsg('分析失败：' + e.message, { role: 'system', kind: 'error', action: 'preview' });
+        return;
+      }
+
+      const brief = preview.research_brief || {};
+      let say = humanIntentReply(brief, '');
+      if (!say) {
+        say =
+          '我按「' + (brief.subject || latest) + '」来理解了' +
+          (brief.content_angle ? ('（' + brief.content_angle + '）') : '') +
+          '。可以先找一批摸底笔记看看场子；不对直接改口就行。';
+      }
+      // CreatorMemory（Stage 4）：实际引用了几条账号既往经验 —— 必须让用户看得见，
+      // 否则「开了开关却不知道有没有生效」。
+      const cmIds = Array.isArray(brief.creator_memory_ids) ? brief.creator_memory_ids : [];
+      if (cmIds.length) {
+        say += '（本轮已参考该账号 ' + cmIds.length + ' 条既往经验。）';
+      }
+      await patchSession({
+        stage: 'brief_ready',
+        user_goal_raw: brief.subject || latest,
+        research_brief: brief,
+        crawl_preview: {
+          preview_id: preview.preview_id,
+          scope_fingerprint: preview.scope_fingerprint,
+          composed_query: preview.composed_query || '',
+          effective_keywords: preview.effective_keywords || [],
+          scope_body: body,
+          expires_at: preview.expires_at || null,
+        },
+        append_message: {
+          role: 'assistant',
+          content: say,
+          // ⚠️ **kind 必须是 'chat'**（2026-12-01 修正）：
+          //   `shouldHideMachineStatus` 的隐藏表含 `preview: true`，
+          //   非 'chat' 的消息一律不渲染 ⇒ Agent 对用户意图的**正式回复**
+          //   会整段被吞（历史上 24 条 status+preview 消息全部被隐藏）。
+          //   隐藏表里已有 `if (m.kind === 'chat') return false;` ⇒
+          //   改为 chat 后自动显示，**真正的机器状态仍照旧隐藏**。
+          kind: 'chat',
+          action: 'preview',
+          ref_id: preview.preview_id,
+        },
+      });
+      // Stage 5.5 修复（真实阻断问题）：上面的意图回复是「机器状态」消息
+      // （action='preview'），会被 shouldHideMachineStatus 隐藏 → 用户看不到
+      // 「本轮参考了几条既往经验」，等于「开了开关却不知道有没有生效」。
+      // 因此把经验用量单独作为一条**可见**消息（kind='chat'）写进会话。
+      if (cmIds.length) {
+        await appendMsg(
+          '本轮已参考该账号 ' + cmIds.length + ' 条既往经验'
+          + '（仅使用该账号下「已确认」且与当前方向匹配的经验）。',
+          { role: 'assistant', kind: 'chat', action: 'creator_memory_notice' }
+        );
+      }
+    } finally {
+      pendingUserText = null;
+      awaitingReply = false;
+      setBusy(false);
+      renderMessages();
+      // 补采逃生门按钮挂到最新 AI 回复下
+      if (lastMaterialChatMeta && lastMaterialChatMeta.need_supplement_crawl && lastMaterialChatMeta.suggested_supplement_query) {
+        const log = $('chatLog');
+        const host = log && (log.querySelectorAll('.msg-row.assistant') || []);
+        const last = host && host.length ? host[host.length - 1] : null;
+        if (last) {
+          const bar = document.createElement('div');
+          bar.className = 'msg-actions';
+          const q = lastMaterialChatMeta.suggested_supplement_query;
+          bar.innerHTML =
+            '<button type="button" class="primary" data-chat-action="supplement-suggested" data-query="' +
+            esc(q) + '">🔍 按「' + esc(q) + '」补充采集笔记</button>';
+          last.appendChild(bar);
+        }
+      }
+      // ⚠️ **S8 批次 3 补充**：Agent 提议补采后，后端已建立
+      //    `research_supplement.status="pending"`（阶段 A）。
+      //    ⇒ 这里渲染**真正可执行**的待确认建议（带确认按钮）。
+      //    ⚠️ **只渲染合法的 pending** —— 没有 pending 就不展示入口
+      //    （避免展示一个点了必然被拒的按钮）。
+      const pendingSup = (session && session.research_supplement) || {};
+      if (pendingSup.status === 'pending' && (pendingSup.keywords || []).length) {
+        await renderSupplementProposal(pendingSup);
+      }
+      setStageUI();
+    }
+  }
+
+  async function startTargetedCrawl() {
+    if (!sessionId || !session) return;
+    const pack = session.intent_pack || {};
+    const kws = (pack.targeted_keywords || []).map((x) => String(x || '').trim()).filter(Boolean);
+    const title = (pack.confirmed_title || '').trim();
+    const angle = (pack.confirmed_angle || '').trim();
+    const q = (kws.join(' ') || title || angle || session.user_goal_raw || '').trim();
+    if (!q) {
+      localToast('还没有敲定方向或定向关键词，先在对话里把想写的角度说清楚。');
+      return;
+    }
+    setBusy(true);
+    try {
+      const depth = currentCrawlDepth();
+      const body = Object.assign({}, scopeBodyFromLatest(q), {
+        keywords: kws.length ? kws : undefined,
+        // ⭐ 采集档位跟随：定向补料同样按当前档位决定条数（原硬编码 8）。
+        crawl_depth: depth,
+        target_count: depthTargetCount(depth),
+      });
+      const preview = await topicApi.createPreview(body);
+      pendingCrawlPhase = 'targeted';
+      refreshDepthUI();
+      await patchSession({
+        stage: 'brief_ready',
+        crawl_preview: {
+          preview_id: preview.preview_id,
+          scope_fingerprint: preview.scope_fingerprint,
+          composed_query: preview.composed_query || '',
+          effective_keywords: preview.effective_keywords || kws,
+          scope_body: body,
+          expires_at: preview.expires_at || null,
+        },
+        append_message: {
+          role: 'assistant',
+          content: '按敲定意向「' + (title || q) + '」准备定向采集正式素材（约 8 条）。',
+          kind: 'status',
+          action: 'targeted_preview',
+          ref_id: preview.preview_id,
+        },
+      });
+      await startRun();
+    } catch (e) {
+      pendingCrawlPhase = 'exploratory';
+      localToast('定向预览失败：' + (e.message || String(e)));
+    } finally {
+      setBusy(false);
+      setStageUI();
+    }
+  }
+
+  async function skipToWriteWithSamples() {
+    if (!sessionId || !session) return;
+    const refs = Object.assign({}, session.material_refs || {});
+    const noteIds = (refs.note_ids || []).slice();
+    const pack0 = session.intent_pack || {};
+    const kept = (pack0.kept_sample_note_ids || []).map((x) => String(x || '').trim()).filter(Boolean);
+    const keepSet = {};
+    kept.forEach((id) => { keepSet[id] = true; });
+    const useKept = kept.length > 0;
+    let notes = (refs.notes || []).map((n) => Object.assign({}, n, {
+      selected_for_writing: useKept ? !!keepSet[n.note_id] : true,
+    }));
+    if (!notes.length && noteIds.length) {
+      notes = noteIds.map((nid) => ({
+        note_id: nid,
+        crawl_phase: 'exploratory',
+        selected_for_writing: useKept ? !!keepSet[nid] : true,
+        run_id: refs.run_id || null,
+      }));
+    }
+    if (useKept) {
+      kept.forEach((nid) => {
+        if (notes.some((n) => n.note_id === nid)) return;
+        notes.push({
+          note_id: nid,
+          crawl_phase: 'exploratory',
+          selected_for_writing: true,
+          run_id: refs.run_id || null,
+        });
+      });
+    }
+    const pack = Object.assign({}, pack0, { allow_write_with_samples: true });
+    await patchSession({
+      stage: 'evidence_ready',
+      material_refs: Object.assign({}, refs, { notes: notes }),
+      intent_pack: pack,
+      append_message: {
+        role: 'assistant',
+        content: '已选用当前样本作为写稿证据包（跳过定向补采）。可在下方交付卡片确认去写稿。',
+        kind: 'status',
+        action: 'skip_to_write',
+      },
+    });
+    setStageUI();
+  }
+
+  async function startRun() {
+    if (!session || !session.crawl_preview || !session.crawl_preview.preview_id) {
+      await appendMsg('没有可确认的预览。请先发送目标生成 Brief。', { role: 'system', kind: 'error' });
+      return;
+    }
+    if (pendingCrawlPhase !== 'targeted') pendingCrawlPhase = 'exploratory';
+    setBusy(true);
+    try {
+      const cp = session.crawl_preview;
+      const scope = Object.assign({}, cp.scope_body || {});
+      const body = Object.assign({}, scope, {
+        preview_id: cp.preview_id,
+        scope_fingerprint: cp.scope_fingerprint,
+      });
+      let created;
+      try {
+        created = await topicApi.createRun(body);
+      } catch (e) {
+        await appendMsg('启动采集失败：' + e.message + '。若预览过期，请重新发送目标。', {
+          role: 'system', kind: 'error', action: 'start_run',
+        });
+        await patchSession({ clear_crawl_preview: true, stage: 'clarifying' });
+        return;
+      }
+      // ── S8 批次 2：用户授权 ────────────────────────────────────────
+      // ⚠️ **这里就是用户授权动作**（点「开始找参考笔记」）。
+      // ⚠️ 授权**先于**采集发生 —— 没有授权，后端不会研究。
+      // ⚠️ 授权里带上 run_id ⇒ 后端知道「本次授权的采集是哪一个」。
+      //
+      // ⚠️ **S8 批次 5 修正（2026-12-01 用户裁决）**：任务身份的**生命周期**
+      //    是「一个创作任务」，不是「每一次采集」。
+      //    · 第一轮摸底（exploratory）⇒ **新建** task_id
+      //    · 第二轮定向（targeted）    ⇒ **沿用**当前 task_id（同一篇稿子的第二阶段）
+      //    ⇒ 否则方向承诺会被判 `stale_commitment` ⇒ **交付卡（出口③）永不出现**。
+      // ⚠️ **run_id 绝不沿用** —— 第二轮必须是新采集记录（否则后端会复用旧 run）。
+      const taskId = resolveCrawlTaskId({
+        phase: pendingCrawlPhase,
+        currentTaskId: currentResearchTaskId(session) || researchTaskId,
+        newTaskId: newResearchTaskId(),
+      });
+      const authOk = await grantResearchAuthorization({
+        taskId: taskId,
+        runId: created.run_id,
+        source: 'start_crawl',
+      });
+      if (!authOk) {
+        await appendMsg('授权没记上，先不继续采集。可以再点一次「开始找参考笔记」。', {
+          role: 'system', kind: 'error', action: 'start_run',
+        });
+        return;
+      }
+      await patchSession({
+        append_run_id: created.run_id,
+        stage: 'running',
+        clear_crawl_preview: false,
+        append_message: {
+          role: 'system',
+          content: '开始找参考笔记了，稍等一下（少量样本，用来对齐方向）。采集完成前请先别发新方向。',
+          kind: 'status',
+          action: 'start_run',
+          run_id: created.run_id,
+        },
+      });
+      beginPoll(created.run_id);
+    } finally {
+      // 采集靠 isCollecting 锁控件；busy 只表示单次请求中
+      setBusy(false);
+      syncActionButtons();
+    }
+  }
+
+  function stopPoll() {
+    if (pollTimer) clearInterval(pollTimer);
+    pollTimer = null;
+  }
+
+  function beginPoll(runId) {
+    stopPoll();
+    activeCollectRunId = runId;
+    setCollectingUI(true, '正在找参考笔记，请稍候…对话暂不推进，以免打断采集。');
+    syncActionButtons();
+    pollOnce(runId);
+    pollTimer = setInterval(() => pollOnce(runId), 2500);
+  }
+
+  async function pollOnce(runId) {
+    try {
+      const st = await topicApi.getRun(runId);
+      const human = humanCollectProgress(st);
+      $('statusDetail').textContent = human;
+      setCollectingUI(true, human + '（完成后才能继续聊方向）');
+      if (st.status === 'queued' || st.status === 'running') return;
+      stopPoll();
+      activeCollectRunId = null;
+      setCollectingUI(false);
+      if (st.status === 'failed' || st.status === 'interrupted') {
+        await patchSession({
+          stage: 'brief_ready',
+          append_message: {
+            role: 'system',
+            content: '找参考笔记失败：' + (st.error || st.research_message || st.status) + '。可以改说法后再试。',
+            kind: 'error',
+            action: 'run_failed',
+            run_id: runId,
+          },
+        });
+        syncActionButtons();
+        return;
+      }
+      await finishRun(runId, st);
+    } catch (e) {
+      $('statusDetail').textContent = '进度刷新暂时失败，仍在采集，将自动重试…';
+    }
+  }
+
+  function externalResearchStatusHint(status) {
+    const s = String(status || '').trim();
+    if (s === 'skipped') return '当前选题无需额外事实核验。';
+    if (s === 'completed') return '外部事实研究已完成，可在对话里一起讨论核验结果。';
+    if (s === 'partial' || s === 'budget_exhausted') {
+      return '部分事实尚未得到充分核实；讨论时请保留不确定性，不要把未核实内容说成定论。';
+    }
+    if (s === 'failed') return '外部研究执行失败；小红书材料仍可用，可继续讨论。';
+    if (s === 'assessment_failed') return '必要性判断失败；小红书材料仍可用，可继续讨论。';
+    if (s === 'assessing') return '正在判断是否需要外部事实核验…';
+    return '';
+  }
+
+  /**
+   * 只判定（未联网）模式的结果提示。
+   *
+   * ⚠️ **2026-12-02（成本优化）**：中间轮只判定、不联网。
+   * ⚠️ 这里**如实告知**「这轮需要 / 不需要外部核验」+「要核验什么」，
+   *    但**不**说成已经核验过（那是写稿轮才有的状态）。
+   */
+  function externalAssessOnlyHint(res) {
+    const status = String((res && res.status) || '').trim();
+    const decision = String((res && res.decision) || '').trim().toUpperCase();
+    const sess = (res && res.session) || {};
+    const a = sess.external_research_assessment || {};
+
+    if (status === 'assessed_only') {
+      const dirs = a.content_directions || [];
+      const targets = a.research_targets || [];
+      if (decision === 'SKIP') {
+        return '这轮看下来，暂时不需要外部事实核验；写稿时会再判断一次。';
+      }
+      const bits = [];
+      if (targets.length) {
+        bits.push('需核验：' + targets.slice(0, 2).map((x) => x.claim || '').filter(Boolean).join('；'));
+      }
+      if (dirs.length) {
+        bits.push('可查方向：' + dirs.slice(0, 2).map((x) => x.direction || '').filter(Boolean).join('；'));
+      }
+      const tail = bits.length ? '（' + bits.join('　') + '）' : '';
+      return '这轮判断为需要外部事实核验' + tail + '；写稿时会自动核验，现在先不占用时间。';
+    }
+    if (status === 'skipped') return '当前选题无需额外事实核验；写稿时会再判断一次。';
+    if (status === 'assessment_failed') return '必要性判断失败；小红书材料仍可用，可继续讨论。';
+    return externalResearchStatusHint(status);
+  }
+
+  async function runExternalResearchAfterSync(runId, options) {
+    // 与 sync 解耦：失败不影响已同步笔记；同指纹幂等由后端处理
+    //
+    // ⚠️ **2026-12-02 修正（误报）**：
+    //   旧写法把「调用外部研究」和「写聊天消息」放在**同一个 try** ⇒
+    //   ⚠️ 消息写失败（Windows `os.replace` 瞬时占用）⇒ 整个被当成
+    //   「外部研究失败」⇒ **前端报"失败"，但研究其实成功了**。
+    //   ⇒ 现在**分开**：研究调用失败才报"失败"；消息写失败只记日志。
+    //
+    // ⚠️ **2026-12-02（成本优化）**：`options.assessOnly` ⇒ **只判定，不联网**。
+    //   实测：判定 ~7 秒（1 次 LLM）；联网 ~165 秒（5 搜索 + 1 fetch）。
+    //   ⇒ 中间轮用只判定模式，把「需不需要外部核验」展示给用户，不付联网成本。
+    const cfg = options || {};
+    const assessOnly = !!cfg.assessOnly;
+    const safeAppend = async (text, opts) => {
+      // ⚠️ 消息写入失败**不得**影响研究结论的呈现
+      try {
+        await appendMsg(text, opts);
+      } catch (e) {
+        console.warn('[external-research] 状态消息写入失败（已忽略）', e);
+      }
+    };
+
+    let res = null;
+    try {
+      await safeAppend(
+        assessOnly ? '正在判断这轮是否需要外部事实核验…' : '正在判断是否需要外部事实核验…',
+        {
+          role: 'system', kind: 'status', action: 'external_research_assess', run_id: runId,
+        }
+      );
+      res = await topicApi.assessAndRunExternalResearch(sessionId, {
+        force: false,
+        assess_only: assessOnly,
+      });
+      if (res && res.session) session = res.session;
+    } catch (e) {
+      await safeAppend(
+        '外部事实研究暂时失败：' + ((e && e.message) || e) + '。小红书材料仍可用，可继续讨论。',
+        { role: 'system', kind: 'error', action: 'external_research_fail', run_id: runId }
+      );
+      return;
+    }
+    // ⚠️ 到这里 = 研究调用**已成功** ⇒ 只报状态，不再报"失败"
+    try {
+      if (assessOnly) {
+        await safeAppend(externalAssessOnlyHint(res), {
+          role: 'system',
+          kind: 'status',
+          action: 'external_research_assessed',
+          run_id: runId,
+        });
+        return;
+      }
+      const hint = externalResearchStatusHint(res && res.status);
+      const prefix = res && res.idempotent_hit ? '（沿用已有研究结果）' : '';
+      if (hint) {
+        await safeAppend(prefix + hint, {
+          role: 'system',
+          kind: 'status',
+          action: 'external_research_done',
+          run_id: runId,
+        });
+      }
+    } catch (e) {
+      console.warn('[external-research] 结果提示写入失败（已忽略）', e);
+    }
+  }
+
+  async function finishRun(runId, st) {
+    finishingCollect = true;
+    activeCollectRunId = null;
+    setCollectingUI(true, '笔记找齐了，正在整理本轮素材…');
+    setBusy(true);
+    try {
+      const phase = pendingCrawlPhase === 'targeted' ? 'targeted' : 'exploratory';
+      const sync = await topicApi.syncRunMaterials(sessionId, {
+        run_id: runId,
+        merge: true,
+        crawl_phase: phase,
+      });
+      session = sync.session;
+      if (sync.error) {
+        await appendMsg('材料同步失败：' + sync.error, {
+          role: 'system', kind: 'error', action: 'sync_materials', run_id: runId,
+        });
+        return;
+      }
+      await patchSession({ clear_crawl_preview: true });
+      materials = sync.items || [];
+      if (sync.reading_cards && sync.reading_cards.length) {
+        mergeReadingCardsOntoMaterials(sync.reading_cards);
+      }
+      await reloadMaterialsFromRefs();
+      const roundCount = (sync.items || []).length;
+      if (true) {
+        await appendMsg(
+          '定向素材找好了：本轮 ' + roundCount + ' 条。可以确认去写稿；若不够可再补采。',
+          { role: 'assistant', kind: 'status', action: 'run_done_targeted', run_id: runId }
+        );
+        renderMaterials();
+        setStageUI();
+      } else {
+        await appendMsg(
+          '本轮找到 ' + roundCount + ' 条相关内容。正在从本轮样本想可写什么…',
+          { role: 'assistant', kind: 'status', action: 'run_done', run_id: runId }
+        );
+        renderMaterials();
+        setStageUI();
+        if (!hasDiscoveryBriefForRun(runId)) {
+          setCollectingUI(true, '正在从本轮样本想可写什么…');
+          try {
+            const brief = await topicApi.discoveryBrief(sessionId, { run_id: runId });
+            const text = (brief && brief.assistant_reply) || '';
+            if (text) {
+              await appendMsg(text, {
+                role: 'assistant',
+                kind: 'chat',
+                action: 'discovery_brief',
+                run_id: runId,
+              });
+            }
+          } catch (e) {
+            await appendMsg(
+              '本轮找到 ' + roundCount + ' 条相关内容。内容发现整理暂时失败，可以直接问我哪条值得写、有什么切入角度。',
+              { role: 'assistant', kind: 'chat', action: 'discovery_brief', run_id: runId }
+            );
+          }
+        }
+      }
+      // ── 外部事实核验：**只在写稿轮真正联网**，中间轮**只判定** ──────────
+      //
+      // ⚠️ **2026-12-02（成本优化）**：实测
+      //   · 判定（1 次 LLM）≈ **7 秒**
+      //   · 联网（5 搜索 + 1 fetch）≈ **165 秒**
+      // ⇒ 中间轮**只判定**：把「需不需要外部核验」如实告诉用户，不付联网成本。
+      //
+      // ⚠️ **第一轮完全不触发**：方向卡（`discovery_brief`）**不读**
+      //    `external_fact_block` ⇒ 第一轮跑外部源 **100% 是浪费**
+      //    （实测第一轮白等 161 秒，且外部源判定用的是**泛角度**，判得也不准）。
+      //
+      // ⚠️ **写稿轮自动跑完整流程**（`writing_ammo._attach_external_reference`）——
+      //    那时方向已定、素材已选 ⇒ 判定最准，且外部块**真的进 Writer**。
+      if (phase === 'targeted') {
+        setCollectingUI(true, '正在判断这轮是否需要外部事实核验…');
+        await runExternalResearchAfterSync(runId, { assessOnly: true });
+      }
+      pendingCrawlPhase = 'exploratory';
+
+      // ── S8 批次 4.5 · M2-g：正式综合**只在第二轮**触发 ────────────────
+      //
+      // ## 新产品流程
+      // | 轮次 | 采集 phase | 产出 |
+      // |---|---|---|
+      // | **第一轮（摸底与方向选择）** | `exploratory` | Discovery Brief（方向卡）—— **不产生 Findings** |
+      // | **第二轮（定向研究）** | `targeted` | **正式 Findings** |
+      //
+      // ⚠️ **第一轮的方向卡走独立端点**（`/discovery-brief`），
+      //    它基于 run 全量材料块，**不读** `research_topics.findings`
+      //    ⇒ 不触发正式综合**不影响方向卡生成**。
+      //
+      // ⚠️ 后端 `run_research` 也有守卫（无方向 ⇒ 不综合）——
+      //    前端取消调用只是「减少触发」，后端才是「保证不发生」。
+      if (phase === 'targeted') {
+        // ⚠️ 传 `authorizedRunId` ⇒ 后端**复用本次授权的 run**，**不再采集**。
+        // ⚠️ 传同一个 `taskId` ⇒ 同一任务；重试复用，新授权换新。
+        await runResearchAfterSync(runId);
+      }
+    } finally {
+      finishingCollect = false;
+      setCollectingUI(false);
+      setBusy(false);
+      setStageUI();
+    }
+  }
+
+  /**
+   * 恢复「正在运行的研究」（刷新/重进页面）。
+   *
+   * ⚠️ R2/R3：刷新后 ⇒ 用 session 上**已有**的任务身份继续，**不新建任务**。
+   * ⚠️ 判定「研究中」：授权存在 + 有任务身份 + **尚无**研究结果 + 有材料。
+   */
+  function restoreResearchTask() {
+    const auth = (session && session.research_authorization) || {};
+    if (!auth.granted) {
+      researchTaskId = '';
+      return;
+    }
+    researchTaskId = String(auth.task_id || session.research_task_id || '').trim();
+    if (!researchTaskId) return;
+    const hasResult = !!(s6Topics && s6Topics.has_result);
+    const refs = (session && session.material_refs) || {};
+    const hasNotes = !!(refs.note_ids && refs.note_ids.length);
+    // ⚠️ 只有「授权了、有任务、有材料、但**还没出结果**」才需要恢复
+    if (hasResult || !hasNotes) return;
+    // ⚠️ **S8 批次 4.5 · 2026-12-01 修正**：**第一轮不自动恢复**。
+    //
+    // ## 缺陷（本轮真人走查实测发现）
+    // 第一轮 = 「有摸底材料 + 还没出正式 Findings」⇒ `hasResult=false` + `hasNotes=true`
+    // ⇒ 恰好落在上面的「要恢复」区间 ⇒ **每次刷新页面都自动发起一次研究**。
+    // ⇒ 后端守卫（`first_round_no_synthesis`）拒绝 ⇒ 前端写一条说明消息
+    // ⇒ **每次刷新 +1 条重复消息**（用户可触发的真实缺陷）。
+    //
+    // ⚠️ 判据 = 后端标记 `session.first_round`（前端**不**自己推导轮次）。
+    // ⚠️ `null`（老会话，批次 2 之前）⇒ **不特化**，保持原行为。
+    if (session && session.first_round === true) return;
+    researchRunning = true;
+    // ⚠️ `auto=true` ⇒ 自动恢复 ⇒ 响应**不**产生用户可见消息
+    beginResearchPoll(researchTaskId, auth.authorized_run_id || '', true);
+  }
+
+  /**
+   * 用户显式点「开始研究」。
+   *
+   * ⚠️ **新任务** —— 用户主动发起的一轮 ⇒ 生成**新的**任务身份。
+   * ⚠️ 若尚未授权 ⇒ 先授权（这次授权**不**带 run_id：本次不采集）。
+   * ⚠️ 前端**不判定** material_mode —— 后端按授权 + brief 决定走哪条路径。
+   */
+  async function startResearchNow() {
+    if (!sessionId) return;
+    if (researchRunning) {
+      localToast('研究还在跑，等一下。');
+      return;
+    }
+    const taskId = newResearchTaskId();
+    const auth = (session && session.research_authorization) || {};
+    // ⚠️ 若尚未授权 ⇒ 先授权（这次授权**不**带 run_id：本次不采集）。
+    if (!auth.granted) {
+      const ok = await grantResearchAuthorization({
+        taskId: taskId,
+        runId: '',
+        source: 'start_research',
+      });
+      if (!ok) {
+        await appendMsg('授权没记上，研究没开始。可以再点一次。', {
+          role: 'system', kind: 'error', action: 'research_not_authorized',
+        });
+        return;
+      }
+    } else {
+      // ⚠️ **S8 批次 2 修正（重新授权语义）**：
+      //    用户显式点「开始研究」= **新的一轮** ⇒ 新 task_id
+      //    ⇒ **不得**继承旧任务的 `authorized_run_id`。
+      //
+      //    旧行为（沿用旧 run）会让 `new_crawl` 的新授权
+      //    被后端判成「本次授权的采集已完成」⇒ 复用旧 run
+      //    ⇒ **本次授权要求的新采集从未发生**。
+      //
+      //    ⚠️ 这里**不判定** material_mode（后端唯一判定）：
+      //    · mode=reuse   ⇒ 后端用已有材料，不采集（不传 run 也正确）
+      //    · mode=new_crawl ⇒ 后端按授权新采一次（不传 run 才正确）
+      researchTaskId = taskId;
+      try {
+        const rec = await topicApi.grantResearchAuthorization(sessionId, {
+          task_id: taskId,
+          // ⚠️ 刻意**不**带 authorized_run_id —— 新任务不继承旧 run
+          authorized_run_id: '',
+          source: 'start_research',
+        });
+        if (rec) session = rec;
+      } catch (err) {
+        /* 授权写回失败不阻断（后端仍会按已有授权判断） */
+      }
+    }
+    setCollectingUI(true, '正在把现有笔记归纳成研究发现…');
+    try {
+      await triggerResearch({
+        taskId: taskId,
+        // ⚠️ 同上：新任务不带旧 run
+        authorizedRunId: '',
+      });
+    } finally {
+      setCollectingUI(false);
+      syncActionButtons();
+    }
+  }
+
+  /**
+   * 采集完成 + 材料同步后触发研究综合。
+   *
+   * ⚠️ **不阻塞**采集收尾 —— 研究失败**不影响**材料已经在手的事实。
+   */
+  async function runResearchAfterSync(runId) {
+    if (!sessionId) return;
+    // ⚠️ 没有授权 ⇒ 不触发（后端也会拒）
+    const auth = session && session.research_authorization;
+    if (!auth || !auth.granted) return;
+    try {
+      setCollectingUI(true, '正在把本轮笔记归纳成研究发现…');
+      await triggerResearch({
+        taskId: auth.task_id || researchTaskId,
+        authorizedRunId: runId,
+      });
+    } catch (err) {
+      // ⚠️ 研究失败**不**回滚材料、**不**阻断流程
+      await appendMsg('研究这次没跑完：' + (err && err.message ? err.message : '原因不明') + '。材料已经在了，可以再试一次研究。', {
+        role: 'system', kind: 'error', action: 'research_failed', run_id: runId,
+      });
+    }
+  }
+
+  async function reloadMaterialsFromRefs() {
+    if (!sessionId) return;
+    // 通过临时 handoff 解析不合适；直接按各 run 拉 result
+    const refs = (session && session.material_refs) || {};
+    const runIds = (refs.run_ids && refs.run_ids.length) ? refs.run_ids.slice() : [];
+    if (refs.run_id && runIds.indexOf(refs.run_id) < 0) runIds.push(refs.run_id);
+    ((session && session.run_ids) || []).forEach((rid) => {
+      if (rid && runIds.indexOf(rid) < 0) runIds.push(rid);
+    });
+    const byId = {};
+    const ordered = [];
+    // ⚠️ **采集完整性统计**：取**最近一次** run 的采集观测。
+    //    ⚠️ 为什么取最后一个而不是累加：多轮采集各轮参数可能不同，
+    //    累加会失真；且「本轮未检查多少」是**单轮**的事实。
+    let lastBudgetUsed = null;
+    // ⚠️ **S8 批次 4.5 · M2-f**：收集**本轮采集实际用过的关键词**。
+    //    ⚠️ 方向文本通常只有中文（「《小小梦魇2》」），
+    //    而材料标题可能是英文（"Little nightmares 2"）
+    //    ⇒ 采集关键词天然含**中英文别名** ⇒ 用它补齐分组口径。
+    const crawlKeywords = [];
+    for (let i = 0; i < runIds.length; i++) {
+      const rid = runIds[i];
+      try {
+        const result = await topicApi.getRunResult(rid);
+        (result.items || []).forEach((it, idx) => {
+          const key = (it.url || (rid + '#' + idx));
+          if (byId[key]) return;
+          byId[key] = true;
+          ordered.push(it);
+        });
+        const kws = result.effective_search_keywords || result.used_keywords || [];
+        (Array.isArray(kws) ? kws : []).forEach((k) => {
+          const v = String(k || '').trim();
+          if (v && crawlKeywords.indexOf(v) === -1) crawlKeywords.push(v);
+        });
+        // ⚠️ 最后一个成功拉到 result 的 run = 「最近一次采集」
+        if (result && result.budget_used) lastBudgetUsed = result.budget_used;
+      } catch (_) { /* skip missing */ }
+    }
+    lastCrawlBudgetUsed = lastBudgetUsed;
+    matCrawlKeywords = crawlKeywords;
+    if (ordered.length) materials = ordered;
+    // S6：没有 run 结果时，用**当前研究材料**（note_ids）兜底 ——
+    //    材料索引必须能反映后端认可的当前材料集合，
+    //    否则用户看不到可打开的材料（点「查看原文」无处可去）。
+    if (!materials.length) {
+      const noteIds = (refs.note_ids && refs.note_ids.length) ? refs.note_ids.slice() : [];
+      const topics = s6Topics || {};
+      const used = (topics.scope && topics.scope.note_ids_used) || [];
+      const all = noteIds.length ? noteIds : used;
+      materials = all.map(function (nid, i) {
+        return {
+          note_id: nid,
+          id: nid,
+          title: '',
+          author: '',
+          content: '',
+          likes: 0,
+          favorites: 0,
+          comments: 0,
+          _s6Index: i,
+        };
+      });
+    }
+    // S6：用**材料索引端点**补齐元信息（标题 / 作者 / 互动数）。
+    //    只取元信息，正文由浮层按需加载 —— 索引保持轻量。
+    try {
+      const idx = await topicApi.getNoteIndex(sessionId);
+      const byId = {};
+      const byUrl = {};
+      const byUrlTail = {};
+      ((idx && idx.items) || []).forEach((it) => {
+        if (it && it.note_id) byId[it.note_id] = it;
+        if (it && it.url) {
+          const u = String(it.url);
+          byUrl[u] = it;
+          const tail = u.replace(/[?#].*$/, '').replace(/\/+$/, '').split('/').pop();
+          if (tail) byUrlTail[tail] = it;
+        }
+      });
+      // ⚠️ A+B：run result 的 item **没有** note_id ⇒ 必须自己派生。
+      //    派生规则与后端 `note_bundle_store.extract_note_id` 一致：
+      //    url 最后一段若是 16+ 位字母数字 ⇒ 就是 note_id。
+      // ⚠️ A+B 收尾：用**共用**口径解析选材标记（`buildMaterialSelectionMap`）——
+      //    旧 Session（notes 全部缺 `selected_for_writing`）⇒ **默认全选**，
+      //    与后端「回退全量 note_ids」一致（否则页面显示 0 篇、实际交付全部）。
+      const { selectedMap: selMap } = buildMaterialSelectionMap(session);
+      /** 从 url 派生 note_id（与后端同规则）。 */
+      const nidFromUrl = (u) => {
+        const s = String(u || '').replace(/[?#].*$/, '').replace(/\/+$/, '');
+        const tail = s.split('/').pop() || '';
+        return /^[A-Za-z0-9]{16,}$/.test(tail) ? tail : '';
+      };
+      materials = (materials || []).map((it) => {
+        // ① 优先用索引项（能拿到权威 note_id + 元信息）
+        const hit = (it && it.note_id && byId[it.note_id])
+          || (it && it.url && byUrl[String(it.url)])
+          || (it && it.url && byUrlTail[nidFromUrl(it.url)])
+          || null;
+        // ② 否则从 url 派生（与后端同规则）
+        let nid = hit ? String(hit.note_id || '') : '';
+        if (!nid) nid = String((it && (it.note_id || it.id)) || '');
+        if (!nid) nid = nidFromUrl(it && it.url);
+        const m = (hit && hit.metrics) || {};
+        const merged = Object.assign({}, it, {
+          note_id: nid,
+          title: (hit && hit.title) || it.title || '',
+          author: (hit && hit.author) || it.author || '',
+          url: (hit && hit.url) || it.url || '',
+          likes: m.likes != null ? m.likes : (it.likes || 0),
+          favorites: m.collects != null ? m.collects : (it.favorites || 0),
+          comments: m.comments != null ? m.comments : (it.comments || 0),
+          _s6BodyLength: (hit && hit.body_length) || 0,
+          _s6CommentsCollected: (hit && hit.comments_collected) || 0,
+          _s6Available: !(hit && hit.available === false),
+        });
+        // A+B：带上「写稿选材」标记（索引项本身没有这个字段）
+        if (nid && (nid in selMap)) {
+          merged.selected_for_writing = selMap[nid];
+        }
+        return merged;
+      });
+    } catch (_) { /* 索引取不到时保留薄卡 */ }
+    // ── A+B：合并「写稿选材」标记 ────────────────────────────────────
+    // ⚠️ `materials` 来自 run result / 材料索引，**不含** `selected_for_writing`
+    //    ⇒ 必须从 `material_refs.notes[]` 合入，否则复选框初始态与后端不一致
+    //    （实测：后端 20 篇全选，前端复选框却全部未勾选）。
+    //
+    // ⚠️ **key 必须是材料索引里的 note_id** ——
+    //    run result 的 item **没有** note_id 字段（只有 url 等），
+    //    所以必须先按 url 把索引项对上，再取它的 note_id。
+    //
+    // ⚠️ A+B 收尾：同样用**共用**口径 `buildMaterialSelectionMap` ——
+    //    旧 Session（notes 全部缺 `selected_for_writing`）⇒ **默认全选**，
+    //    与后端「回退全量 note_ids」严格一致。
+    const { selectedMap: selMap } = buildMaterialSelectionMap(session);
+    if (Object.keys(selMap).length) {
+      materials = (materials || []).map((it) => {
+        const nid = String((it && (it.note_id || it.id)) || '');
+        if (!nid || !(nid in selMap)) return it;
+        return Object.assign({}, it, { selected_for_writing: selMap[nid] });
+      });
+    }
+    // 只读组装阅读卡（不 enrich）；按 run 全量，不跟 retained note_ids
+    try {
+      const pack = await topicApi.getReadingCards(sessionId);
+      if (pack && pack.reading_cards) {
+        mergeReadingCardsOntoMaterials(pack.reading_cards);
+      }
+    } catch (_) { /* keep thin cards */ }
+  }
+
+  /**
+   * 补充检索（补采）。
+   *
+   * ⚠️ **S8 批次 3（M5 / P2 / P4）**：
+   *   · **移除** `if (!feedback)` 硬门槛 —— 用户**零输入**也能补采
+   *   · 检索词**不是**从输入框取的 —— 用**持久化**的
+   *     `intent_pack.targeted_keywords`（= 用户看到的那一份）
+   *   · **不**在这里自动启动采集 —— 走**统一确认路径**
+   *
+   * ⚠️ **为什么移除硬门槛**：
+   *   旧实现要求用户先在输入框写要求 ⇒ 补采词来自**输入框**，
+   *   而 Agent 的建议只是被按钮**填进输入框** ⇒ 用户手改输入框
+   *   ⇒ 执行的就是用户改的内容，**Agent 建议被绕过**（P4 违规）。
+   *
+   * ⚠️ **仍需用户确认**：本函数只**准备**补采（生成 brief + preview），
+   *   真正启动采集由用户点「确认」触发。
+   */
+  async function supplementCrawl() {
+    // ⚠️ **S8 批次 3 补充**：检索词有两个**后端持久化**来源，优先级如下：
+    //   ① `research_supplement.keywords` —— **待确认建议**里那一份
+    //      （= 用户已经看到的那份，阶段 A 未写入 `intent_pack`）。
+    //   ② `intent_pack.targeted_keywords` —— 兼容路径
+    //      （「无 Findings 时研究后产生建议」的既有路径）。
+    //
+    // ⚠️ **两者都是后端持久化值** —— 前端**不得**自行编词（P2 / P4）。
+    const sup = (session && session.research_supplement) || {};
+    const supKws = (sup.keywords || []).map((x) => String(x || '').trim()).filter(Boolean);
+    const pack = (session && session.intent_pack) || {};
+    const packKws = (pack.targeted_keywords || []).map((x) => String(x || '').trim()).filter(Boolean);
+    const kws = supKws.length ? supKws : packKws;
+    if (!kws.length) {
+      await appendMsg(
+        '还没敲定补采的检索词 —— 先在对话里说清要补哪个方向，我再据此去补。',
+        { role: 'system', kind: 'error', action: 'supplement_no_keywords' }
+      );
+      return;
+    }
+    // ⚠️ **S8 批次 3 修正（死路修复）**：
+    //   旧实现走「生成 preview → 等用户点确认」的路径，但
+    //   `showConfirmStart` 要求「**还没有材料**」⇒ 本会话已有材料时
+    //   确认按钮**永不出现** ⇒ 用户点了「再补充一些笔记」就走进死路。
+    //
+    //   ⇒ 补采**必须**走后端统一入口 `confirmSupplement()`：
+    //   后端负责版本校验（P1）、关键词同源（P2/P4）、幂等（P3）、单轮上限（§6.4）。
+    //   前端**不得**自己造 preview —— 那会绕过后端的补采权威判定。
+    await appendMsg(
+      '准备按「' + kws.join('、') + '」补一轮（不会删除旧材料）。',
+      { role: 'system', kind: 'status', action: 'supplement' }
+    );
+    await confirmSupplement();
+  }
+
+  // ⚠️ A+B：`hasCreationCommitForWrite()` 已**纯提取**到
+  //    `static/js/topic_research_core.js`（逐字等价，不改语义）。
+  //    提取目的：让四态提示状态机可在 Node 单测中完整覆盖。
+  //    此处直接使用 import 的版本 —— **不**保留本地副本（避免两份实现漂移）。
+
+  async function confirmHandoff() {
+    if (!session || !session.research_brief) return;
+    const oppN = (oppPreview && (oppPreview.opportunities || []).length) || 0;
+    const pack = session.intent_pack || {};
+    const hasChatConsensus = !!(pack.confirmed_title || pack.confirmed_angle);
+    if (oppN > 0 && !isValidOppIndex(selectedOppIndex) && !hasChatConsensus && !hasOppSelection()) {
+      localToast('请先点选一个切入方向，或在对话里敲定角度，再确认去写稿。');
+      return;
+    }
+    // B2.3：纯研究 / 未确认创作方向时，允许继续研讨，但不放行 Assisted 写稿交接
+    // ⚠️ A+B：使用从 `core.js` 提取的版本（签名 `hasCreationCommitForWrite(session)`）
+    if (!hasCreationCommitForWrite(session)) {
+      localToast('请先确认要写的创作方向（或填写创作目标），纯研究任务不能直接去写稿。');
+      return;
+    }
+    // ⚠️ **S8 批次 4 · 出口③**：创作承诺必须是**当前任务**的。
+    //    ⚠️ 旧 `confirmed_title` / `confirmed_angle` / `selected_opportunity`
+    //        残留**不得**自动证明「本次已决定创作」。
+    //    ⚠️ 前端只是**提前提示** —— 后端 `create_handoff_from_session`
+    //        有**同样的权威校验**（前端可绕过）。
+    const commitState = hasCurrentTaskCreationCommit(session);
+    if (!commitState.valid) {
+      if (commitState.reason === 'stale_commitment') {
+        localToast(
+          '这轮研究还没确认要写的方向 —— 之前确认过的方向是上一轮任务的，' +
+          '不能直接拿去写稿。请先在对话里敲定这次要写什么。'
+        );
+      } else if (commitState.reason === 'unknown_task') {
+        localToast(
+          '没法确认这次要写什么（历史会话没有记录任务归属）。' +
+          '请先在对话里敲定这次要写的方向，再来交接。'
+        );
+      } else {
+        localToast('请先确认要写的创作方向（或填写创作目标），纯研究任务不能直接去写稿。');
+      }
+      return;
+    }
+    // ⚠️ A+B：材料为 0 时**阻止**创建 Handoff（前端提前拦截，后端同样有闸门）。
+    //   后端 `create_handoff_from_session` 会抛 `no_material_selected`，
+    //   但前端先拦 ⇒ 用户能立刻得到可操作的提示，而不是一个失败态 Handoff。
+    if (countMaterialSelection(session).selectedCount === 0) {
+      localToast('请至少保留 1 篇材料作为写稿素材：在右侧「材料」里勾选要交给写稿助手的笔记。');
+      return;
+    }
+    if ($('constraints')) draftConstraints = ($('constraints').value || '').trim();
+    if ($('allowFictionalExperience')) {
+      draftAllowFictional = !!$('allowFictionalExperience').checked;
+    }
+    if ($('creatorExperience')) {
+      draftCreatorExperience = ($('creatorExperience').value || '').trim();
+    }
+    setBusy(true);
+    try {
+      if (isValidOppIndex(selectedOppIndex) && oppPreview) {
+        const op = oppPreview.opportunities[selectedOppIndex];
+        await patchSession({
+          selected_opportunity: {
+            preview_id: oppPreview.preview_id,
+            index: selectedOppIndex,
+            title: op.title || null,
+            snapshot: buildOpportunitySnapshot(op, selectedOppIndex),
+          },
+          allow_fictional_experience: draftAllowFictional,
+          creator_experience: draftCreatorExperience,
+        });
+      } else {
+        await patchSession({
+          allow_fictional_experience: draftAllowFictional,
+          creator_experience: draftCreatorExperience,
+        });
+      }
+      const handoff = await topicApi.createHandoff(sessionId, {
+        constraints: draftConstraints,
+        open_questions: session.open_questions || [],
+        allow_fictional_experience: draftAllowFictional,
+        creator_experience: draftCreatorExperience,
+      });
+      session = await topicApi.getSession(sessionId);
+      const check = await topicApi.getHandoff(handoff.handoff_id);
+      const ok = !!check.resolve_ok;
+      const hid = handoff.handoff_id;
+      lastHandoffId = hid;
+      if (ok) {
+        lastHandoffBanner =
+          '✅ 方向已确认，参考笔记 ' + (check.items || []).length + ' 条可用。' +
+          '<div class="hc-actions" style="margin-top:8px">' +
+          '<button type="button" class="primary" id="btnGoCreate" data-chat-action="go-create">去写稿</button>' +
+          '</div>';
+      } else {
+        lastHandoffBanner =
+          '⚠️ 方向已记下，但参考笔记解析失败：' +
+          esc(check.resolve_error || handoff.evidence_resolve_error || '') +
+          '。不会进入写稿。请补充笔记或换一批材料后再试。';
+      }
+      await appendMsg(
+        ok
+          ? ('方向已确认，可以去写稿。')
+          : ('方向已记下但材料解析未通过：' + (check.resolve_error || '')),
+        { role: 'system', kind: ok ? 'status' : 'error', action: 'confirm', ref_id: hid }
+      );
+    } catch (e) {
+      // ⚠️ 阶段三：写稿交接的材料数超限（`too_many_materials`）⇒ 明确告诉用户。
+      //   不静默截断 —— 用户取消部分勾选后重试即可。
+      const detail = (e && e.detail) || '';
+      if (detail === 'too_many_materials') {
+        lastHandoffBanner =
+          '⚠️ 保留的材料超过 ' + MAX_WRITING_MATERIALS + ' 篇上限。' +
+          '请在素材栏取消部分勾选后再交付（不会静默截断）。';
+        await appendMsg(
+          '保留的材料超过 ' + MAX_WRITING_MATERIALS + ' 篇上限，请先取消部分再交付。',
+          { role: 'system', kind: 'error', action: 'confirm' }
+        );
+      } else {
+        lastHandoffBanner = '保存失败：' + esc(e.message || String(e));
+        await appendMsg('保存研究成果失败：' + e.message, { role: 'system', kind: 'error', action: 'confirm' });
+      }
+    } finally {
+      setBusy(false);
+      setStageUI();
+      renderMessages();
+    }
+  }
+
+  async function restore() {
+    if (!sessionId) {
+      renderMessages();
+      setStageUI();
+      return;
+    }
+    try {
+      session = await topicApi.getSession(sessionId);
+      setUrlSession(session.research_session_id);
+      renderMessages();
+      renderOpportunities();
+      setStageUI();
+      // S6：读取研究结果（研究发现显示在对话流里）
+      await refreshResearchTopics();
+      // ── S8 批次 2：恢复「正在运行的研究」（R2/R3）────────────────────
+      // ⚠️ 刷新/重进页面 ⇒ 若 session 上有任务身份 ⇒ 用**同一个** task_id 恢复，
+      //    **不得**新建任务（那会重复研究 / 重复采集）。
+      restoreResearchTask();
+      if (session.stage === 'running' && session.active_run_id) {
+        beginPoll(session.active_run_id);
+      } else {
+        activeCollectRunId = null;
+        setCollectingUI(false);
+      }
+      // S6：只要当前 Session 有材料（run 结果 **或** note_ids），就刷新材料索引 ——
+      //    否则「材料（N）」永远是 0，用户点不到任何原文。
+      const refsNow = session.material_refs || {};
+      const hasRefs =
+        (refsNow.run_ids && refsNow.run_ids.length) ||
+        session.active_run_id ||
+        (refsNow.note_ids && refsNow.note_ids.length);
+      if (hasRefs) {
+        await reloadMaterialsFromRefs();
+        renderMaterials();
+        // ⚠️ 恢复路径也要刷新「当前进度」——
+        //    否则**采集完整性提示**（来自 `lastCrawlBudgetUsed`）不会显示。
+        setStageUI();
+      }
+      const matN = materials.length ||
+        ((session.material_refs && (session.material_refs.note_ids || []).length) || 0);
+      if (session.crawl_preview && session.crawl_preview.preview_id && session.stage === 'brief_ready' && !matN) {
+        localToast('已恢复待确认预览，可直接点「开始找参考笔记」。');
+      }
+      // Stage 5.1：恢复的旧会话可能没有 account_id（历史会话均为 null），
+      // 同步当前选中的创作账号，让 CreatorMemory 注入链路可达。
+      const curAcct = window.AccountContext.getAccountId();
+      if (curAcct && (session.account_id || '') !== curAcct) {
+        await syncAccountToSession(curAcct);
+      }
+    } catch (e) {
+      sessionId = '';
+      session = null;
+      $('statusDetail').textContent = '会话恢复失败：' + e.message + '。将创建新会话。';
+      renderMessages();
+      setStageUI();
+    }
+  }
+
+  function autoGrowInput() {
+    const el = $('userInput');
+    if (!el) return;
+    el.style.height = 'auto';
+    el.style.height = Math.min(el.scrollHeight, 140) + 'px';
+  }
+
+  async function sendUserText() {
+    if (isCollecting()) {
+      localToast('还在找参考笔记，先等这轮结束。这会儿发消息不会推进、也不会打断采集。');
+      return;
+    }
+    const input = $('userInput');
+    const text = (input && input.value || '').trim();
+    if (!text) return;
+    if (input) {
+      input.value = '';
+      autoGrowInput();
+    }
+    await analyzeGoal(text);
+  }
+
+  $('btnSend').addEventListener('click', () => { sendUserText(); });
+
+  // CreatorMemory 开关：恢复上次选择（默认关闭），并把本次选择记回本地
+  (function initCreatorMemoryToggle() {
+    const el = $('useCreatorMemory');
+    if (!el) return;
+    const prefs = readCreatorMemoryPrefs();
+    el.checked = !!prefs.enabled;
+    el.addEventListener('change', () => {
+      saveCreatorMemoryPrefs({
+        enabled: el.checked,
+        selectedIds: prefs.selectedIds,
+        directionIds: prefs.directionIds,
+      });
+      updateCreatorMemoryStateHint();
+    });
+  })();
+
+  // ── 采集档位控件初始化（与 crawl.html 共享 localStorage）──────────
+  initDepthUI();
+
+  // Stage 5.4：未绑定账号时必须说清「勾了也不会注入」——
+  // 不能让用户以为开了就能用（§3.4：开关可见但带明确说明）。
+  function updateCreatorMemoryStateHint() {
+    const el = $('cmStateHint');
+    if (!el) return;
+    const acct = window.AccountContext.currentAccount();
+    const cb = $('useCreatorMemory');
+    const checked = !!(cb && cb.checked);
+    if (!acct) {
+      el.textContent = '（默认关闭；开启后仅使用该账号下已确认、且方向匹配的经验）';
+      return;
+    }
+    if (acct.bound && acct.simulated) {
+      // 模拟身份：措辞必须与真实账号明确区分
+      // Stage 5.5 修复：原先无论开关是否打开都只说「当前为模拟身份」，
+      // 用户看不到开关状态 → 与写稿页口径不一致，也无法判断是否真的生效。
+      el.innerHTML = (checked
+        ? '<b style="color:#b26a00">已开启（模拟身份）</b> —— 本轮注入的是'
+          + '<b>模拟环境</b>经验（内容派生自公开原型账号，本账号为独立模拟身份），'
+          + '不代表真实账号的经营结论；实际参考了几条会显示在对话里。'
+        : '<b style="color:#b26a00">当前为模拟身份</b> —— 勾选后注入的是'
+          + '<b>模拟环境</b>经验（内容派生自公开原型账号，本账号为独立模拟身份），'
+          + '不代表真实账号的经营结论。');
+      return;
+    }
+    if (!acct.bound) {
+      el.innerHTML = '<b style="color:#b26a00">当前账号「' + window.AccountContext.esc(acct.account_id)
+        + '」未绑定 CreatorMemory</b> —— 勾选后<b>不会注入任何经验</b>（未绑定账号没有长期经验空间）。';
+      return;
+    }
+    el.textContent = checked
+      ? '（已开启：仅使用该账号下已确认、且方向匹配的经验）'
+      : '（默认关闭；开启后仅使用该账号下已确认、且方向匹配的经验）';
+  }
+
+  // --- Stage 5.1：账号上下文条 ---
+  // 作用：让「参考我的既往创作经验」真正可达 ——
+  // 注入链路需要 request.account_id 才能解析 owner_account_key。
+  // 只提供 YAML 创作账号；**不**把未验证归属的 Dataset 自动关联到该账号。
+  async function syncAccountToSession(accountId) {
+    if (!sessionId || !accountId) return;
+    try {
+      session = await topicApi.patchSession(sessionId, { account_id: accountId });
+    } catch (e) {
+      /* 写回失败不阻断主流程 */
+    }
+  }
+
+  function renderAccountContext() {
+    // AccountContext.mount 是异步的（要拉账号列表）——
+    // 绑定状态只能在 mount 完成后再判断，否则会误报成「未选择账号」。
+    window.AccountContext.mount('accountContext', {
+      onAccountChange: function (accountId) {
+        syncAccountToSession(accountId);
+        updateCreatorMemoryStateHint();
+      },
+    }).then(function () {
+      updateCreatorMemoryStateHint();
+    });
+  }
+  renderAccountContext();
+  // 账号变更由组件自身重绘；此处只处理业务副作用（把 account_id 写回会话）。
+  window.addEventListener(window.AccountContext.EVENT, function () {
+    const id = window.AccountContext.getAccountId();
+    if (id) syncAccountToSession(id);
+    updateCreatorMemoryStateHint();
+  });
+  updateCreatorMemoryStateHint();
+
+  // 流式动作条 / 交付卡片：事件委托（底部不再常驻这些按钮）
+  $('chatLog').addEventListener('click', (ev) => {
+    // ⚠️ **S8 批次 4.5 · M2-e**：方向卡（可点）
+    const dirCard = ev.target.closest('.dir-card');
+    if (dirCard) {
+      const wrap = dirCard.closest('.dir-cards');
+      const runId = (wrap && wrap.getAttribute('data-run-id')) || '';
+      selectDirectionByCard(runId, dirCard.getAttribute('data-dir-title') || '');
+      return;
+    }
+    const btn = ev.target.closest('[data-chat-action]');
+    if (!btn || btn.disabled) return;
+    const act = btn.getAttribute('data-chat-action');
+    // ⚠️ **S8 批次 4.5 · 方案 A**：第一轮「结束研究」
+    if (act === 'close-research') {
+      closeResearch();
+      return;
+    }
+    // ⚠️ M2-e：「用我自己的方向」
+    if (act === 'use-custom-direction') {
+      const wrap = ev.target.closest('.dir-cards-wrap');
+      const cards = wrap && wrap.querySelector('.dir-cards');
+      const runId = (cards && cards.getAttribute('data-run-id')) || '';
+      useCustomDirection(runId);
+      return;
+    }
+    if (act === 'confirm-start') {
+      if (isCollecting()) return;
+      pendingCrawlPhase = 'exploratory';
+      refreshDepthUI();
+      startRun();
+    } else if (act === 'targeted-crawl') {
+      if (isCollecting()) return;
+      pendingCrawlPhase = 'targeted';
+      refreshDepthUI();
+      startTargetedCrawl();
+    } else if (act === 'skip-to-write') {
+      if (isCollecting()) return;
+      skipToWriteWithSamples();
+    } else if (act === 'supplement') {
+      if (isCollecting()) return;
+      supplementCrawl();
+    } else if (act === 'supplement-suggested') {
+      if (isCollecting()) return;
+      // ⚠️ **S8 批次 3（M5）**：**不再**把建议填进输入框 ——
+      //   检索词来源是**持久化的** `intent_pack.targeted_keywords`（P2 / P4）。
+      //   旧做法（填输入框再读输入框）会让用户改输入框就改掉执行内容。
+      supplementCrawl();
+    } else if (act === 'confirm-supplement') {
+      // ── S8 批次 3：用户确认补采 ⇒ 真正执行 ──────────────────────
+      // ⚠️ 这是补采发生的**唯一**入口（后端会校验版本/幂等/单轮上限）。
+      if (isCollecting()) return;
+      confirmSupplement();
+    } else if (act === 'confirm-handoff') {
+      if (isCollecting()) return;
+      confirmHandoff();
+    } else if (act === 'run-research') {
+      // ── S8 批次 2：用户显式触发研究 ────────────────────────────────
+      // ⚠️ 这是**用户授权动作** ⇒ 需要时生成新的任务身份。
+      // ⚠️ 前端**不判定** material_mode（后端唯一判定）。
+      if (isCollecting()) return;
+      startResearchNow();
+    } else if (act === 'go-create') {
+      if (!lastHandoffId) return;
+      window.location.href =
+        '/static/generate.html?create_mode=assisted&handoff_id=' + encodeURIComponent(lastHandoffId);
+    }
+  });
+
+  $('btnNewSession').addEventListener('click', () => startFreshSession());
+  // ⚠️ **S8 批次 4 · 出口①**：打开独立研究成果视图。
+  //    ⚠️ **不重新运行研究** —— 只读已持久化的 `research_topics`。
+  const btnOpenResults = $('btnOpenResults');
+  if (btnOpenResults) {
+    btnOpenResults.addEventListener('click', () => openResultsView());
+  }
+  const histWrap = $('histWrap');
+  const btnHistory = $('btnHistory');
+  if (btnHistory) {
+    btnHistory.setAttribute('aria-expanded', 'false');
+    btnHistory.setAttribute('aria-haspopup', 'true');
+    btnHistory.addEventListener('click', (ev) => {
+      ev.preventDefault();
+      ev.stopPropagation();
+      const open = !histWrap.classList.contains('is-open');
+      setHistoryMenuOpen(open);
+      if (open) refreshHistoryMenu();
+    });
+  }
+  document.addEventListener('click', (ev) => {
+    if (!histWrap || !histWrap.classList.contains('is-open')) return;
+    if (histWrap.contains(ev.target)) return;
+    setHistoryMenuOpen(false);
+  });
+  document.addEventListener('keydown', (ev) => {
+    if (ev.key === 'Escape') setHistoryMenuOpen(false);
+  });
+  $('btnToggleDrawer').addEventListener('click', () => {
+    // 当前开着 → 收起；当前收起 → 展开
+    setDrawerCollapsed(s6Drawer.isOpen());
+  });
+  $('btnCloseDrawer').addEventListener('click', () => setDrawerCollapsed(true));
+  // ⚠️ S6：抽屉**默认收起**（材料索引是辅助入口，不是研究的必经步骤）
+  try {
+    const remembered = localStorage.getItem('xhs_topic_drawer_collapsed');
+    setDrawerCollapsed(remembered === null ? true : remembered === '1');
+  } catch (_) {
+    setDrawerCollapsed(true);
+  }
+
+  $('userInput').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      sendUserText();
+    }
+  });
+  $('userInput').addEventListener('input', autoGrowInput);
+  autoGrowInput();
+
+  restore();
+})();
+</script>
+</body>
+</html>

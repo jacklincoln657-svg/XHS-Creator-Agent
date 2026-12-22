@@ -1,0 +1,705 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>生成结果 · 小红书助手</title>
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --cat-cream:#FFF9F0;--cat-butter:#FFF1D6;--cat-milk:#fff;--cat-peach:#FFE2C4;
+      --cat-ginger:#E8893A;--cat-ginger-deep:#D4722A;--cat-ink:#3B2A1C;--cat-ink-soft:#6B5344;
+      --cat-line:#F0DCC0;--cat-shadow:rgba(212,114,42,.12);
+    }
+    *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+    body{
+      font-family:"Nunito","PingFang SC","Microsoft YaHei",sans-serif;color:var(--cat-ink);
+      padding:32px 20px;min-height:100vh;
+      background:
+        radial-gradient(1200px 600px at 10% -10%, #FFE8C8 0%, transparent 55%),
+        radial-gradient(900px 500px at 100% 0%, #FFF6E8 0%, transparent 50%),
+        var(--cat-cream);
+    }
+    .container{max-width:800px;margin:0 auto}
+    .topbar{display:flex;align-items:center;justify-content:space-between;margin-bottom:24px;flex-wrap:wrap;gap:12px}
+    h1{font-size:1.4rem;font-weight:800;color:var(--cat-ginger-deep)}
+    .back{font-size:13px;color:var(--cat-ink-soft);text-decoration:none;font-weight:700}.back:hover{color:var(--cat-ginger-deep)}
+    .stat{background:rgba(255,255,255,.85);border:1px solid var(--cat-line);border-radius:12px;padding:12px 18px;margin-bottom:20px;font-size:14px;color:var(--cat-ink-soft);font-weight:600}
+    .stat strong{color:var(--cat-ink)}
+    .note-card{background:var(--cat-milk);border:1px solid var(--cat-line);border-radius:16px;margin-bottom:24px;box-shadow:0 1px 5px var(--cat-shadow);overflow:hidden}
+    .note-header{background:var(--cat-butter);padding:14px 20px;display:flex;align-items:center;justify-content:space-between;gap:10px}
+    .note-index{font-size:12px;font-weight:800;color:#fff;background:linear-gradient(135deg,var(--cat-ginger),var(--cat-ginger-deep));border-radius:6px;padding:2px 8px}
+    .note-topic{font-size:15px;font-weight:800;color:var(--cat-ink);flex:1}
+    .note-body{padding:18px 20px}
+    .field-label{font-size:12px;color:var(--cat-ink-soft);margin-bottom:4px;font-weight:700}
+    .field-val{font-size:14px;color:var(--cat-ink);line-height:1.6;margin-bottom:12px;word-break:break-word;font-weight:600}
+    .field-val.title{font-size:16px;font-weight:800;margin-bottom:8px}
+    .field-val.body{white-space:pre-wrap;background:var(--cat-cream);border:1px solid var(--cat-line);border-radius:8px;padding:10px 12px}
+    .tags{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+    .tag{background:var(--cat-peach);color:var(--cat-ginger-deep);border-radius:6px;padding:3px 8px;font-size:12px;font-weight:700}
+    .divider{height:1px;background:var(--cat-line);margin:12px 0}
+    .images-row{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:14px}
+    .images-row img{width:120px;height:120px;object-fit:cover;border-radius:8px;border:1.5px solid var(--cat-line)}
+    .path-text{font-size:10px;color:var(--cat-ink-soft);max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:3px}
+    .img-empty{font-size:13px;color:var(--cat-ink-soft);margin-bottom:12px;font-weight:600}
+    .warn{font-size:12px;color:#b36a00;background:#fff8e1;border-radius:8px;padding:8px 10px;margin-bottom:12px}
+    .note-actions{display:flex;gap:8px;padding:0 20px 18px;flex-wrap:wrap}
+    .btn{padding:9px 18px;border:none;border-radius:999px;font-size:13px;font-weight:700;cursor:pointer;transition:opacity .2s;font-family:inherit}
+    .btn:hover{opacity:.85}.btn:disabled{opacity:.45;cursor:not-allowed}
+    .btn-green{background:#34c759;color:#fff}
+    .btn-primary{background:linear-gradient(135deg,var(--cat-ginger),var(--cat-ginger-deep));color:#fff}
+    .btn-ghost{background:var(--cat-butter);color:var(--cat-ink);border:1px solid var(--cat-line)}
+    .btn-outline{background:#fff;color:var(--cat-ink);border:1.5px solid var(--cat-line)}
+    .btn-ginger{background:linear-gradient(135deg,#E8893A,#D4722A);color:#fff}
+    .secondary-actions{margin-top:8px;padding-top:8px;border-top:1px solid #f0f0f0;width:100%;display:flex;gap:8px;flex-wrap:wrap}
+    .empty{text-align:center;padding:60px 20px;color:#86868b;font-size:15px}
+    .critic-box{margin:0 20px 16px;padding:12px 14px;border-radius:12px;background:#FFF9F0;border:1px solid #F0DCC0;display:none}
+    .critic-box.show{display:block}
+    .critic-box.blocked{border-color:#E8B4B4;background:#FFF6F4}
+    .critic-box h4{font-size:13px;color:#D4722A;margin-bottom:8px}
+    .critic-meta{font-size:12px;color:#6B5344;line-height:1.5;margin-bottom:10px}
+    .critic-compare{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}
+    @media (max-width:720px){.critic-compare{grid-template-columns:1fr}}
+    .critic-pane{background:#fff;border:1px solid #F0DCC0;border-radius:10px;padding:10px}
+    .critic-pane .lbl{font-size:11px;font-weight:700;color:#D4722A;margin-bottom:6px;text-transform:uppercase;letter-spacing:.04em}
+    .critic-pane .t{font-size:14px;font-weight:600;margin-bottom:6px}
+    .critic-pane .b{font-size:13px;line-height:1.55;white-space:pre-wrap;color:#3B2A1C}
+    .critic-pane.active{border-color:#E8893A;box-shadow:0 0 0 2px rgba(232,137,58,.2)}
+    .critic-issues{font-size:12px;color:#6B5344;margin:0 0 10px;padding-left:16px}
+    .critic-actions{display:flex;flex-wrap:wrap;gap:8px}
+    #toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#1d1d1f;color:#fff;padding:10px 22px;border-radius:10px;font-size:14px;display:none;z-index:999}
+  </style>
+</head>
+<body>
+<div class="container">
+  <div class="topbar">
+    <h1>生成结果</h1>
+    <a class="back" id="backLink" href="/static/generate.html">← 返回写稿</a>
+  </div>
+
+  <div class="stat" id="statBar"></div>
+  <div id="cards"></div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+(function () {
+  function esc(s) {
+    return String(s || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function toast(msg, ms) {
+    ms = ms || 2800;
+    var t = document.getElementById('toast');
+    t.textContent = msg;
+    t.style.display = 'block';
+    setTimeout(function () { t.style.display = 'none'; }, ms);
+  }
+
+  function normalizeTags(tags) {
+    if (!Array.isArray(tags)) return [];
+    return tags.map(function (t) {
+      return String(t || '').replace(/^#/, '').trim();
+    }).filter(Boolean);
+  }
+
+  /** 从单条结果抽出可展示文案（兼容旧 prepare + 新 display + Writer content） */
+  function resolveDisplay(item) {
+    var content = item.content || {};
+    var prep = item.prepare_result || null;
+    var mcp = prep && prep.mcp_args ? prep.mcp_args : null;
+    var display = item.display || null;
+
+    var title =
+      (display && display.title) ||
+      (mcp && mcp.title) ||
+      content.title ||
+      (item.topic && item.topic.title) ||
+      '';
+
+    var body =
+      (display && display.body) ||
+      (mcp && mcp.content) ||
+      [content.body || '', content.cta || ''].filter(Boolean).join('\n\n') ||
+      '';
+
+    var tags =
+      (display && display.tags) ||
+      (mcp && mcp.tags) ||
+      content.hashtags ||
+      [];
+
+    var images =
+      (display && display.image_paths) ||
+      (prep && prep.image_paths) ||
+      [];
+
+    return {
+      title: title,
+      body: body,
+      tags: normalizeTags(tags),
+      images: Array.isArray(images) ? images : [],
+      topicTitle: (item.topic && item.topic.title) || title,
+      hasPrepare: !!(prep && mcp),
+      prepareError: item.prepare_error || null,
+    };
+  }
+
+  /** 展平：优先 prepared_results；否则从 agent_result.results 展开 */
+  function flattenNotes(payload) {
+    var prepared = payload.prepared_results;
+    if (Array.isArray(prepared) && prepared.length) {
+      return prepared.map(function (item, idx) {
+        return { item: item, idx: idx };
+      });
+    }
+    var agent = payload.agent_result || {};
+    var results = agent.results || [];
+    var out = [];
+    results.forEach(function (block) {
+      (block.contents || []).forEach(function (content) {
+        out.push({
+          item: { topic: block.topic, content: content, prepare_result: null },
+          idx: out.length,
+        });
+      });
+    });
+    return out;
+  }
+
+  var params = new URLSearchParams(window.location.search);
+  var qMode = (params.get('mode') || '').trim();
+  var qCreateMode = (params.get('create_mode') || '').trim();
+  var qHandoff = (params.get('handoff_id') || '').trim();
+  var raw = localStorage.getItem('xhs_generate_result');
+  var cardsEl = document.getElementById('cards');
+  var backLink = document.getElementById('backLink');
+
+  function mapCreateMode(rawMode, createModeParam, payloadMode, handoffId) {
+    if (handoffId) return 'assisted';
+    if (createModeParam === 'direct' || createModeParam === 'assisted' || createModeParam === 'choose') {
+      return createModeParam;
+    }
+    if (rawMode === 'direct') return 'direct';
+    if (rawMode === 'research') return 'assisted';
+    if (payloadMode === 'direct' || payloadMode === 'assisted') return payloadMode;
+    if (payloadMode === 'research') return 'assisted';
+    return 'direct';
+  }
+
+  function buildGenerateBackHref(createMode, handoffId) {
+    var qs = new URLSearchParams();
+    qs.set('create_mode', createMode === 'research' ? 'assisted' : createMode);
+    if (createMode === 'assisted' || createMode === 'research') {
+      qs.set('mode', 'research');
+    } else if (createMode === 'direct') {
+      qs.set('mode', 'direct');
+    }
+    if (handoffId) qs.set('handoff_id', handoffId);
+    return '/static/generate.html?' + qs.toString();
+  }
+
+  if (!raw) {
+    cardsEl.innerHTML = '<div class="empty">未找到生成数据，请先返回写稿页操作。</div>';
+    var emptyMode = mapCreateMode(qMode, qCreateMode, null, qHandoff);
+    backLink.href = buildGenerateBackHref(emptyMode, qHandoff);
+    return;
+  }
+
+  var payload;
+  try {
+    payload = JSON.parse(raw);
+  } catch (e) {
+    cardsEl.innerHTML = '<div class="empty">生成数据损坏，请重新写稿。</div>';
+    return;
+  }
+
+  var handoffId = qHandoff || payload.handoff_id || '';
+  var createMode = mapCreateMode(qMode, qCreateMode, payload.create_mode, handoffId);
+  var legacyStore = createMode === 'assisted' ? 'research' : createMode;
+  if (legacyStore === 'research' || legacyStore === 'direct') {
+    localStorage.setItem('xhs_create_mode', legacyStore);
+  }
+  backLink.href = buildGenerateBackHref(createMode, handoffId);
+
+  var notes = flattenNotes(payload);
+  var imagesRequested = !!payload.images_requested;
+  var imagesStatus = payload.images_status || (imagesRequested ? 'unknown' : 'skipped');
+
+  var modeLabel =
+    createMode === 'assisted' || createMode === 'research' ? '选题对齐带来' :
+    createMode === 'direct' ? '直接创作' : '创作';
+  document.getElementById('statBar').innerHTML =
+    '共 <strong>' + notes.length + '</strong> 条' +
+    ' · <strong>' + esc(modeLabel) + '</strong>' +
+    (handoffId ? ' · 已带入选题材料' : '') +
+    ' · 配图 <strong>' + esc(imagesRequested ? imagesStatus : '未请求') + '</strong>';
+
+  if (!notes.length) {
+    cardsEl.innerHTML = '<div class="empty">没有可展示的笔记内容。</div>';
+    return;
+  }
+
+  notes.forEach(function (entry) {
+    var item = entry.item;
+    var idx = entry.idx;
+    var d = resolveDisplay(item);
+
+    var imgHtml;
+    if (d.images.length) {
+      imgHtml =
+        '<div class="field-label">图片</div><div class="images-row">' +
+        d.images
+          .map(function (p) {
+            var f = String(p).split(/[/\\]/).pop();
+            return (
+              '<div><img src="/images/' +
+              esc(f) +
+              '" onerror="this.style.display=\'none\'" /><div class="path-text" title="' +
+              esc(p) +
+              '">' +
+              esc(f) +
+              '</div></div>'
+            );
+          })
+          .join('') +
+        '</div>';
+    } else if (d.prepareError) {
+      imgHtml =
+        '<div class="warn">配图准备失败：' +
+        esc(d.prepareError) +
+        '。文案仍可查看与复制。</div>';
+    } else if (imagesRequested) {
+      imgHtml = '<div class="img-empty">未生成配图。</div>';
+    } else {
+      imgHtml = '<div class="img-empty">本次未请求配图（纯文案）。</div>';
+    }
+
+    var pubDisabled = !d.hasPrepare;
+    var card = document.createElement('div');
+    card.className = 'note-card';
+    card.innerHTML =
+      '<div class="note-header">' +
+      '<span class="note-index">#' +
+      (idx + 1) +
+      '</span>' +
+      '<span class="note-topic">' +
+      esc(d.topicTitle) +
+      '</span></div>' +
+      '<div class="note-body">' +
+      '<div class="field-label">标题</div>' +
+      '<div class="field-val title">' +
+      esc(d.title) +
+      '</div>' +
+      '<div class="field-label">正文</div>' +
+      '<div class="field-val body">' +
+      esc(d.body) +
+      '</div>' +
+      '<div class="field-label">标签</div>' +
+      '<div class="tags">' +
+      d.tags.map(function (t) { return '<span class="tag">#' + esc(t) + '</span>'; }).join('') +
+      '</div>' +
+      '<div class="divider"></div>' +
+      imgHtml +
+      '</div>' +
+      '<div class="note-actions">' +
+      '<button type="button" class="btn btn-ghost" data-act="copy" data-idx="' +
+      idx +
+      '">复制文案</button>' +
+      '<button type="button" class="btn btn-ginger" data-act="critic" data-idx="' +
+      idx +
+      '">审稿过一遍</button>' +
+      '<div class="secondary-actions">' +
+      '<button type="button" class="btn btn-outline btn-green" data-act="feishu" data-idx="' +
+      idx +
+      '"' +
+      (pubDisabled ? ' disabled title="需先成功配图/组装发布载荷"' : '') +
+      '>导入飞书</button>' +
+      '<button type="button" class="btn btn-outline btn-primary" data-act="publish" data-idx="' +
+      idx +
+      '"' +
+      (pubDisabled ? ' disabled title="需先成功配图/组装发布载荷"' : '') +
+      '>存入小红书草稿</button>' +
+      '</div></div>' +
+      '<div class="critic-box" id="criticBox' +
+      idx +
+      '"></div>';
+    cardsEl.appendChild(card);
+  });
+
+  var criticState = {};
+
+  // ⚠️ **2026-12-01**：写稿阶段（`/agent/run`）**已经审过一次**，
+  //    结果在 `agent_result.critic_result`（含 draft_a / draft_b）。
+  //    ⇒ 结果页加载时**直接展示它**，而不是让用户再点一次「审稿」。
+  //
+  // ⚠️ 旧行为的问题：用户点「审稿」会**重跑**并**覆盖**已有结果，
+  //    而独立端点拿不到策略参考 / 素材线索 ⇒ 显示「无变化」，
+  //    把内部已经改好的 draft_b 盖掉了。
+  function restoreAgentCriticResult() {
+    var agentResult = payload.agent_result || {};
+    var snap = agentResult.critic_result;
+    if (!snap || !snap.draft_a || !snap.draft_b) return false;
+    // ⚠️ 只有「真的改过」才自动展示 —— 未改的结果展示出来只是噪音。
+    if (!snap.changed) return false;
+    var status = String(snap.review_status || '').toUpperCase();
+    if (status === 'BLOCKED_NEEDS_EVIDENCE' || status === 'NEEDS_STRATEGY_REVIEW') {
+      // ⚠️ 阻断态也要展示（用户需要知道为什么没改）。
+    }
+    notes.forEach(function (entry, idx) {
+      criticState[idx] = snap;
+      renderCriticBox(idx, snap);
+    });
+    return true;
+  }
+
+  // ⚠️ 必须在 `criticState` 初始化**之后**调用（它要写入 criticState）。
+  restoreAgentCriticResult();
+
+  function persistPayload() {
+    try {
+      localStorage.setItem('xhs_generate_result', JSON.stringify(payload));
+    } catch (_) {}
+  }
+
+  function applyAdoptedToItem(item, title, body) {
+    if (!item.display) item.display = {};
+    item.display.title = title;
+    item.display.body = body;
+    if (!item.content) item.content = {};
+    item.content.title = title;
+    item.content.body = body;
+    if (item.prepare_result && item.prepare_result.mcp_args) {
+      item.prepare_result.mcp_args.title = title;
+      item.prepare_result.mcp_args.content = body;
+    }
+  }
+
+  function renderCriticBox(idx, data) {
+    var box = document.getElementById('criticBox' + idx);
+    if (!box) return;
+    var typeLabel = {
+      stiff_citation: '生硬引用',
+      ai_boilerplate: '套话腔',
+      identity_mismatch: '身份不对',
+      paraphrase_rehash: '换皮复述',
+      off_brief: '跑题',
+      fact_error: '事实不稳',
+      insufficient_evidence: '依据不足',
+      completeness: '交付未完成',
+      style_suggestion: '文风建议',
+      strategy_error: '策略层问题',
+      execution_deviation: '策略执行偏离',
+    };
+    var issues = (data.critic && data.critic.issues) || [];
+    var must = issues.filter(function (x) { return x.severity === 'must_fix'; });
+    var issueHtml = '';
+    if (must.length) {
+      issueHtml =
+        '<ul class="critic-issues">' +
+        must
+          .slice(0, 5)
+          .map(function (it) {
+            var lab = typeLabel[it.issue_type] || '问题';
+            return (
+              '<li><strong>' +
+              esc(lab) +
+              '</strong>：' +
+              esc(it.reason || '') +
+              (it.quote ? '（「' + esc(String(it.quote).slice(0, 40)) + '」）' : '') +
+              '</li>'
+            );
+          })
+          .join('') +
+        '</ul>';
+    }
+    var status = data.review_status || '';
+    var blocked = status === 'BLOCKED_NEEDS_EVIDENCE';
+    var strategyReview = status === 'NEEDS_STRATEGY_REVIEW';
+    var revisionIncomplete =
+      status === 'REVISION_INCOMPLETE' || !!data.leak_unresolved;
+    var completeness = data.completeness || {};
+    var gaps = completeness.missing_evidence || [];
+    var missingReq = completeness.missing_requirements || [];
+    var residualLeaks =
+      (data.revise && data.revise.residual_leak_spans) || [];
+    var gapHtml = '';
+    if (strategyReview) {
+      gapHtml =
+        '<div class="critic-meta">创作策略本身需要重新决策，本轮未改写正文。' +
+        '请先复核策略（文体 / 立场 / 结构是否适合本次材料与目标），再重新写稿。</div>';
+    } else if (revisionIncomplete) {
+      gapHtml =
+        '<div class="critic-meta">修订未通过复核：正文仍含后台核验/过程说明，' +
+        '不能当作已审稿通过。请删除工作备注腔后再发；软化措辞不算修复。' +
+        (residualLeaks.length
+          ? '<br/>残留：' + esc(residualLeaks.slice(0, 3).join('｜'))
+          : '') +
+        '</div>';
+    } else if (blocked || gaps.length || (missingReq.length && !completeness.core_met)) {
+      gapHtml =
+        '<div class="critic-meta">' +
+        (blocked ? '当前不能当作已完成的改良稿。' : '核心交付尚未完成。') +
+        (missingReq.length ? ' ' + esc(missingReq.join('；')) : '') +
+        (gaps.length ? '<br/>缺证据：' + esc(gaps.join('；')) : '') +
+        '</div>';
+    }
+    var changed = !!data.changed;
+    var canAdopt =
+      !!data.adopted_ready &&
+      changed &&
+      !blocked &&
+      !strategyReview &&
+      !revisionIncomplete;
+    box.className =
+      'critic-box show' +
+      (blocked || strategyReview || revisionIncomplete ? ' blocked' : '');
+    box.setAttribute('data-review-status', status || '');
+    box.innerHTML =
+      '<h4>审稿结果（审视角 · 非作者）' +
+      (status ? ' · ' + esc(status) : '') +
+      '</h4>' +
+      '<div class="critic-meta">' +
+      esc((data.critic && data.critic.summary) || '') +
+      '<br/>' +
+      esc((data.revise && data.revise.change_summary) || '') +
+      '</div>' +
+      gapHtml +
+      issueHtml +
+      '<div class="critic-compare">' +
+      '<div class="critic-pane' +
+      (canAdopt ? '' : ' active') +
+      '" data-pane="a"><div class="lbl">原版（未自动视为终稿）</div><div class="t">' +
+      esc(data.draft_a.title) +
+      '</div><div class="b">' +
+      esc(data.draft_a.body) +
+      '</div></div>' +
+      '<div class="critic-pane' +
+      (canAdopt ? ' active' : '') +
+      '" data-pane="b"><div class="lbl">' +
+      (blocked
+        ? '未完成稿（不可采用）'
+        : revisionIncomplete
+          ? '修订尝试（未通过复核，不可采用）'
+          : '改良版') +
+      '</div><div class="t">' +
+      esc(data.draft_b.title) +
+      '</div><div class="b">' +
+      esc(data.draft_b.body) +
+      '</div></div></div>' +
+      '<div class="critic-actions">' +
+      (canAdopt
+        ? '<button type="button" class="btn btn-ginger" data-act="adopt" data-idx="' +
+          idx +
+          '">采用改良版（替换原版）</button>' +
+          '<button type="button" class="btn btn-ghost" data-act="keep" data-idx="' +
+          idx +
+          '">仍用原版</button>'
+        : '<button type="button" class="btn btn-ghost" data-act="keep" data-idx="' +
+          idx +
+          '">' +
+          (blocked
+            ? '知道了，先补材料'
+            : revisionIncomplete
+              ? '知道了，修订未通过'
+              : '知道了') +
+          '</button>') +
+      '</div>';
+  }
+
+  function refreshCardDisplay(idx) {
+    var entry = notes[idx];
+    if (!entry) return;
+    var d = resolveDisplay(entry.item);
+    var card = cardsEl.children[idx];
+    if (!card) return;
+    var titleEl = card.querySelector('.field-val.title');
+    var bodyEl = card.querySelector('.field-val.body');
+    if (titleEl) titleEl.textContent = d.title;
+    if (bodyEl) bodyEl.textContent = d.body;
+  }
+
+  cardsEl.addEventListener('click', async function (e) {
+    var btn = e.target.closest('button');
+    if (!btn) return;
+    var idx = parseInt(btn.dataset.idx, 10);
+    var act = btn.dataset.act;
+    var entry = notes[idx];
+    if (!entry) return;
+    var item = entry.item;
+    var d = resolveDisplay(item);
+
+    if (act === 'copy') {
+      var text = d.title + '\n\n' + d.body;
+      if (d.tags.length) text += '\n\n' + d.tags.map(function (t) { return '#' + t; }).join(' ');
+      try {
+        await navigator.clipboard.writeText(text);
+        toast('已复制文案');
+      } catch (err) {
+        toast('复制失败：' + (err.message || err));
+      }
+      return;
+    }
+
+    if (act === 'critic') {
+      btn.disabled = true;
+      btn.textContent = '审稿中…';
+      try {
+        var topicObj = item.topic || {};
+        // ⚠️ **2026-12-01 修正**：审稿必须与写稿阶段**同口径**。
+        //
+        // | 字段 | 来源 | 不传的后果 |
+        // |---|---|---|
+        // | `audience_insights` | `agent_result.audience_insights` | 审稿器看不到素材 ⇒ 判「无证据可补」⇒ 不改 |
+        // | `strategy_reference` | `agent_result.strategy_trace.constraint_block` | 退化为旧版单段 Prompt ⇒ 判据变弱 |
+        //
+        // ⚠️ 旧代码读的是 `payload.audience_insights`（外层），
+        //    但外层没有这个字段（值在 `payload.agent_result` 里）⇒ 恒为空。
+        var agentResult = payload.agent_result || {};
+        var strategyTrace = agentResult.strategy_trace || {};
+        var strategyReference = strategyTrace.constraint_block || '';
+        var resp = await fetch('/content/critic-revise', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            draft_title: d.title,
+            draft_body: d.body,
+            topic: topicObj.title || d.title || '',
+            reason: topicObj.reason || '',
+            audience: payload.audience || '',
+            tone: payload.tone || '真实分享',
+            account_id: payload.account_id || null,
+            research_subject: payload.research_subject || '',
+            task_goal: payload.task_goal || '',
+            content_angle: payload.content_angle || '',
+            audience_insights:
+              payload.audience_insights || agentResult.audience_insights || '',
+            writing_constraints: payload.writing_constraints || '',
+            aligned_intent_context: payload.aligned_intent_context || '',
+            review_contract: payload.review_contract || undefined,
+            strategy_reference: strategyReference,
+            strategy_present: !!strategyReference,
+          }),
+        });
+        var rawText = await resp.text();
+        var data = null;
+        try { data = rawText ? JSON.parse(rawText) : null; } catch (_) {}
+        if (!resp.ok) {
+          var detail = data && data.detail !== undefined ? data.detail : rawText;
+          throw new Error(typeof detail === 'string' ? detail : (detail && detail.message) || resp.statusText);
+        }
+        criticState[idx] = data;
+        if (!item._critic_history) item._critic_history = [];
+        item._critic_history.push({
+          at: Date.now(),
+          draft_a: data.draft_a,
+          draft_b: data.draft_b,
+          summary: (data.critic && data.critic.summary) || '',
+        });
+        renderCriticBox(idx, data);
+        var revStatus = String(data.review_status || '').toUpperCase();
+        if (revStatus === 'NEEDS_STRATEGY_REVIEW') {
+          toast('审稿未通过：创作策略本身需要重新决策，正文未改写。请先复核策略再重写。', 4500);
+        } else if (revStatus === 'BLOCKED_NEEDS_EVIDENCE') {
+          toast('审稿未通过：证据不足，已被阻断。请先补材料或调整要求，不能当作通过或无需修改。', 4500);
+        } else if (revStatus === 'REVISION_INCOMPLETE' || data.leak_unresolved) {
+          toast('修订未通过复核：仍含后台过程说明，不能当作审稿通过。', 4500);
+        } else if (data.changed && data.adopted_ready) {
+          toast('已出改良版，确认后才会替换');
+        } else if (data.changed) {
+          toast('已生成修订稿，但未通过采用条件，请查看审稿说明', 4500);
+        } else if (revStatus === 'PASS' || revStatus === 'COMPAT') {
+          toast('审稿通过，仍用原版');
+        } else {
+          toast('审稿完成：未生成修改稿，请查看上方审稿说明');
+        }
+      } catch (err) {
+        toast('审稿失败：' + (err.message || err) + '（原版仍可用）', 4000);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '审稿过一遍';
+      }
+      return;
+    }
+
+    if (act === 'adopt') {
+      var st = criticState[idx];
+      if (!st || !st.draft_b) return;
+      if (
+        st.review_status === 'BLOCKED_NEEDS_EVIDENCE' ||
+        st.review_status === 'NEEDS_STRATEGY_REVIEW' ||
+        st.review_status === 'REVISION_INCOMPLETE' ||
+        st.leak_unresolved ||
+        !st.adopted_ready
+      ) {
+        toast('这份修订稿未通过审稿复核，不能替换当前稿');
+        return;
+      }
+      if (!item._previous_draft) {
+        item._previous_draft = { title: d.title, body: d.body };
+      }
+      applyAdoptedToItem(item, st.draft_b.title, st.draft_b.body);
+      persistPayload();
+      refreshCardDisplay(idx);
+      var box = document.getElementById('criticBox' + idx);
+      if (box) {
+        box.className = 'critic-box show';
+        box.innerHTML =
+          '<h4>已采用改良版</h4><div class="critic-meta">当前卡片与复制内容已替换。上一版仍保存在本条记录里。</div>';
+      }
+      toast('已用改良版替换原版');
+      return;
+    }
+
+    if (act === 'keep') {
+      var boxKeep = document.getElementById('criticBox' + idx);
+      if (boxKeep) boxKeep.classList.remove('show');
+      toast('仍使用原版');
+      return;
+    }
+
+    if (act === 'feishu') {
+      if (!item.prepare_result || !item.prepare_result.mcp_args) {
+        toast('当前条目无发布载荷，请先在写稿页开启配图');
+        return;
+      }
+      btn.disabled = true;
+      btn.textContent = '同步中…';
+      try {
+        var respFs = await fetch('/feishu/sync', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            mcp_args: item.prepare_result.mcp_args,
+            content_type: (item.content && item.content.content_type) || '',
+          }),
+        });
+        var result = await respFs.json();
+        toast(result.success ? result.message : result.message, 3500);
+      } catch (err) {
+        toast('请求失败：' + err.message, 3500);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '导入飞书';
+      }
+      return;
+    }
+
+    if (act === 'publish') {
+      if (!item.prepare_result) {
+        toast('当前条目无发布载荷，请先在写稿页开启配图');
+        return;
+      }
+      localStorage.setItem('xhs_publish_item', JSON.stringify(item));
+      window.location.href = '/static/publish.html';
+    }
+  });
+})();
+</script>
+</body>
+</html>

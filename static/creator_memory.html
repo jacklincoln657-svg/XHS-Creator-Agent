@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>创作经验</title>
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/css/module-base.css" />
+  <style>
+    /* 页面专属样式（通用规范见 /static/css/module-base.css） */
+    .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+    .pill.sim{background:var(--st-warn-bg);color:var(--st-warn-fg)}
+    .pill.warn{background:var(--st-warn-bg);color:var(--st-warn-fg)}
+    .pill.bad{background:var(--st-err-bg);color:var(--st-err-fg)}
+    .pill.mut{background:#ECEFF1;color:#546E7A}
+    .kv{font-size:13.5px;line-height:1.75;color:var(--cat-ink)}
+    .kv b{color:var(--cat-ink-soft)}
+    .sect{margin:16px 0 6px;font-weight:800;color:var(--cat-ink-soft);font-size:13px;letter-spacing:.02em}
+    .src{background:#FBF9FF;border-left:4px solid #D9C7F0;padding:7px 11px;border-radius:0 8px 8px 0;margin:5px 0;font-size:13px;line-height:1.7}
+    .ev{background:#FFFBF4;border-left:4px solid #F0C58A;padding:5px 9px;border-radius:0 8px 8px 0;margin:4px 0;font-size:13px;line-height:1.65}
+    .ctr{background:#FFF8F8;border-left:4px solid #E09A9A;padding:5px 9px;border-radius:0 8px 8px 0;margin:4px 0;font-size:13px;line-height:1.65}
+    .lim{background:#FFFDF4;border-left:4px solid #E8D48A;padding:5px 9px;border-radius:0 8px 8px 0;margin:4px 0;font-size:13px;line-height:1.65}
+    details{margin:8px 0}summary{cursor:pointer;font-weight:800;color:var(--cat-ink-soft);font-size:13.5px}
+    .flexrow{display:flex;gap:12px;flex-wrap:wrap}
+    .flexrow>div{flex:1;min-width:220px}
+    label.hint{display:block;margin:2px 0 0}
+    .inj{font-size:12.5px;color:var(--cat-ink-soft);font-weight:700}
+    /* 经验条目 */
+    .mem-conclusion{font-size:15px;line-height:1.7;font-weight:800;color:var(--cat-ink);margin:8px 0 6px}
+    .mem-review{margin-top:12px;padding:10px 12px;background:#FFFBF4;border:1px solid var(--cat-line);border-radius:10px}
+    .mem-review .sect{margin-top:0}
+    .mem-review input{margin-top:6px}
+    /* 兼容原有类名 */
+    .warnbox{background:var(--st-warn-bg);border:1px solid #ffe082;padding:10px 12px;border-radius:10px;font-weight:700;font-size:13.5px;line-height:1.7;color:var(--st-warn-fg)}
+    .infobox{background:#E8F0FE;border:1px solid #90caf9;padding:10px 12px;border-radius:10px;font-weight:700;font-size:13.5px;line-height:1.7;color:#1B5E9E}
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <nav class="mnav"><a href="/static/index.html">← 首页</a><a href="/static/module_b_analysis.html">账号内容分析（Agent 用）</a><a href="/static/module_b_experiment.html">创作实验建议</a></nav>
+  <h1>创作经验</h1>
+  <p class="sub">
+    管理经过人工审核和确认的长期创作经验，在你允许时用于后续选题和写作。<br>
+    经验来自创作实验或你自己的判断，需经人工审核后才成为正式经验；只有<strong>已确认</strong>且强度达标的经验才会在你明确开启后被调用。
+  </p>
+
+  <div class="card">
+    <p class="sub-title">账号经验使用状态</p>
+    <p class="hint">
+      每条创作经验都归属于一个账号，只会被那个账号的创作任务使用，不会自动混用。
+      账号完成归属绑定后，才能按账号管理和复用经验；<strong>经验注入仍需你手动允许</strong>。
+    </p>
+    <details class="fold">
+      <summary>查看账号绑定规则</summary>
+      <p class="hint">
+        CreatorMemory 长期记忆空间按账号键隔离：
+        真实自有账号为 <code>own_{account_user_id}</code>（24 位十六进制 UID），
+        内部<strong>模拟身份</strong>为 <code>sim_{sim_creator_id}</code>。
+        两者落在互不相交的命名空间里，经验<strong>不得跨命名空间读取</strong>。
+        只有<strong>显式绑定</strong>了 <code>owner_account_key</code> 的账号才能写入 / 读取 / 注入。
+        系统<strong>不会</strong>根据文件名或账号名猜测绑定关系。
+      </p>
+    </details>
+    <div id="accounts"></div>
+  </div>
+
+  <div class="card">
+    <p class="sub-title">经验列表</p>
+    <p class="hint">
+      管理页可见<strong>全部状态</strong>（候选 / 已确认 / 暂定 / 停用 / 驳回）。
+      但 <strong>Writer 可用的记忆</strong>是<strong>独立判定</strong>的：只有
+      <code>confirmed</code> 且断言强度为 <code>assessed</code> 或 <code>established</code> 的经验才会被注入。
+      <code>provisional</code> 仅在此展示，不参与注入。
+    </p>
+    <div class="flexrow">
+      <div>
+        <label>账号</label>
+        <select id="accountSel"></select>
+      </div>
+      <div>
+        <label>状态（空 = 全部）</label>
+        <select id="statusSel">
+          <option value="">全部</option>
+          <option value="candidate">候选</option>
+          <option value="confirmed">已确认</option>
+          <option value="provisional">暂定</option>
+          <option value="retired">已停用</option>
+          <option value="rejected">已驳回</option>
+        </select>
+      </div>
+      <div>
+        <label>方向（可选）</label>
+        <select id="dirSel">
+          <option value="">不限方向</option>
+        </select>
+      </div>
+    </div>
+    <div class="row" style="margin-top:4px">
+      <button id="reloadBtn">刷新</button>
+      <span id="count" class="hint"></span>
+    </div>
+  </div>
+
+  <div class="card">
+    <details class="fold" id="listFold" open>
+      <summary id="listFoldTitle">经验条目</summary>
+      <div id="list" class="scroll-box"></div>
+    </details>
+  </div>
+
+  <div class="card">
+    <p class="sub-title">新增经验</p>
+    <p class="hint">
+      创作者主动录入属于<strong>自述来源</strong>：必须写下你的判断依据，
+      系统会明确标记为「未经核验」，不会伪装成实验或评论验证过的结论。
+    </p>
+    <div class="flexrow">
+      <div>
+        <label>账号</label>
+        <select id="newAccountSel"></select>
+      </div>
+      <div>
+        <label>方向 ID（逗号分隔，可空）</label>
+        <input id="newDirIds" placeholder="留空 = 账号级经验" />
+      </div>
+    </div>
+    <label>经验结论</label>
+    <textarea id="newConclusion" rows="2" placeholder="例如：剧情分析类内容里，先讲人物动机再讲事件经过，评论区的追问更集中在动机上"></textarea>
+    <label>适用范围说明</label>
+    <textarea id="newScope" rows="2" placeholder="例如：仅适用于龙珠重制向剧情分析类选题；历史向选题不适用"></textarea>
+    <label>你的判断依据（必填）</label>
+    <textarea id="newRationale" rows="2" placeholder="例如：连续 3 篇同类笔记的评论都问「他为什么这么做」，且我自己复盘也认为是动机缺失导致互动偏低"></textarea>
+    <button id="createBtn">提交为候选</button>
+    <span id="createMsg" class="hint"></span>
+  </div>
+</div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+const STATUS_CN = {candidate:'候选', confirmed:'已确认', provisional:'暂定', retired:'已停用', rejected:'已驳回'};
+const LEVEL_CN = {observation:'观察', assessed:'已评估', established:'已确立'};
+const STATUS_PILL = {candidate:'', confirmed:'ok', provisional:'warn', retired:'mut', rejected:'bad'};
+
+let accounts = [];
+
+function fmtTime(s) { return s ? String(s).replace('T', ' ').slice(0, 19) : '—'; }
+
+async function loadAccounts() {
+  const r = await fetch('/api/creator-memory/accounts');
+  const j = await r.json();
+  accounts = j.accounts || [];
+  const bound = accounts.filter(a => a.bound).length;
+  const unbound = accounts.length - bound;
+  // 绑定状态必须一眼可见：未绑定是要处理的待办，不能藏进折叠说明
+  const statusLine = accounts.length
+    ? `<div class="note-box ${unbound ? 'warn' : 'info'}" style="margin-bottom:10px">
+         共 ${accounts.length} 个账号：<b>${bound} 个已建立归属</b>${unbound ? ` · <b>${unbound} 个尚未建立归属</b>` : ' · 全部已建立归属'}
+       </div>`
+    : '';
+  // 未绑定的准确含义：无法确定归属，而非「经验被禁用」。
+  const unboundHint = `<div class="hint">尚未建立归属：无法确定新经验该归到哪个账号，也无法按这个账号检索或注入经验。已有记录仍可在下方页面查看。</div>`;
+  const html = accounts.length ? accounts.map((a) => `
+    <div class="kv" style="margin:4px 0">
+      <b>${esc(a.display_name || a.account_id)}</b>
+      ${a.simulated
+        ? `<span class="pill sim">内部模拟账号 · 已绑定 · 仅测试</span>`
+        : a.bound
+          ? `<span class="pill ok">已绑定</span><code>${esc(a.owner_account_key)}</code>`
+          : `<span class="pill bad">尚未绑定</span>${unboundHint}`}
+      ${a.simulated ? '<div class="hint">内部模拟创作者身份：内容派生自公开原型账号，经验仅在模拟环境内有效，不代表真实账号的经营结论。</div>' : ''}
+      <div class="hint">账号标识：${esc(a.account_id)} · 配置文件 ${esc(a.file)}</div>
+    </div>`).join('') : '<div class="empty">没有账号档案</div>';
+  $('accounts').innerHTML = statusLine + html;
+
+  const opts = accounts.map((a) => `<option value="${esc(a.account_id)}">${a.simulated ? '［模拟］' : ''}${esc(a.display_name || a.account_id)}${a.bound ? '' : '（未绑定）'}</option>`).join('');
+  $('accountSel').innerHTML = opts;
+  $('newAccountSel').innerHTML = opts;
+}
+
+function renderEntry(e) {
+  const sources = (e.sources || []).map((s) => `
+    <div class="src">
+      <span class="pill">${esc(s.source_kind)}</span>
+      ${s.source_id ? `<code>${esc(s.source_id)}</code> ` : ''}
+      ${s.experiment_status ? `<span class="pill ${s.experiment_status === 'evaluated' ? 'ok' : 'warn'}">${esc(s.experiment_status)}</span>` : ''}
+      ${s.experiment_conclusion ? `<span class="pill ok">结论=${esc(s.experiment_conclusion)}</span>` : ''}
+      ${s.metric_state ? `<span class="pill warn">metric_state=${esc(s.metric_state)}</span>` : ''}
+      ${s.data_is_synthetic ? '<span class="pill bad">含模拟数据</span>' : ''}
+      <div>${esc(s.title || '')}</div>
+      ${(s.direction_names || []).length ? `<div class="hint">适用方向：${esc((s.direction_names || []).join('、'))}</div>` : ''}
+      ${(s.followup_note_ids || []).length ? `<div class="hint">本来源后续作品：${esc((s.followup_note_ids || []).join('、'))}</div>` : ''}
+      ${(s.evidence_work_ids || []).length ? `<div class="hint">证据覆盖作品：${esc((s.evidence_work_ids || []).join('、'))}</div>` : ''}
+      ${s.captured_at ? `<div class="hint">来源生成时间：${esc(fmtTime(s.captured_at))}</div>` : ''}
+    </div>`).join('');
+
+  const evList = e.evidence_refs || [];
+  const ceList = e.counter_evidence || [];
+  const limList = e.limitations || [];
+  const ev = evList.map((r) => `<div class="ev">${esc(r.note_id || '')} · ${esc(r.kind || '')}：${esc((r.excerpt || '').slice(0, 120))}</div>`).join('');
+  const ce = ceList.map((r) => `<div class="ctr">反证 · ${esc(r.note_id || '')}：${esc((r.excerpt || '').slice(0, 120))}</div>`).join('');
+  const lim = limList.map((l) => `<div class="lim">限制：${esc(l)}</div>`).join('');
+
+  const isCreatorAsserted = !!e.is_creator_asserted;
+  const inject = (e.status === 'confirmed' && ['assessed', 'established'].includes(e.assertion_level))
+    ? '<span class="pill ok">Writer 可用</span>'
+    : (isCreatorAsserted
+        ? '<span class="pill mut">仅存档，不参与注入</span>'
+        : '<span class="pill mut">Writer 不可用</span>');
+
+  const canPromote = e.status === 'candidate';
+  const canWeaken = e.status === 'confirmed';
+  // ⚠️ 自述来源（is_creator_asserted）不得**直接**升到 assessed —— 后端同样强制
+  //    （creator_memory_review.py set_assertion 分支）。
+  //
+  //    「升级为已确立」走既有 established eligibility，其中要求「≥2 个独立且已评估的
+  //    实验来源」⇒ 自述来源若**已积累实验来源**，就不再是纯自述，升级仍属正当。
+  //    ⇒ 判据：自述来源且**没有任何实验来源** ⇒ 该按钮点了必失败，隐藏。
+  const hasExperimentSource = (e.sources || []).some(
+    (s) => String(s.source_kind || '') === 'experiment'
+  );
+  const canEstablish = e.status === 'confirmed'
+    && e.assertion_level !== 'established'
+    && !(isCreatorAsserted && !hasExperimentSource);
+
+  // 并存提示：只提示，不自动处置。
+  // 提示文本写在来源快照的 note 里（生成候选时一次性算好），此处只做展示。
+  const relatedText = (e.sources || [])
+    .map((s) => (s.note || ''))
+    .filter((n) => n.indexOf('可能相关的已有经验') >= 0)
+    .join('\n');
+  const relatedBlock = relatedText
+    ? `<div class="sect">可能相关的已有经验（仅提示，请人工判断）</div>
+       <div class="warnbox">${esc(relatedText)}</div>
+       <div class="hint">若旧经验已被本条取代或失效，请用下方「审核操作」对其执行停用 / 降级 / 驳回。系统不会自动处置。</div>`
+    : '';
+
+  // 依据摘要：让人一眼看到这条经验的支撑材料有多少、是什么
+  const basisBits = [];
+  if (evList.length) basisBits.push(`支持证据 ${evList.length} 条`);
+  if (ceList.length) basisBits.push(`反例 ${ceList.length} 条`);
+  if (limList.length) basisBits.push(`限制 ${limList.length} 条`);
+  if (sources) basisBits.push(`来源 ${(e.sources || []).length} 个`);
+
+  return `
+  <div class="card mem-card">
+    <div class="row">
+      <span class="pill ${STATUS_PILL[e.status] || ''}">${STATUS_CN[e.status] || e.status}</span>
+      <span class="pill">断言强度：${LEVEL_CN[e.assertion_level] || e.assertion_level}</span>
+      ${inject}
+      ${e.is_creator_asserted ? '<span class="pill warn">创作者自述来源</span>' : ''}
+      <span class="hint" style="margin-left:auto">${esc(e.memory_id)}</span>
+    </div>
+    ${isCreatorAsserted ? '<div class="note-box warn">这条是你自己录入的经验（未经作品与数据评估）。<b>仅存档，不参与注入</b> —— 断言强度保持「观察」，不会进入写稿提示词。</div>' : ''}
+    <div class="mem-conclusion">${esc(e.conclusion)}</div>
+    <div class="kv"><b>适用范围：</b>${esc(e.scope_note || '—')}</div>
+    ${(e.direction_names || []).length ? `<div class="kv"><b>方向：</b>${esc(e.direction_names.join('、'))}</div>` : ''}
+    ${e.creator_rationale ? `<div class="kv"><b>创作者判断依据：</b>${esc(e.creator_rationale)}</div>` : ''}
+    <div class="kv"><b>置信度：</b>${esc(e.confidence)} ${e.confidence_reason ? `（${esc(e.confidence_reason)}）` : ''}</div>
+    <div class="kv hint">创建 ${esc(fmtTime(e.created_at))} · 更新 ${esc(fmtTime(e.updated_at))}${e.reviewed_by ? ` · 审核人 ${esc(e.reviewed_by)}` : ''}</div>
+
+    ${relatedBlock}
+
+    <!-- 审核操作上移：读结论后立刻可判断并操作，依据材料折叠但保留摘要 -->
+    <div class="mem-review">
+      <div class="sect">审核操作</div>
+      <div class="row" style="margin:6px 0">
+        <button class="${canPromote ? '' : 'ghost'}" ${canPromote ? '' : 'disabled'} data-act="promote" data-id="${esc(e.memory_id)}">确认</button>
+        <button class="${canWeaken ? '' : 'ghost'}" ${canWeaken ? '' : 'disabled'} data-act="weaken" data-id="${esc(e.memory_id)}">降级为暂定</button>
+        <button class="${canEstablish ? '' : 'ghost'}" ${canEstablish ? '' : 'disabled'} data-act="set_assertion" data-level="established" data-id="${esc(e.memory_id)}">升级为已确立</button>
+        <button class="ghost" data-act="retire" data-id="${esc(e.memory_id)}">停用</button>
+        <button class="danger" data-act="reject" data-id="${esc(e.memory_id)}">驳回</button>
+      </div>
+      <input placeholder="审核备注（可选）" id="note_${esc(e.memory_id)}" />
+    </div>
+
+    <details class="fold">
+      <summary>查看依据${basisBits.length ? '（' + basisBits.join(' · ') + '）' : ''}</summary>
+      ${lim ? `<div class="sect">适用限制</div>${lim}` : ''}
+      ${ce ? `<div class="sect">反证（不得删除）</div>${ce}` : ''}
+      ${ev ? `<div class="sect">已核验证据</div>${ev}` : ''}
+      ${sources ? `<div class="sect">来源快照</div>${sources}` : ''}
+    </details>
+  </div>`;
+}
+
+async function loadEntries() {
+  const aid = $('accountSel').value;
+  const st = $('statusSel').value;
+  const dir = $('dirSel').value.trim();
+  const q = new URLSearchParams();
+  if (aid) q.set('account_id', aid);
+  if (st) q.set('status', st);
+  if (dir) q.set('direction_id', dir);
+  const r = await fetch('/api/creator-memory/entries?' + q.toString());
+  const j = await r.json();
+  if (!j.bound) {
+    $('list').innerHTML = `<div class="card"><div class="warnbox">该账号尚未建立经验归属：<b>无法确定经验该归到哪个账号</b>，因此不能按这个账号保存或检索经验，也不会向该账号的创作任务注入经验。<br>已有经验记录仍可在 CreatorMemory 页面查看。绑定需人工确认 YAML 账号与自有 Dataset 属于同一主体后，在 YAML 中填写 <code>owner_account_key</code>。</div></div>`;
+    $('count').textContent = '';
+    $('listFoldTitle').textContent = '经验条目';
+    return;
+  }
+  $('count').textContent = `共 ${j.count} 条`;
+  const rows = j.entries || [];
+  // 方向筛选：列表展示的是方向名，筛选也用名称选择，id 只作为底层参数
+  refreshDirectionOptions(rows);
+  $('listFoldTitle').textContent = `经验条目（${rows.length}）`;
+  $('list').innerHTML = rows.length
+    ? rows.map(renderEntry).join('')
+    : '<div class="card"><div class="empty">该账号暂无经验</div></div>';
+}
+
+/* 从已加载条目聚合「方向名 → direction_id」，供筛选下拉使用 */
+function refreshDirectionOptions(rows) {
+  const map = new Map();
+  (rows || []).forEach(e => {
+    const names = e.direction_names || [];
+    const ids = e.direction_ids || [];
+    names.forEach((n, i) => {
+      const id = ids[i] || ids[0];
+      if (id && !map.has(n)) map.set(n, id);
+    });
+  });
+  const sel = $('dirSel');
+  const cur = sel.value;
+  sel.innerHTML = '<option value="">不限方向</option>'
+    + Array.from(map.entries()).map(([n, id]) => `<option value="${esc(id)}">${esc(n)}</option>`).join('');
+  // 保留原选中项（若仍在）
+  if (cur && Array.from(sel.options).some(o => o.value === cur)) sel.value = cur;
+}
+
+async function doReview(act, id, level) {
+  const noteEl = document.getElementById('note_' + id);
+  const note = noteEl ? noteEl.value : '';
+  const body = {action: act, review_note: note, reviewed_by: '管理页'};
+  // ⚠️ set_assertion 必须带 assertion_level —— 后端要求显式的目标强度，
+  //    缺失会判「非法断言强度：None」→ 400。
+  if (act === 'set_assertion') {
+    body.assertion_level = level || 'established';
+  }
+  const r = await fetch(`/api/creator-memory/entries/${encodeURIComponent(id)}/review?account_id=${encodeURIComponent($('accountSel').value)}`, {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify(body),
+  });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) {
+    alert('操作失败：' + (j.detail || r.status));
+  } else {
+    loadEntries();
+  }
+}
+
+document.addEventListener('click', (e) => {
+  const btn = e.target.closest('button[data-act]');
+  if (btn) doReview(btn.dataset.act, btn.dataset.id, btn.dataset.level);
+});
+
+$('reloadBtn').onclick = loadEntries;
+$('accountSel').onchange = loadEntries;
+$('statusSel').onchange = loadEntries;
+$('dirSel').onchange = loadEntries;
+
+$('createBtn').onclick = async () => {
+  const msg = $('createMsg');
+  msg.textContent = '';
+  const dirIds = $('newDirIds').value.split(/[,，]/).map((s) => s.trim()).filter(Boolean);
+  const r = await fetch('/api/creator-memory/entries', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({
+      account_id: $('newAccountSel').value,
+      conclusion: $('newConclusion').value,
+      scope_note: $('newScope').value,
+      creator_rationale: $('newRationale').value,
+      direction_ids: dirIds,
+    }),
+  });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) {
+    msg.innerHTML = `<span class="err">${esc(j.detail || r.status)}</span>`;
+  } else {
+    msg.innerHTML = '<span class="pill ok">已创建候选</span>';
+    $('newConclusion').value = ''; $('newScope').value = ''; $('newRationale').value = '';
+    loadEntries();
+  }
+};
+
+(async function init() {
+  // Stage 5.3：支持从首页待办提示带 ?status= 进来，直接定位到对应状态
+  const qp = new URLSearchParams(location.search);
+  const st = (qp.get('status') || '').trim();
+  if (st) $('statusSel').value = st;
+  await loadAccounts();
+  await loadEntries();
+})();
+</script>
+</body>
+</html>

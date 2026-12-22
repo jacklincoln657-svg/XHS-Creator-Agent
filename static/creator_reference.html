@@ -1,0 +1,523 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>博主创作风格参考</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/css/module-base.css" />
+  <style>
+    /* 页面专属样式（通用规范见 /static/css/module-base.css） */
+    .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+    .status{font-weight:800;color:var(--cat-ginger-deep)}
+    ul{padding-left:18px;margin:8px 0} li{margin:4px 0;font-size:13.5px;font-weight:600}
+    .saved{font-size:13.5px;font-weight:700;margin:6px 0;padding:8px 0;border-bottom:1px solid var(--cat-line)}
+    .saved button{margin-top:6px;padding:6px 12px;font-size:13px}
+    .meta-box{background:#FFF6E8;border-radius:10px;padding:10px 12px;margin-bottom:12px;font-size:13px;font-weight:600;line-height:1.65}
+    .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+    @media (max-width:900px){.grid2{grid-template-columns:1fr}}
+    textarea.tall{min-height:72px}
+    .lens{border:1px dashed var(--cat-line);border-radius:10px;padding:10px;margin-bottom:8px}
+    .lens p{font-size:13px;font-weight:800;margin:0 0 6px}
+    /* 档案阅读视图 */
+    .view-sec{padding:14px 0;border-bottom:1px solid var(--cat-line)}
+    .view-sec:last-child{border-bottom:none}
+    .view-h{font-size:15.5px;font-weight:800;color:var(--cat-ink);margin:0 0 8px}
+    .view-item{padding:9px 0;border-bottom:1px dashed var(--cat-line)}
+    .view-item:last-child{border-bottom:none}
+    .view-text{font-size:14px;line-height:1.75;color:var(--cat-ink);font-weight:600}
+    .view-list{margin:6px 0;padding-left:22px}
+    .view-list li{margin:4px 0;font-size:14px;font-weight:600;line-height:1.7}
+    /* 档案条目 */
+    .ds-item{border:1px solid var(--cat-line);border-radius:10px;padding:11px 13px;margin:8px 0;background:#FFFDF9}
+    .ds-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:3px}
+    .ds-name{font-size:14.5px;font-weight:800;color:var(--cat-ink)}
+    .ds-sub{font-size:12.5px;font-weight:600;color:var(--cat-ink-soft)}
+    .ds-id{font-size:11.5px;font-weight:600;color:#A08874;margin-top:3px;word-break:break-all}
+    .ds-act{margin-top:8px;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <nav class="mnav"><a href="/static/index.html">← 首页</a></nav>
+  <h1>博主创作风格参考</h1>
+  <p class="sub">研究其他博主的公开作品，了解其创作风格和写法，形成可选择、可复用的参考档案。粘贴小红书账号主页 URL，抽出公开笔记样例后生成参考卡；确认前可改关键字段，已确认卡可打开修改并另存新版本，旧版本保留。</p>
+
+  <div class="card">
+    <label>主页 URL（/user/profile/…）</label>
+    <input id="homeUrl" placeholder="https://www.xiaohongshu.com/user/profile/…" />
+    <div class="row">
+      <label style="margin:0">最少正文本数
+        <input id="minBody" type="number" min="1" max="20" value="5" style="width:72px;margin:0 0 0 6px" />
+      </label>
+      <button type="button" id="startBtn">开始采集</button>
+    </div>
+    <p class="hint" id="jobMeta"></p>
+    <p class="err" id="jobErr"></p>
+  </div>
+
+  <div class="card" id="supCard" style="display:none">
+    <label>补笔记 URL（每行一条 explore / discovery/item 链接）</label>
+    <textarea id="noteUrls" placeholder="https://www.xiaohongshu.com/explore/…"></textarea>
+    <div class="row">
+      <button type="button" id="supBtn">提交补样</button>
+      <button type="button" class="ghost" id="forceBtn">样本不足也生成低置信草稿</button>
+    </div>
+  </div>
+
+  <div class="card" id="viewCard" style="display:none">
+    <p class="sub-title" id="viewTitle">参考档案</p>
+    <div id="viewBody"></div>
+    <div class="row" style="margin-top:14px">
+      <button type="button" id="editBtn">修改档案</button>
+    </div>
+  </div>
+
+  <div class="card" id="editorCard" style="display:none">
+    <p class="sub-title" id="editorTitle">修改档案</p>
+    <p class="hint" style="margin-bottom:12px">下面按语义分组，可直接改。改完按「确认落盘」或「保存为新版本」。</p>
+    <div class="meta-box" id="coverageBox"></div>
+
+    <p class="sub-title">基本信息</p>
+    <label>参考卡名称（你用的名字，可与博主昵称不同）</label>
+    <input id="profileName" placeholder="例如：龙族研究参考" />
+    <div class="grid2">
+      <div><label>领域</label><input id="fDomain" /></div>
+      <div><label>细分方向</label><input id="fNiche" /></div>
+    </div>
+    <label>受众</label>
+    <textarea id="fAudience" class="tall"></textarea>
+
+    <p class="sub-title">内容方向</p>
+    <label>内容类型（每行一条）</label>
+    <textarea id="fTypes" class="tall"></textarea>
+    <label>常驻选题（每行一条）</label>
+    <textarea id="fTopics" class="tall"></textarea>
+
+    <p class="sub-title">研究视角</p>
+    <p class="hint" style="margin-bottom:8px">可改正文判断。改这里会影响以后检索怎么取材，请对照上方样本与未知项。</p>
+    <div id="lensBox"></div>
+
+    <p class="sub-title">检索偏好</p>
+    <label>检索扩词（每行一个）</label>
+    <textarea id="fKeywords" class="tall"></textarea>
+    <label>偏好材料（每行一条）</label>
+    <textarea id="fMaterials" class="tall"></textarea>
+    <label>应降权的情况（每行一条）</label>
+    <textarea id="fDemote" class="tall"></textarea>
+
+    <p class="sub-title">叙事结构</p>
+    <div class="grid2">
+      <div><label>叙事组织</label><textarea id="fOrg" class="tall"></textarea></div>
+      <div><label>论证推进</label><textarea id="fFlow" class="tall"></textarea></div>
+    </div>
+    <label>信息顺序</label>
+    <textarea id="fOrder" class="tall"></textarea>
+
+    <p class="sub-title">语气风格</p>
+    <div class="grid2">
+      <div><label>语气</label><input id="fTone" /></div>
+      <div><label>信息密度</label><input id="fDensity" /></div>
+    </div>
+    <label>风格特征（每行一条）</label>
+    <textarea id="fTraits" class="tall"></textarea>
+    <label>禁忌（每行一条）</label>
+    <textarea id="fTaboos" class="tall"></textarea>
+
+    <p class="sub-title">尚不确定的部分</p>
+    <label>未知项（每行一条，请保留真实缺口）</label>
+    <textarea id="fUnknowns" class="tall"></textarea>
+
+    <p class="err" id="editErr"></p>
+    <div class="row">
+      <button type="button" id="confirmBtn">确认落盘（v1）</button>
+      <button type="button" id="saveVerBtn" class="ghost" style="display:none">保存为新版本</button>
+      <button type="button" class="ghost" id="cancelEditBtn">收起编辑</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <details class="fold" id="profFold" open>
+      <summary id="profFoldTitle">已确认档案</summary>
+      <div id="profileList" class="hint">加载中…</div>
+    </details>
+  </div>
+</div>
+<script>
+const $ = (id) => document.getElementById(id);
+let jobId = null;
+let pollTimer = null;
+let loadedKey = "";
+let editingProfileId = null;
+let sourceProfile = null;
+
+function showErr(el, msg) { el.textContent = msg || ""; }
+function lines(s) { return String(s || "").split(/\n+/).map((t) => t.trim()).filter(Boolean); }
+function join(arr) { return (arr || []).join("\n"); }
+function fmtTime(s) { return s ? String(s).replace("T", " ").slice(0, 16) : "—"; }
+
+function coverageHtml(p) {
+  const c = (p && p.collection) || {};
+  const n = (p.samples || []).length;
+  const body = (p.samples || []).filter((s) => s.body_ok).length;
+  const unk = (p.unknowns || []).length;
+  return `博主 <b>${p.creator_name || "未知"}</b> · 置信 <span class="status">${p.overall_confidence || "unknown"}</span>`
+    + `<br/>${p.overall_confidence_reason || ""}`
+    + `<br/>样本 ${n} 条 · 正文可用 ${c.body_ok || body} · 评论文本 ${c.comments_ok || 0}`
+    + ` · 作者核验 ${c.author_verified_count || 0}/${n}`
+    + `<br/>未知项 ${unk} 条。评论为 0 时，讨论信号不能当成已完成的读者分析。`;
+}
+
+/* 视角优先级：内部值保留在 data-priority，展示用中文 */
+const PRIORITY_CN = {
+  default_primary: "主要视角",
+  default_secondary: "次要视角",
+  default_avoid: "需要避开",
+};
+function priorityCn(p) {
+  if (PRIORITY_CN[p]) return PRIORITY_CN[p];
+  if (String(p || "").indexOf("primary") >= 0) return "主要视角";
+  if (String(p || "").indexOf("secondary") >= 0) return "次要视角";
+  if (String(p || "").indexOf("avoid") >= 0) return "需要避开";
+  return p || "";
+}
+
+/* 置信度：内部值映射为中文 */
+const CONF_CN = { high: "高", medium: "中等", low: "低", unknown: "未知" };
+function confCn(c) { return CONF_CN[c] || c || "未知"; }
+
+/* 列表：换行显示 */
+function ulHtml(arr, empty) {
+  const items = (arr || []).filter(Boolean);
+  if (!items.length) return `<div class="hint">${empty || "（未填写）"}</div>`;
+  return `<ul class="view-list">${items.map(x => `<li>${x}</li>`).join("")}</ul>`;
+}
+
+/* 一段文本（可多行） */
+function paraHtml(s, empty) {
+  if (!s) return `<div class="hint">${empty || "（未填写）"}</div>`;
+  return `<div class="view-text">${String(s).replace(/\n/g, "<br>")}</div>`;
+}
+
+/* 阅读视图：把档案按语义分组呈现，供人阅读 */
+function renderReadView(p) {
+  const rp = p.retrieval_preferences || {};
+  const np = p.narrative_patterns || {};
+  const ts = p.tone_and_style || {};
+  const c = p.collection || {};
+  const samples = p.samples || [];
+  const bodyOk = samples.filter(s => s.body_ok).length;
+  const confCnText = confCn(p.overall_confidence);
+
+  const sec = (title, html, note) =>
+    `<section class="view-sec"><h4 class="view-h">${title}</h4>${note ? `<p class="hint">${note}</p>` : ""}${html}</section>`;
+
+  const lensHtml = (p.research_lens || []).map(L =>
+    `<div class="view-item"><b>${priorityCn(L.priority)}</b>${L.lens ? `<div class="view-text">${L.lens}</div>` : ""}`
+    + (L.applicability ? `<div class="hint">适用：${L.applicability}</div>` : "")
+    + (L.unknown ? `<div class="hint">尚不确定：${L.unknown}</div>` : "")
+    + `<div class="hint">置信：${confCn(L.confidence)}</div></div>`).join("")
+    || `<div class="hint">（未归纳出研究视角）</div>`;
+
+  $("viewTitle").textContent = `${p.profile_name || "(未命名)"}　·　${p.creator_name || "未知博主"}`;
+  $("viewBody").innerHTML =
+      sec("基本定位",
+          `<div class="view-item"><div class="hint">领域</div><div class="view-text">${p.domain || "—"}</div></div>`
+        + `<div class="view-item"><div class="hint">细分方向</div><div class="view-text">${p.niche || "—"}</div></div>`
+        + `<div class="view-item"><div class="hint">受众</div>${paraHtml(p.audience)}</div>`)
+    + sec("内容方向",
+          `<div class="view-item"><div class="hint">内容类型</div>${ulHtml(p.content_types, "（未归纳）")}</div>`
+        + `<div class="view-item"><div class="hint">常驻选题</div>${ulHtml(p.recurring_topics, "（未归纳）")}</div>`)
+    + sec("研究视角", lensHtml, "可改正文判断。改这里会影响以后检索怎么取材。")
+    + sec("检索偏好",
+          `<div class="view-item"><div class="hint">检索扩词</div>${ulHtml(rp.keyword_expansions, "（无）")}</div>`
+        + `<div class="view-item"><div class="hint">偏好材料</div>${ulHtml(rp.preferred_materials, "（无）")}</div>`
+        + `<div class="view-item"><div class="hint">应降权的情况</div>${ulHtml(rp.demote_when, "（无）")}</div>`)
+    + sec("叙事结构",
+          `<div class="view-item"><div class="hint">叙事组织</div>${paraHtml(np.organization)}</div>`
+        + `<div class="view-item"><div class="hint">论证推进</div>${paraHtml(np.argument_flow)}</div>`
+        + `<div class="view-item"><div class="hint">信息顺序</div>${paraHtml(np.information_order)}</div>`)
+    + sec("语气风格",
+          `<div class="view-item"><div class="hint">语气</div><div class="view-text">${ts.tone || "—"}</div></div>`
+        + `<div class="view-item"><div class="hint">信息密度</div><div class="view-text">${ts.density || "—"}</div></div>`
+        + `<div class="view-item"><div class="hint">风格特征</div>${ulHtml(ts.traits, "（无）")}</div>`
+        + `<div class="view-item"><div class="hint">禁忌</div>${ulHtml(ts.taboos, "（无）")}</div>`)
+    + sec("尚不确定的部分", ulHtml(p.unknowns, "（未记录缺口）"),
+          "这些缺口是档案的真实边界，不要当成已知结论使用。")
+    + `<details class="fold"><summary>档案可信度与采集口径</summary>`
+      + `<p class="hint">整体置信度：${confCnText}。${p.overall_confidence_reason || ""}</p>`
+      + `<p class="hint">样本 ${samples.length} 条 · 正文可用 ${c.body_ok || bodyOk} · 评论文本 ${c.comments_ok || 0} · 作者核验 ${c.author_verified_count || 0}/${samples.length}</p>`
+      + `<p class="hint">评论为 0 时，讨论信号不能当成已完成的读者分析。</p>`
+      + `</details>`;
+}
+
+function lensFields(lenses) {
+  const items = (lenses && lenses.length) ? lenses.slice(0, 3) : [{}, {}, {}];
+  while (items.length < 3) items.push({});
+  $("lensBox").innerHTML = items.map((L, i) => {
+    const pri = L.priority || ["default_primary", "default_secondary", "default_avoid"][i];
+    return `<div class="lens" data-priority="${pri}">
+      <p>${priorityCn(pri)}</p>
+      <label>视角</label><input class="lens-text" value="${(L.lens || "").replace(/"/g, "&quot;")}" />
+      <label>适用</label><textarea class="lens-app tall">${L.applicability || ""}</textarea>
+      <label>未知</label><textarea class="lens-unk tall">${L.unknown || ""}</textarea>
+      <label>置信</label>
+      <input class="lens-conf" value="${L.confidence || "unknown"}" />
+    </div>`;
+  }).join("");
+}
+
+function readLenses() {
+  return Array.from(document.querySelectorAll("#lensBox .lens")).map((el) => ({
+    lens: el.querySelector(".lens-text").value.trim(),
+    priority: el.getAttribute("data-priority"),
+    applicability: el.querySelector(".lens-app").value.trim(),
+    unknown: el.querySelector(".lens-unk").value.trim(),
+    confidence: el.querySelector(".lens-conf").value.trim() || "unknown",
+    evidence_refs: [],
+    exceptions: [],
+    confidence_reason: "",
+  }));
+}
+
+function fillEditor(p, opts) {
+  const mode = (opts && opts.mode) || "draft";
+  sourceProfile = p;
+  // 先给阅读视图：用户先看懂档案，再决定要不要改
+  renderReadView(p);
+  $("viewCard").style.display = "block";
+  $("editorCard").style.display = "none";
+  $("coverageBox").innerHTML = coverageHtml(p);
+  $("profileName").value = p.profile_name || "";
+  $("fDomain").value = p.domain || "";
+  $("fNiche").value = p.niche || "";
+  $("fAudience").value = p.audience || "";
+  $("fTypes").value = join(p.content_types);
+  $("fTopics").value = join(p.recurring_topics);
+  lensFields(p.research_lens);
+  const rp = p.retrieval_preferences || {};
+  $("fKeywords").value = join(rp.keyword_expansions);
+  $("fMaterials").value = join(rp.preferred_materials);
+  $("fDemote").value = join(rp.demote_when);
+  const np = p.narrative_patterns || {};
+  $("fOrg").value = np.organization || "";
+  $("fFlow").value = np.argument_flow || "";
+  $("fOrder").value = np.information_order || "";
+  const ts = p.tone_and_style || {};
+  $("fTone").value = ts.tone || "";
+  $("fDensity").value = ts.density || "";
+  $("fTraits").value = join(ts.traits);
+  $("fTaboos").value = join(ts.taboos);
+  $("fUnknowns").value = join(p.unknowns);
+  if (mode === "draft") {
+    editingProfileId = null;
+    $("editorTitle").textContent = "修改草稿：确认前可改关键字段";
+    $("confirmBtn").style.display = "";
+    $("saveVerBtn").style.display = "none";
+  } else {
+    editingProfileId = p.profile_id;
+    $("editorTitle").textContent = `修改已确认卡 v${p.version || 1} · 保存将新增版本，不覆盖旧档`;
+    $("confirmBtn").style.display = "none";
+    $("saveVerBtn").style.display = "";
+  }
+}
+
+function collectEdits() {
+  const rp = Object.assign({}, (sourceProfile && sourceProfile.retrieval_preferences) || {});
+  rp.keyword_expansions = lines($("fKeywords").value);
+  rp.preferred_materials = lines($("fMaterials").value);
+  rp.demote_when = lines($("fDemote").value);
+  const np = Object.assign({}, (sourceProfile && sourceProfile.narrative_patterns) || {});
+  np.organization = $("fOrg").value.trim();
+  np.argument_flow = $("fFlow").value.trim();
+  np.information_order = $("fOrder").value.trim();
+  const ts = Object.assign({}, (sourceProfile && sourceProfile.tone_and_style) || {});
+  ts.tone = $("fTone").value.trim();
+  ts.density = $("fDensity").value.trim();
+  ts.traits = lines($("fTraits").value);
+  ts.taboos = lines($("fTaboos").value);
+  const lensesSrc = (sourceProfile && sourceProfile.research_lens) || [];
+  const lenses = readLenses().map((L, i) => Object.assign({}, lensesSrc[i] || {}, L));
+  return {
+    profile_name: $("profileName").value.trim(),
+    domain: $("fDomain").value.trim(),
+    niche: $("fNiche").value.trim(),
+    audience: $("fAudience").value.trim(),
+    content_types: lines($("fTypes").value),
+    recurring_topics: lines($("fTopics").value),
+    research_lens: lenses,
+    retrieval_preferences: rp,
+    narrative_patterns: np,
+    tone_and_style: ts,
+    unknowns: lines($("fUnknowns").value),
+  };
+}
+
+async function loadProfiles() {
+  const r = await fetch("/api/creator-reference/profiles");
+  const data = await r.json();
+  const list = data.profiles || [];
+  if (!list.length) { $("profileList").innerHTML = `<div class="empty">还没有确认过的参考档案。</div>`; $("profFoldTitle").textContent = "已确认档案（0）"; return; }
+  $("profFoldTitle").textContent = `已确认档案（${list.length}）`;
+  $("profileList").className = "hint scroll-box";
+  $("profileList").innerHTML = list.map((p) => {
+    const latest = p.latest_version || 1;
+    // 后端已有按版本读取的能力，这里把历史版本号列出来供查阅
+    const vers = [];
+    for (let v = 1; v < latest; v++) vers.push(v);
+    return `<div class="ds-item">
+      <div class="ds-head"><span class="ds-name">${p.profile_name || "(未命名)"}</span><span class="pill">v${latest}</span></div>
+      <div class="ds-sub">${p.creator_name || "未知博主"} · 更新于 ${fmtTime(p.updated_at)}</div>
+      <div class="ds-id">${p.homepage_url || ""}</div>
+      <div class="ds-act">
+        <button type="button" class="ghost open-card" data-id="${p.profile_id}">打开并编辑</button>
+        ${vers.length ? `<span class="hint">历史版本：${vers.map(v => `<button type="button" class="ghost ver-btn" data-id="${p.profile_id}" data-ver="${v}" style="padding:3px 10px;font-size:12px">v${v}</button>`).join(" ")}</span>` : ""}
+      </div>
+    </div>`;
+  }).join("");
+  $("profileList").querySelectorAll(".open-card").forEach((btn) => {
+    btn.onclick = () => openConfirmed(btn.getAttribute("data-id"));
+  });
+  $("profileList").querySelectorAll(".ver-btn").forEach((btn) => {
+    btn.onclick = () => openVersion(btn.getAttribute("data-id"), Number(btn.getAttribute("data-ver")));
+  });
+}
+
+/* 打开历史版本（只读查看，不进编辑态，避免误覆盖旧档） */
+async function openVersion(pid, ver) {
+  showErr($("editErr"), "");
+  const r = await fetch("/api/creator-reference/profiles/" + pid + "?version=" + ver);
+  if (!r.ok) { showErr($("editErr"), "打不开这个版本"); return; }
+  const p = await r.json();
+  renderReadView(p);
+  $("viewCard").style.display = "block";
+  $("editorCard").style.display = "none";
+  $("viewTitle").textContent = `${p.profile_name || "(未命名)"}　·　${p.creator_name || "未知博主"}　·　历史版本 v${ver}`;
+  $("viewBody").insertAdjacentHTML("beforeend",
+    `<div class="note-box info" style="margin-top:12px">你正在查看历史版本 v${ver}（只读）。当前最新版本是 v${p.version}。</div>`);
+  $("viewCard").scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+async function openConfirmed(pid) {
+  showErr($("editErr"), "");
+  const r = await fetch("/api/creator-reference/profiles/" + pid);
+  if (!r.ok) { showErr($("editErr"), "打不开这张卡"); return; }
+  const p = await r.json();
+  loadedKey = "p:" + pid + ":" + p.version;
+  fillEditor(p, { mode: "confirmed" });
+  $("viewCard").scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+function renderJob(job) {
+  jobId = job.job_id;
+  const c = job.collection || {};
+  $("jobMeta").innerHTML = `状态 <span class="status">${job.status}</span> · 主页 ${job.homepage_visit} · 列表 ${job.list_extract}`
+    + ` · 抽出 ${c.urls_extracted||0} · 正文 ${c.body_ok||0} 成 / ${c.body_fail||0} 败 · 评论文本 ${c.comments_ok||0}`;
+  showErr($("jobErr"), job.error);
+  $("supCard").style.display = job.status === "awaiting_url_supplement" ? "block" : "none";
+  if (job.status === "awaiting_confirmation" && job.draft_profile) {
+    const key = "j:" + job.job_id;
+    if (loadedKey !== key) {
+      loadedKey = key;
+      fillEditor(job.draft_profile, { mode: "draft" });
+    } else {
+      $("coverageBox").innerHTML = coverageHtml(job.draft_profile);
+    }
+  }
+}
+
+async function poll() {
+  if (!jobId) return;
+  const r = await fetch("/api/creator-reference/jobs/" + jobId);
+  if (!r.ok) return;
+  const job = await r.json();
+  renderJob(job);
+  if (["queued","running"].includes(job.status)) return;
+  clearInterval(pollTimer); pollTimer = null;
+}
+
+$("startBtn").onclick = async () => {
+  showErr($("jobErr"), "");
+  const homepage_url = $("homeUrl").value.trim();
+  const min_body_notes = Number($("minBody").value || 5);
+  const r = await fetch("/api/creator-reference/jobs?min_body_notes=" + min_body_notes, {
+    method: "POST", headers: {"Content-Type":"application/json"},
+    body: JSON.stringify({ homepage_url })
+  });
+  const data = await r.json();
+  if (!r.ok) { showErr($("jobErr"), data.detail || "创建失败"); return; }
+  renderJob(data);
+  if (pollTimer) clearInterval(pollTimer);
+  pollTimer = setInterval(poll, 1500);
+};
+
+async function supplement(force) {
+  const note_urls = $("noteUrls").value.split(/\n+/).map(s => s.trim()).filter(Boolean);
+  const r = await fetch("/api/creator-reference/jobs/" + jobId + "/supplement", {
+    method: "POST", headers: {"Content-Type":"application/json"},
+    body: JSON.stringify({ note_urls, force_analyze: !!force })
+  });
+  const data = await r.json();
+  if (!r.ok) { showErr($("jobErr"), data.detail || "补样失败"); return; }
+  renderJob(data);
+  if (pollTimer) clearInterval(pollTimer);
+  pollTimer = setInterval(poll, 1500);
+}
+$("supBtn").onclick = () => supplement(false);
+$("forceBtn").onclick = () => supplement(true);
+
+$("confirmBtn").onclick = async () => {
+  showErr($("editErr"), "");
+  const edits = collectEdits();
+  const r = await fetch("/api/creator-reference/jobs/" + jobId + "/confirm", {
+    method: "POST", headers: {"Content-Type":"application/json"},
+    body: JSON.stringify({ profile_name: edits.profile_name, profile: edits })
+  });
+  const data = await r.json();
+  if (!r.ok) { showErr($("editErr"), data.detail || "确认失败"); return; }
+  loadedKey = "p:" + data.profile_id + ":" + data.version;
+  try {
+    localStorage.setItem("xhs_creator_reference", JSON.stringify({
+      profile_id: data.profile_id, version: data.version
+    }));
+  } catch (e) {}
+  fillEditor(data, { mode: "confirmed" });
+  loadProfiles();
+};
+
+$("saveVerBtn").onclick = async () => {
+  showErr($("editErr"), "");
+  if (!editingProfileId) return;
+  const edits = collectEdits();
+  const r = await fetch("/api/creator-reference/profiles/" + editingProfileId, {
+    method: "POST", headers: {"Content-Type":"application/json"},
+    body: JSON.stringify({ profile_name: edits.profile_name, profile: edits })
+  });
+  const data = await r.json();
+  if (!r.ok) { showErr($("editErr"), data.detail || "保存失败"); return; }
+  loadedKey = "p:" + data.profile_id + ":" + data.version;
+  try {
+    localStorage.setItem("xhs_creator_reference", JSON.stringify({
+      profile_id: data.profile_id, version: data.version
+    }));
+  } catch (e) {}
+  fillEditor(data, { mode: "confirmed" });
+  loadProfiles();
+};
+
+// --- 阅读视图 ↔ 编辑表单 ---
+$("editBtn").onclick = () => {
+  $("editorCard").style.display = "block";
+  $("viewCard").style.display = "none";
+  $("editorCard").scrollIntoView({ behavior: "smooth", block: "start" });
+};
+$("cancelEditBtn").onclick = () => {
+  $("editorCard").style.display = "none";
+  $("viewCard").style.display = "block";
+};
+
+loadProfiles();
+</script>
+</body>
+</html>

@@ -1,0 +1,3349 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>开始创作 · 小红书助手</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --cat-cream:#FFF9F0;--cat-butter:#FFF1D6;--cat-milk:#fff;--cat-peach:#FFE2C4;
+      --cat-ginger:#E8893A;--cat-ginger-deep:#D4722A;--cat-ink:#3B2A1C;--cat-ink-soft:#6B5344;
+      --cat-line:#F0DCC0;--cat-shadow:rgba(212,114,42,.12);
+      --font:"Nunito","PingFang SC","Microsoft YaHei",sans-serif;
+    }
+    *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+    body{
+      font-family:var(--font);color:var(--cat-ink);padding:40px 20px;min-height:100vh;
+      background:
+        radial-gradient(1200px 600px at 10% -10%, #FFE8C8 0%, transparent 55%),
+        radial-gradient(900px 500px at 100% 0%, #FFF6E8 0%, transparent 50%),
+        var(--cat-cream);
+    }
+    .container{max-width:820px;margin:0 auto}
+    .brief-layout{display:grid;grid-template-columns:168px minmax(0,1fr);gap:12px;align-items:stretch;margin-bottom:14px}
+    .brief-layout #accountContext{margin:0}
+    .brief-layout #briefCard{margin-bottom:0}
+    @media (max-width:720px){
+      .brief-layout{grid-template-columns:1fr}
+    }
+    .topbar{display:flex;align-items:center;justify-content:space-between;margin-bottom:28px}
+    h1{font-size:1.5rem;font-weight:800;color:var(--cat-ginger-deep);letter-spacing:.02em}
+    .back{font-size:13px;color:var(--cat-ink-soft);text-decoration:none;font-weight:700}
+    .back:hover{color:var(--cat-ginger-deep)}
+    .card{background:var(--cat-milk);border:1px solid var(--cat-line);border-radius:16px;padding:22px;margin-bottom:14px;box-shadow:0 1px 4px var(--cat-shadow)}
+    .card h2{font-size:14px;font-weight:800;margin-bottom:14px;display:flex;align-items:center;gap:6px;color:var(--cat-ginger-deep)}
+    .card h2 span{font-size:17px}
+    label{display:block;font-size:13px;color:var(--cat-ink-soft);margin-bottom:5px;font-weight:600}
+    input,select,textarea{width:100%;border:1.5px solid var(--cat-line);border-radius:10px;padding:10px 12px;font-size:14px;color:var(--cat-ink);outline:none;background:#fff;transition:border-color .2s;font-family:inherit}
+    textarea{min-height:64px;resize:vertical;line-height:1.5}
+    input:focus,select:focus,textarea:focus{border-color:var(--cat-ginger);background:#fff;box-shadow:0 0 0 3px rgba(232,137,58,.18)}
+    .row2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+    .row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px}
+    .hint{font-size:12px;color:var(--cat-ink-soft);margin-top:4px;line-height:1.5;font-weight:600}
+    .btn{display:block;width:100%;padding:14px;background:linear-gradient(135deg,var(--cat-ginger),var(--cat-ginger-deep));color:#fff;font-size:16px;font-weight:800;border:none;border-radius:999px;cursor:pointer;transition:opacity .2s;margin-top:4px;font-family:inherit;box-shadow:0 2px 8px var(--cat-shadow)}
+    .btn:hover{opacity:.9}
+    .btn:disabled{opacity:.45;cursor:not-allowed;box-shadow:none}
+    .btn-secondary{background:#fff;color:var(--cat-ginger-deep);border:1.5px solid var(--cat-ginger);margin-top:10px;box-shadow:none}
+    .btn-ghost{background:var(--cat-butter);color:var(--cat-ink);margin-top:10px;border:1px solid var(--cat-line);box-shadow:none}
+    #status{display:none;margin-top:16px;padding:14px 18px;border-radius:12px;font-size:14px;line-height:1.7;font-weight:600}
+    #status.running{background:#fff8e1;color:#b36a00;display:block}
+    #status.error{background:#fdecea;color:#c62828;display:block}
+    #status.ok{background:#e8f5e9;color:#2e7d32;display:block}
+    .info-box{background:var(--cat-butter);border:1px solid var(--cat-line);border-radius:10px;padding:12px 14px;font-size:13px;color:var(--cat-ink-soft);margin-bottom:16px;line-height:1.55;font-weight:600}
+    .info-box.research{background:#FFF1D6;color:#9a3412}
+    .info-box.handoff{background:#ecfdf5;color:#065f46;border-color:#bbf7d0}
+    .info-box.error{background:#fdecea;color:#c62828;border-color:#fecaca}
+    .mode-badge{display:inline-block;font-size:11px;font-weight:800;padding:2px 8px;border-radius:6px;margin-right:6px;vertical-align:middle}
+    .mode-badge.direct{background:#e8f5e9;color:#2e7d32}
+    .mode-badge.research{background:var(--cat-peach);color:var(--cat-ginger-deep)}
+    .mode-badge.choose{background:var(--cat-butter);color:var(--cat-ink)}
+    .mode-badge.handoff{background:#d1fae5;color:#065f46}
+    .check-row{display:flex;align-items:flex-start;gap:10px;font-size:14px;color:var(--cat-ink);cursor:pointer;font-weight:600}
+    .check-row input{width:auto;margin-top:3px}
+    #oppPanel{display:none;margin-top:0}
+    .opp-card{border:1.5px solid var(--cat-line);border-radius:12px;padding:14px 16px;margin-bottom:10px;cursor:pointer;transition:border-color .15s,background .15s;background:#fff}
+    .opp-card:hover{border-color:var(--cat-ginger);background:#FFF9F0}
+    .opp-card.selected{border-color:var(--cat-ginger);background:var(--cat-peach)}
+    .opp-title{font-size:14px;font-weight:800;margin-bottom:6px;line-height:1.45}
+    .opp-meta{font-size:12px;color:var(--cat-ink-soft);margin-bottom:6px}
+    .opp-need{font-size:13px;color:var(--cat-ink);margin-bottom:6px;line-height:1.5}
+    .opp-ev{font-size:12px;color:var(--cat-ink-soft);line-height:1.55;padding-left:10px;border-left:2px solid var(--cat-line);margin-top:6px}
+    .opp-badge{display:inline-block;font-size:11px;padding:2px 7px;border-radius:6px;background:var(--cat-butter);color:var(--cat-ink-soft);margin-right:6px;font-weight:700}
+    .opp-badge.weak{background:#fff3e0;color:#b36a00}
+    .opp-badge.strong{background:#e8f5e9;color:#2e7d32}
+    .claim-note{font-size:11px;color:var(--cat-ink-soft);margin-top:4px;line-height:1.45}
+    .pack-box{font-size:12px;color:var(--cat-ink-soft);background:var(--cat-butter);border-radius:8px;padding:10px 12px;margin-bottom:12px;line-height:1.55;font-weight:600}
+    .pack-box strong{color:var(--cat-ink)}
+    .field-gap{margin-top:12px}
+    #directOppCard{display:none}
+    #researchFlowCard{display:none}
+    #briefCard{display:none}
+    #feedbackPanel{display:none;margin-top:16px;padding-top:14px;border-top:1.5px solid var(--cat-line)}
+    #feedbackBudget{font-size:13px;color:#9a3412;background:#fff7ed;border-radius:8px;padding:8px 10px;margin-bottom:10px;line-height:1.45}
+    #feedbackBudget.exhausted{background:#fdecea;color:#c62828}
+    .fb-actions{display:grid;gap:8px;margin-top:10px}
+    .material-tag{display:inline-block;font-size:11px;padding:2px 7px;border-radius:6px;background:var(--cat-peach);color:var(--cat-ginger-deep);margin-right:4px;font-weight:700}
+    .choose-grid{display:grid;gap:12px}
+    .choose-opt{display:block;text-decoration:none;color:inherit;border:1.5px solid var(--cat-line);border-radius:12px;padding:16px 18px;transition:border-color .15s,background .15s;background:#fff}
+    .choose-opt:hover{border-color:var(--cat-ginger);background:var(--cat-butter)}
+    .choose-opt strong{display:block;font-size:15px;margin-bottom:4px;font-weight:800}
+    .choose-opt span{font-size:12px;color:var(--cat-ink-soft);line-height:1.5;font-weight:600}
+    #modeChooseCard{display:none}
+    #workArea{display:block}
+    #handoffBanner{display:none;margin-bottom:16px}
+    details.more-opts{background:rgba(255,255,255,.72);border:1px solid var(--cat-line);border-radius:14px;padding:12px 16px;margin-bottom:14px}
+    details.more-opts>summary{cursor:pointer;font-size:14px;font-weight:800;color:var(--cat-ink-soft);list-style:none}
+    details.more-opts>summary::-webkit-details-marker{display:none}
+    details.more-opts>summary::after{content:' ›';color:var(--cat-ginger)}
+    details.more-opts[open]>summary::after{content:' ˅'}
+    details.more-opts .more-body{margin-top:14px}
+    details.more-opts .card{box-shadow:none;margin-bottom:12px}
+    #briefCollapsedBar{display:none;margin-bottom:10px;padding:12px 14px;background:var(--cat-butter);border:1px solid var(--cat-line);border-radius:12px}
+    #briefCollapsedBar .brief-sum{font-size:13px;line-height:1.55;font-weight:600;color:var(--cat-ink);margin-bottom:8px}
+    #briefCollapsedBar .brief-sum strong{font-weight:800;color:var(--cat-ginger-deep)}
+    #briefCard.is-collapsed #briefCardIntro,
+    #briefCard.is-collapsed #briefFields{display:none}
+    #briefCard.is-collapsed #briefCollapsedBar{display:block}
+    #briefCard.is-collapsed h2{margin-bottom:8px}
+    .direct-phase-label{font-size:14px;font-weight:800;color:var(--cat-ginger-deep);margin-bottom:10px;line-height:1.45}
+    .direct-steps{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+    .direct-step{font-size:12px;font-weight:700;padding:6px 10px;border-radius:999px;border:1px solid var(--cat-line);background:#fff;color:var(--cat-ink-soft)}
+    .direct-step.is-done{background:#e8f5e9;border-color:#a5d6a7;color:#2e7d32}
+    .direct-step.is-current{background:var(--cat-peach);border-color:var(--cat-ginger);color:var(--cat-ginger-deep);box-shadow:0 0 0 2px rgba(232,137,58,.18)}
+    .direct-step.is-failed{background:#fdecea;border-color:#ef9a9a;color:#c62828}
+    .direct-counts{font-size:13px;font-weight:700;line-height:1.55;color:var(--cat-ink);margin-bottom:8px;padding:10px 12px;background:#fff;border:1px solid var(--cat-line);border-radius:10px}
+    .direct-counts .muted{color:var(--cat-ink-soft);font-weight:600}
+  </style>
+  <script src="/static/js/account_context.js"></script>
+  <script src="/static/js/direction_picker.js"></script>
+</head>
+<body>
+<div class="container">
+  <div class="topbar">
+    <h1 id="pageTitle">开始创作</h1>
+    <a class="back" id="backToMaterials" href="/static/index.html">← 返回首页</a>
+  </div>
+
+  <div class="info-box" id="dataHint"></div>
+
+    <div class="card info-box handoff" id="handoffBanner">
+    <div id="handoffBannerText"></div>
+    <button type="button" class="btn btn-ghost" id="exitHandoffBtn" style="margin-top:10px">退出选题带来的材料，改为直接创作</button>
+  </div>
+
+  <div class="card" id="modeChooseCard">
+    <h2><span>✍️</span> 选择创作方式</h2>
+    <p class="hint" style="margin-bottom:12px">从首页进入时请先选一条路。两条最后都能出帖。</p>
+    <div class="choose-grid">
+      <a class="choose-opt" id="chooseDirect" href="/static/generate.html?create_mode=direct">
+        <strong>直接创作</strong>
+        <span>已有明确主题或材料，直接写；可不经过选题对齐。</span>
+      </a>
+      <a class="choose-opt" id="chooseAssisted" href="/static/generate.html?create_mode=assisted">
+        <strong>带着材料写</strong>
+        <span>先有采集/选题对齐带来的参考，再写稿；可再补材料。</span>
+      </a>
+    </div>
+  </div>
+
+  <div id="workArea">
+  <form id="genForm">
+    <div class="brief-layout" id="briefLayout">
+      <div id="accountContext" aria-label="账号 YAML 选择"></div>
+      <input type="hidden" id="accountId" />
+      <div class="card" id="briefCard">
+        <h2><span>📝</span> 创作简报</h2>
+        <div id="briefCollapsedBar">
+          <div class="brief-sum" id="briefCollapsedSum"></div>
+          <button type="button" class="btn btn-ghost" id="briefEditBtn" style="margin-top:0;width:auto;display:inline-block;padding:8px 16px;font-size:13px">修改主题</button>
+        </div>
+        <p class="hint" id="briefCardIntro" style="margin-bottom:10px">写清楚主题和目标即可。想约束口吻时，填「写稿要求」。左侧可选用账号 YAML 作风格/方向参考（默认不选）。</p>
+        <div id="briefFields">
+          <p class="hint" id="accountIdHint" style="margin-bottom:10px">当前未选择账号 YAML。</p>
+          <div>
+            <label for="briefSubject">主题</label>
+            <textarea id="briefSubject" placeholder="例如：职场试用期真实吐槽"></textarea>
+          </div>
+          <div class="field-gap">
+            <label for="briefGoal">想写成什么样</label>
+            <textarea id="briefGoal" placeholder="例如：共鸣向分享，少方法论，像真人吐槽"></textarea>
+          </div>
+          <div class="field-gap">
+            <label for="briefAngle">切入角度（可选）</label>
+            <textarea id="briefAngle" placeholder="例如：第三个月终于敢说累"></textarea>
+          </div>
+          <div class="field-gap" id="writingConstraintsWrap">
+            <label for="writingConstraints">写稿要求（可选）</label>
+            <textarea id="writingConstraints" placeholder="例如：少写清单；保留真实口吻；不要打分表。"></textarea>
+          </div>
+          <div class="field-gap" id="allowFictionalWrap" style="margin-top:12px">
+            <label class="check-row">
+              <input type="checkbox" id="allowFictionalExperience" checked />
+              <span>允许 AI 使用虚构的第一人称经历</span>
+            </label>
+            <p class="hint" style="margin-top:6px">
+              默认开启。关闭后：选题标题与成稿不得编造「我亲测/我踩坑」类亲历；仍可借鉴第三方笔记里的做法与感受，只是不能冒充成你的经历。
+              请在确认写稿前设定；交接后请勿再改，以免标题与授权冲突。
+            </p>
+          </div>
+          <div class="field-gap" id="assistedCreatorExperienceWrap" style="margin-top:12px;display:none">
+            <label for="assistedCreatorExperience">你的真实经历（可选）</label>
+            <textarea id="assistedCreatorExperience" placeholder="例如：去年我关掉工作室后去朋友店里帮忙，靠早九晚六把起床时间钉住了……"></textarea>
+            <p class="hint" style="margin-top:6px">
+              有真实经历时写稿会优先使用；与上方「允许虚构」独立——有经历不等于必须关虚构，关虚构也不要求必须填写经历。
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <details class="more-opts">
+      <summary>更多选项（受众 / 材料 / 配图）</summary>
+      <div class="more-body">
+
+    <div class="card">
+      <h2><span>👤</span> 受众与风格</h2>
+      <div class="row2">
+        <div>
+          <label>目标受众</label>
+          <input id="audience" value="大学生女性" placeholder="大学生女性" />
+        </div>
+        <div>
+          <label>内容风格</label>
+          <select id="tone">
+            <option value="真实分享">真实分享</option>
+            <option value="种草推荐">种草推荐</option>
+            <option value="教程攻略">教程攻略</option>
+            <option value="测评对比">测评对比</option>
+            <option value="避雷提醒">避雷提醒</option>
+          </select>
+        </div>
+      </div>
+      <div style="margin-top:12px">
+        <label class="check-row">
+          <input type="checkbox" id="useCreatorMemory" />
+          <span>引用我的创作经验（CreatorMemory）</span>
+        </label>
+        <p class="hint" id="cmHint">
+          关闭（默认）＝不引用任何既往经验。开启后按当前账号与内容方向匹配
+          <b>已确认</b>的经验；需先在左侧选择账号 YAML。<a href="/static/creator_memory.html">管理经验</a>。
+          未绑定账号的经验空间不会生效。
+        </p>
+      </div>
+      <div style="margin-top:12px">
+        <label>内容方向（可选）</label>
+        <div id="dirBox"><p class="hint">没有分析上下文时方向留空 —— 不影响独立创作。</p></div>
+      </div>
+      <div style="margin-top:12px">
+        <label for="creatorReferenceSelect">外部参考创作者（可选）</label>
+        <select id="creatorReferenceSelect">
+          <option value="">不使用（默认）</option>
+        </select>
+        <p class="hint" id="crHint">
+          留空＝不引用任何外部参考档案。选中后，Writer 会参考该创作者的
+          <b>写法与组织方式</b>（语气、论证推进、结构模板），不会引用其书目、结论或事实。
+          账号定位与本次素材优先级更高。<a href="/static/creator_reference.html">管理参考档案</a>。
+        </p>
+      </div>
+    </div>
+
+    <!-- 旧「试用跨笔记内容机会」入口已下线；Direct 走 angle 确认，不经 Preview API -->
+    <div class="card" id="directOppCard" style="display:none" aria-hidden="true"></div>
+
+    <div class="card" id="researchFlowCard">
+      <h2><span>🔎</span> 研究辅助（可选）</h2>
+      <p class="hint" style="margin-bottom:12px">
+        选题方向以<strong>选题研究交接（handoff）</strong>或对话敲定为准；本页不再单独生成旧「机会卡」候选。
+        有材料时可直接确认简报生成；需要时可去采集页补材料。
+      </p>
+      <a class="btn btn-ghost" id="goCrawlLink" href="/static/crawl.html?mode=research" style="text-align:center;text-decoration:none;line-height:1.2;padding-top:14px">去采集材料（复用现有采集流程）</a>
+    </div>
+
+    <div class="card">
+      <h2><span>📋</span> 生成数量</h2>
+      <div class="row2">
+        <div>
+          <label>生成话题数</label>
+          <input type="number" id="topicCount" value="1" min="1" max="5" />
+          <p class="hint">建议 1~3 个</p>
+        </div>
+        <div>
+          <label>每话题内容条数</label>
+          <input type="number" id="contentCount" value="1" min="1" max="3" />
+        </div>
+      </div>
+    </div>
+
+    <div class="card" id="materialReuseCard" style="display:none">
+      <h2><span>📦</span> 本地材料</h2>
+      <label class="check-row">
+        <input type="checkbox" id="useStoredMaterials" checked />
+        <span>使用本机已保存的采集笔记写稿<br>
+          <span class="hint" style="display:block;margin-top:4px">取消后：只按上面的主题直创（不会偷偷加载演示样本）。</span>
+        </span>
+      </label>
+      <label class="check-row" style="margin-top:12px">
+        <input type="checkbox" id="useDemoSample" />
+        <span>使用内置演示样本<br>
+          <span class="hint" style="display:block;margin-top:4px">需主动勾选；失败时也不会自动切到演示样本。</span>
+        </span>
+      </label>
+    </div>
+
+    <div class="card">
+      <h2><span>🖼️</span> 配图（可选）</h2>
+      <label class="check-row">
+        <input type="checkbox" id="enableImages" />
+        <span>顺便准备配图<br>
+          <span class="hint" style="display:block;margin-top:4px">默认关闭：只出文案。开启后配图失败仍保留正文。</span>
+        </span>
+      </label>
+      <div id="imageOptions" style="display:none;margin-top:14px">
+      <div class="row3">
+        <div>
+          <label>图片张数</label>
+          <input type="number" id="imageCount" value="1" min="1" max="4" />
+        </div>
+        <div>
+          <label>是否原创</label>
+          <select id="isOriginal">
+            <option value="true">是</option>
+            <option value="false">否</option>
+          </select>
+        </div>
+        <div>
+          <label>可见性</label>
+          <select id="visibility">
+            <option value="公开可见">公开可见</option>
+            <option value="仅自己可见">仅自己可见</option>
+            <option value="仅互关好友可见">仅互关好友可见</option>
+          </select>
+          </div>
+        </div>
+      </div>
+    </div>
+
+      </div><!-- more-body -->
+    </details>
+
+    <button type="submit" class="btn" id="submitBtn">生成文案</button>
+  </form>
+
+  <div class="card" id="directGatePanel" style="display:none">
+    <h2 id="directGateTitle"><span>🔎</span> 研究流程</h2>
+    <p class="hint" id="directGateHint" style="margin-bottom:10px">先弄清要研究什么，确认后再启动本次采集。不会复用本机旧采集缓存。</p>
+    <!-- ⭐ 采集档位（crawl_depth）
+         - 与 crawl.html / topic_research.html 同一套档位语义（quick/standard）。
+         - Direct 此前硬编码 standard ⇒ 用户在此页无法选 quick 降成本。
+         - 档位随 task 走（不读 localStorage）—— Direct 是异步多步流程
+           （意图确认 → 计划确认 → 启动采集），中途可能离开页面。 -->
+    <div id="directDepthBox" style="margin-bottom:12px">
+      <label class="field-label" for="directCrawlDepth">采集档位</label>
+      <select id="directCrawlDepth">
+        <option value="quick">快速（候选 48 · 墙钟 300s · 选 12 篇）</option>
+        <option value="standard" selected>标准（候选 90 · 墙钟 400s · 选 20 篇）</option>
+      </select>
+      <p class="hint" id="directDepthHint">档位决定这轮采多少候选、等多久、选几篇。快速档成本更低、耗时更短，材料可能偏少。</p>
+    </div>
+    <div id="directClarifyBox" style="display:none;margin-bottom:12px">
+      <p class="hint" style="color:#9a3412;margin-bottom:6px">需要补充信息后才能检索</p>
+      <div id="directClarifyQuestion" style="font-size:14px;font-weight:700;margin-bottom:8px;line-height:1.5"></div>
+      <label for="directClarification">你的补充</label>
+      <textarea id="directClarification" placeholder="例如：指具体作品/地点/人群，想看哪些讨论"></textarea>
+      <button type="button" class="btn" id="directClarifyBtn" style="margin-top:10px">补充并重新分析</button>
+    </div>
+    <div id="directPlanBox" style="display:none">
+      <div id="directPlanBody" class="pack-box" style="display:block"></div>
+      <button type="button" class="btn" id="directConfirmPlanBtn" style="margin-top:10px">确认研究计划，开始找参考</button>
+      <button type="button" class="btn btn-ghost" id="directReanalyzeBtn">重新分析</button>
+    </div>
+    <div id="directCrawlBox" style="display:none">
+      <div id="directCrawlPhase" class="direct-phase-label"></div>
+      <div id="directCrawlSteps" class="direct-steps" aria-label="采集阶段"></div>
+      <div id="directCrawlCounts" class="direct-counts"></div>
+      <p id="directCrawlStatus" class="hint" style="margin-bottom:8px"></p>
+      <p class="hint">完成后会自动更新到研究结果，无需额外操作。</p>
+    </div>
+    <div id="directResultsBox" style="display:none">
+      <p id="directResultsSummary" style="font-size:14px;font-weight:700;line-height:1.55;margin-bottom:8px"></p>
+      <div id="directResultsNotes" class="hint" style="margin-bottom:10px"></div>
+      <div id="directInsightsNarrative" style="font-size:14px;line-height:1.65;margin-bottom:10px;white-space:pre-wrap"></div>
+      <div id="directInsightsSignals" class="hint" style="margin-bottom:10px"></div>
+      <details id="directEvidenceDetails" style="margin-bottom:12px;display:none">
+        <summary style="cursor:pointer;font-size:13px;color:#666">查看依据摘要</summary>
+        <div id="directEvidenceBody" class="hint" style="margin-top:8px;line-height:1.55"></div>
+      </details>
+      <div id="directAnglesBox" style="margin-bottom:12px"></div>
+      <div id="directAngleConfirmedBox" style="display:none;margin-bottom:12px;padding:10px 12px;background:#f7faf7;border-left:3px solid #2e7d32">
+        <div style="font-size:13px;font-weight:700;margin-bottom:4px;color:#1b5e20">已确认创作选题</div>
+        <div id="directAngleConfirmedBody" style="font-size:14px;line-height:1.55"></div>
+      </div>
+      <label for="directAngleFeedback" style="margin-top:4px">用自然语言调整，或写下你自己的选题</label>
+      <textarea id="directAngleFeedback" placeholder="例如：更想突出人物关系；这个角度不错但不要写得太绝对；我想自己写：……"></textarea>
+      <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;align-items:center">
+        <button type="button" class="btn btn-ghost" id="directAdjustAngleBtn">按我的想法调整</button>
+        <button type="button" class="btn" id="directConfirmAngleBtn">确认最终选题</button>
+      </div>
+      <p class="hint" id="directAngleHint" style="margin-top:8px">先点选一个推荐选题，或在输入框写自己的选题后再确认。确认后仍可继续修改（会重新确认）。</p>
+      <div id="directWriterBox" style="display:none;margin-top:16px;padding-top:12px;border-top:1px solid #e8e4dc">
+        <div style="font-size:13px;font-weight:700;margin-bottom:6px">写稿与最终确认</div>
+        <label for="directCreatorExperience">你的真实经历（可选，有则写稿会优先使用）</label>
+        <textarea id="directCreatorExperience" placeholder="例如：去年我关掉工作室后去朋友店里帮忙，靠早九晚六把起床时间钉住了……"></textarea>
+        <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;align-items:center">
+          <button type="button" class="btn" id="directWriteBtn">根据已确认选题写稿</button>
+          <button type="button" class="btn btn-ghost" id="directCriticBtn" style="display:none">审稿</button>
+        </div>
+        <p class="hint" id="directWriteHint" style="margin-top:8px">写稿不会绕过已确认选题。生成后可在下方检查并确认个人经历表述。</p>
+        <div id="directWriterDraft" style="display:none;margin-top:12px;padding:10px 12px;background:#faf8f5;border-left:3px solid #8d6e63;white-space:pre-wrap;font-size:14px;line-height:1.6"></div>
+        <div id="directExperienceHint" style="display:none;margin-top:10px;padding:10px 12px;background:#fff8e1;border-left:3px solid #f9a825;font-size:13px;line-height:1.55"></div>
+        <div id="directCriticBox" style="display:none;margin-top:12px;padding:10px 12px;background:#f5f7fa;border-left:3px solid #546e7a;font-size:13px;line-height:1.55"></div>
+      </div>
+    </div>
+    <div id="directFailBox" style="display:none">
+      <p id="directFailMsg" style="color:#c62828;font-size:14px;font-weight:700;line-height:1.5"></p>
+      <button type="button" class="btn btn-ghost" id="directNewTaskBtn" style="margin-top:10px">重新开始</button>
+    </div>
+  </div>
+
+  <!-- 旧机会卡面板保留 DOM id 以免残留脚本空引用，默认永久隐藏 -->
+  <div id="oppPanel" class="card" style="display:none" aria-hidden="true">
+    <p class="hint" id="oppMsg" style="display:none"></p>
+    <div id="oppPackMeta" class="pack-box" style="display:none"></div>
+    <div id="oppList" style="display:none"></div>
+    <button type="button" class="btn" id="useOppBtn" style="display:none" disabled>使用选中机会并生成</button>
+    <button type="button" class="btn btn-ghost" id="skipOppBtn" style="display:none">跳过推荐</button>
+    <div id="feedbackPanel" style="display:none">
+      <div id="feedbackBudget" style="display:none"></div>
+      <textarea id="feedbackText" style="display:none"></textarea>
+      <button type="button" id="fbOpA" style="display:none"></button>
+      <button type="button" id="fbOpB" style="display:none"></button>
+      <button type="button" id="fbOpC" style="display:none"></button>
+      <p class="hint" id="feedbackLimitHint" style="display:none"></p>
+    </div>
+  </div>
+  <button type="button" id="clearOppBtn" style="display:none" aria-hidden="true"></button>
+  </div><!-- workArea -->
+
+  <div id="status"></div>
+</div>
+
+<script>
+(function () {
+  const DRAFT_KEY = 'xhs_research_draft';
+  const MODE_KEY = 'xhs_create_mode';
+  const MAX_FEEDBACK_ROUNDS = 2;
+
+  const params = new URLSearchParams(window.location.search);
+  const handoffIdFromUrl = (params.get('handoff_id') || '').trim();
+  const qCreateMode = (params.get('create_mode') || '').trim();
+  const qMode = (params.get('mode') || '').trim();
+
+  /**
+   * CreatorMemory（Stage 4）使用偏好。
+   * 默认关闭 —— 不开启则后端完全不读取、不注入账号既往经验。
+   * 与 topic_research_core.js 共享同一个 localStorage key。
+   */
+  function readCreatorMemoryPrefs() {
+    try {
+      const raw = localStorage.getItem('xhs_creator_memory_prefs');
+      if (!raw) return { enabled: false, selectedIds: [], directionIds: [] };
+      const obj = JSON.parse(raw);
+      return {
+        enabled: !!obj.enabled,
+        selectedIds: Array.isArray(obj.selectedIds) ? obj.selectedIds : [],
+        directionIds: Array.isArray(obj.directionIds) ? obj.directionIds : [],
+      };
+    } catch (e) {
+      return { enabled: false, selectedIds: [], directionIds: [] };
+    }
+  }
+
+  /**
+   * CreatorReference（外部参考创作者档案）选择状态。
+   * 与 creator_reference.html / topic_research_core.js 共享同一个 localStorage key
+   * （`xhs_creator_reference`），只存 profile_id + version。
+   * 空 → 后端完全不读取、不注入参考创作指导。
+   */
+  function readCreatorReferenceChoice() {
+    try {
+      const raw = localStorage.getItem('xhs_creator_reference');
+      if (!raw) return null;
+      const obj = JSON.parse(raw);
+      const pid = String((obj && obj.profile_id) || '').trim();
+      if (!pid) return null;
+      const ver = obj && obj.version != null && obj.version !== ''
+        ? parseInt(obj.version, 10)
+        : null;
+      return { profile_id: pid, version: isNaN(ver) ? null : ver };
+    } catch (e) {
+      return null;
+    }
+  }
+
+  /** 把当前选中的参考档案写回 localStorage（供其它页面共享同一选择）。 */
+  function writeCreatorReferenceChoice(choice) {
+    try {
+      if (!choice || !choice.profile_id) {
+        localStorage.removeItem('xhs_creator_reference');
+        return;
+      }
+      localStorage.setItem('xhs_creator_reference', JSON.stringify({
+        profile_id: choice.profile_id,
+        version: choice.version == null ? null : choice.version,
+      }));
+    } catch (e) { /* ignore */ }
+  }
+
+  /**
+   * 加载已确认的参考档案到下拉框。
+   * 复用既有 `GET /api/creator-reference/profiles`（不改接口、不新建档案管理体系）。
+   */
+  async function loadCreatorReferenceOptions() {
+    const sel = document.getElementById('creatorReferenceSelect');
+    if (!sel) return;
+    let rows = [];
+    try {
+      const r = await fetch('/api/creator-reference/profiles?limit=100');
+      if (r.ok) {
+        const data = await r.json();
+        rows = Array.isArray(data.profiles) ? data.profiles : [];
+      }
+    } catch (e) {
+      rows = [];
+    }
+    const confirmed = rows.filter(function (m) {
+      return m && m.profile_id && (m.status === 'confirmed');
+    });
+    const saved = readCreatorReferenceChoice();
+    sel.innerHTML = '<option value="">不使用（默认）</option>';
+    confirmed.forEach(function (m) {
+      const opt = document.createElement('option');
+      opt.value = m.profile_id;
+      opt.textContent = (m.profile_name || m.creator_name || m.profile_id) +
+        '（v' + (m.latest_version || 1) + '）';
+      opt.dataset.version = String(m.latest_version || 1);
+      sel.appendChild(opt);
+    });
+    // 恢复上次选择（与 CreatorMemory 开关同一口径：用户显式选择，默认不启用）
+    if (saved) {
+      const opt = Array.prototype.find.call(sel.options, function (o) {
+        return o.value === saved.profile_id;
+      });
+      if (opt) {
+        sel.value = saved.profile_id;
+        if (saved.version != null) opt.dataset.version = String(saved.version);
+      } else {
+        // 已保存的档案不在已确认列表里 → 不自动启用（不静默串用）
+        sel.value = '';
+      }
+    }
+    updateCreatorReferenceHint();
+  }
+
+  /** 参考档案提示文案：说清「只影响写法，不提供事实」。 */
+  function updateCreatorReferenceHint() {
+    const hint = document.getElementById('crHint');
+    const sel = document.getElementById('creatorReferenceSelect');
+    if (!hint || !sel) return;
+    const pid = (sel.value || '').trim();
+    if (!pid) {
+      hint.innerHTML = '留空＝不引用任何外部参考档案。选中后，Writer 会参考该创作者的 <b>写法与组织方式</b>（语气、论证推进、结构模板），不会引用其书目、结论或事实。账号定位与本次素材优先级更高。<a href="/static/creator_reference.html">管理参考档案</a>。';
+      return;
+    }
+    const opt = sel.options[sel.selectedIndex];
+    const name = opt ? opt.textContent : pid;
+    hint.innerHTML = '本次将参考 <b>' + name + '</b> 的<b>写法与组织方式</b>（语气、论证推进、可复用结构）。<br>' +
+      '· 只影响<b>怎么写</b>，不提供任何事实或书目结论；事实仍以本次素材为准。<br>' +
+      '· 账号定位与本次写作要求优先级更高；方法不适用时可以不采用。<br>' +
+      '<a href="/static/creator_reference.html">管理参考档案</a>。';
+  }
+
+  /** 首页 Phase1 分键：quick_research / topic_align 与旧 research 均视为研究/辅助写稿 */
+  function isResearchishMode(m) {
+    return m === 'research' || m === 'quick_research' || m === 'topic_align' || m === 'assisted';
+  }
+
+  /** URL 任务身份优先；localStorage 仅作 UI 辅助，不能覆盖 URL。 */
+  function resolveCreateMode() {
+    if (handoffIdFromUrl) return 'assisted';
+    if (qCreateMode === 'choose' || qCreateMode === 'direct' || qCreateMode === 'assisted') {
+      return qCreateMode;
+    }
+    if (qMode === 'direct') return 'direct';
+    if (isResearchishMode(qMode)) return 'assisted';
+    // 无明确参数：进入方式选择（不因历史 localStorage 跳过）
+    return 'choose';
+  }
+
+  let createMode = resolveCreateMode();
+  let isAssisted = createMode === 'assisted';
+  let isDirect = createMode === 'direct';
+  let isChoose = createMode === 'choose';
+  // 兼容旧结果页/草稿键：research ↔ assisted；保留首页分键不被盖掉
+  let storedCreateMode = '';
+  try { storedCreateMode = localStorage.getItem(MODE_KEY) || ''; } catch (_) {}
+  const legacyModeLabel = isAssisted
+    ? (isResearchishMode(storedCreateMode) && storedCreateMode !== 'assisted'
+        ? storedCreateMode
+        : 'research')
+    : createMode;
+
+  let activeHandoffId = handoffIdFromUrl || '';
+  let handoffRecord = null;
+  let handoffItems = null;
+  let handoffResolveOk = false;
+  let handoffBlocked = false;
+  let handoffSessionId = null;
+  let handoffOppSnapshot = null; // OpportunityCandidate 快照；优先于 preview_id
+  let handoffOppSnapshotStatus = null; // ok | missing | invalid
+  // S7：用户选定的**研究发现快照**（独立于机会快照；并存、互不覆盖）
+  let handoffResearchFindings = null;
+  let alignedIntentContext = '';
+  // B2：Assisted/Handoff 分字段；不靠把纪律并回 task_goal
+  let handoffCreationGoal = '';
+  let handoffResearchRequest = '';
+
+  const crawlRaw = localStorage.getItem('xhs_crawl_result');
+  const hint = document.getElementById('dataHint');
+
+  function readCrawlIntent(raw) {
+    try {
+      const data = JSON.parse(raw);
+      const brief = data.research_brief || {};
+      return {
+        items: data.items,
+        count: data.count || (data.items && data.items.length) || 0,
+        research_subject: (brief.subject || '').trim(),
+        task_goal: (brief.task_goal || '').trim(),
+        content_angle: (brief.content_angle || '').trim(),
+        account_id: (data.account_id || '').trim() || null,
+        material_batches: data.material_batches || null,
+        supplement_meta: data.supplement_meta || null,
+        raw: data,
+      };
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function loadDraft() {
+    try {
+      const raw = localStorage.getItem(DRAFT_KEY);
+      return raw ? JSON.parse(raw) : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function newSessionId() {
+    return 'rs_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 8);
+  }
+
+  function saveDraft(partial) {
+    if (!isAssisted || activeHandoffId) return;
+    const prev = loadDraft() || {};
+    const next = Object.assign({}, prev, partial, {
+      mode: 'research',
+      create_mode: 'assisted',
+      session_id: (partial && partial.session_id) || prev.session_id || researchSessionId,
+      feedback_rounds_used: feedbackRoundsUsed,
+      feedback_history: feedbackHistory,
+      max_feedback_rounds: MAX_FEEDBACK_ROUNDS,
+      updated_at: new Date().toISOString(),
+    });
+    localStorage.setItem(DRAFT_KEY, JSON.stringify(next));
+  }
+
+  var WRITING_CONSTRAINTS_HEADER = '【最终创作要求】';
+
+  function stripWritingConstraintsBlock(goal) {
+    var raw = String(goal || '').trim();
+    if (!raw) return '';
+    if (raw.indexOf(WRITING_CONSTRAINTS_HEADER) === 0) return '';
+    var sep = '\n\n' + WRITING_CONSTRAINTS_HEADER;
+    var idx = raw.indexOf(sep);
+    if (idx >= 0) return raw.slice(0, idx).trim();
+    var sep2 = '\n' + WRITING_CONSTRAINTS_HEADER;
+    var idx2 = raw.indexOf(sep2);
+    if (idx2 >= 0) return raw.slice(0, idx2).trim();
+    return raw;
+  }
+
+  function mergeWritingConstraintsIntoTaskGoal(goal, constraints) {
+    var base = stripWritingConstraintsBlock(goal);
+    var c = String(constraints || '').trim();
+    if (!c) return base;
+    if (!base) return WRITING_CONSTRAINTS_HEADER + '\n' + c;
+    return base + '\n\n' + WRITING_CONSTRAINTS_HEADER + '\n' + c;
+  }
+
+  function splitWritingConstraintsFromGoal(goal) {
+    var raw = String(goal || '').trim();
+    if (!raw) return { goal: '', constraints: '' };
+    if (raw.indexOf(WRITING_CONSTRAINTS_HEADER) === 0) {
+      return {
+        goal: '',
+        constraints: raw.slice(WRITING_CONSTRAINTS_HEADER.length).replace(/^\n+/, '').trim(),
+      };
+    }
+    var sep = '\n\n' + WRITING_CONSTRAINTS_HEADER;
+    var idx = raw.indexOf(sep);
+    if (idx >= 0) {
+      return {
+        goal: raw.slice(0, idx).trim(),
+        constraints: raw.slice(idx + sep.length).replace(/^\n+/, '').trim(),
+      };
+    }
+    return { goal: raw, constraints: '' };
+  }
+
+  // handoff 任务不得把全局 crawl 当权威源
+  const crawlIntent = (!activeHandoffId && crawlRaw) ? readCrawlIntent(crawlRaw) : null;
+  const draft = (isAssisted && !activeHandoffId) ? loadDraft() : null;
+  let researchSessionId = (draft && draft.session_id) || newSessionId();
+  let feedbackRoundsUsed = (draft && draft.feedback_rounds_used) || 0;
+  let feedbackHistory = Array.isArray(draft && draft.feedback_history)
+    ? draft.feedback_history.slice()
+    : [];
+
+  // UI: choose vs work
+  document.getElementById('modeChooseCard').style.display = isChoose ? 'block' : 'none';
+  document.getElementById('workArea').style.display = isChoose ? 'none' : 'block';
+
+  if (!isChoose) {
+    // 已是 quick_research / topic_align 时保留，避免写回笼统 research
+    try {
+      const cur = localStorage.getItem(MODE_KEY) || '';
+      if (!(isAssisted && (cur === 'quick_research' || cur === 'topic_align'))) {
+        localStorage.setItem(MODE_KEY, legacyModeLabel);
+      }
+    } catch (_) {
+      try { localStorage.setItem(MODE_KEY, legacyModeLabel); } catch (__) {}
+    }
+  }
+
+  // Direct Batch1：先研究确认，不展示「试用机会」绕过
+  document.getElementById('directOppCard').style.display = 'none';
+  document.getElementById('researchFlowCard').style.display = isAssisted ? 'block' : 'none';
+  document.getElementById('briefCard').style.display = (!isChoose) ? 'block' : 'none';
+  document.getElementById('writingConstraintsWrap').style.display =
+    (isAssisted || isDirect || !!activeHandoffId) ? 'block' : 'none';
+  var assistedExpWrap = document.getElementById('assistedCreatorExperienceWrap');
+  if (assistedExpWrap) {
+    assistedExpWrap.style.display = (isAssisted || !!activeHandoffId) ? 'block' : 'none';
+  }
+  var directGatePanel = document.getElementById('directGatePanel');
+  if (directGatePanel) directGatePanel.style.display = isDirect ? 'block' : 'none';
+
+  if (isChoose) {
+    document.getElementById('pageTitle').textContent = '开始创作';
+    hint.className = 'info-box';
+    hint.innerHTML =
+      '<span class="mode-badge choose">方式选择</span>请选择直接创作或研究辅助。选题对齐请从首页进入。';
+  } else if (isAssisted) {
+    document.getElementById('pageTitle').textContent = activeHandoffId
+      ? '开始创作 · 研究交接'
+      : '开始创作 · 研究辅助';
+    document.getElementById('submitBtn').textContent = '确认简报并生成文案';
+  } else {
+    document.getElementById('pageTitle').textContent = '开始创作 · 直接创作';
+    document.getElementById('submitBtn').textContent = '分析研究计划';
+  }
+
+  var enableImagesEl = document.getElementById('enableImages');
+  var imageOptionsEl = document.getElementById('imageOptions');
+  function syncImageOptionsVisibility() {
+    if (imageOptionsEl) {
+      imageOptionsEl.style.display = enableImagesEl && enableImagesEl.checked ? 'block' : 'none';
+    }
+  }
+  if (enableImagesEl) {
+    enableImagesEl.addEventListener('change', syncImageOptionsVisibility);
+    syncImageOptionsVisibility();
+  }
+
+  var materialReuseCard = document.getElementById('materialReuseCard');
+  var useStoredEl = document.getElementById('useStoredMaterials');
+  var useDemoEl = document.getElementById('useDemoSample');
+  // Direct：禁止复用全局 xhs_crawl_result；材料卡仅给 assisted
+  if (isAssisted && !activeHandoffId) {
+    if (materialReuseCard) materialReuseCard.style.display = 'block';
+    if (!(crawlIntent && crawlIntent.count) && useStoredEl) {
+      useStoredEl.checked = false;
+    }
+  } else {
+    if (materialReuseCard) materialReuseCard.style.display = 'none';
+    if (useStoredEl) useStoredEl.checked = false;
+    if (isDirect && useDemoEl) useDemoEl.checked = false;
+  }
+
+  var backEl = document.getElementById('backToMaterials');
+  if (backEl) {
+    if (isAssisted && !activeHandoffId && crawlIntent) {
+      backEl.href = '/static/crawl_results.html';
+      backEl.textContent = '← 返回采集结果';
+    } else {
+      backEl.href = '/static/index.html';
+      backEl.textContent = '← 返回首页';
+    }
+  }
+
+  if (!activeHandoffId && crawlIntent && crawlIntent.account_id) {
+    document.getElementById('accountId').value = crawlIntent.account_id;
+  }
+  if (draft && draft.account_id) {
+    document.getElementById('accountId').value = draft.account_id;
+  }
+  // CreatorMemory 开关：恢复上次选择（默认关闭）
+  // Stage 5.4：**不得**通过 URL 参数自动开启（修正 C）—— 只在用户手动勾选后生效。
+  (function restoreCreatorMemoryToggle() {
+    const el = document.getElementById('useCreatorMemory');
+    if (!el) return;
+    const prefs = readCreatorMemoryPrefs();
+    el.checked = !!prefs.enabled;
+  })();
+
+  // ─────────────────────────────────────────────────────────
+  // Stage 5.4：账号上下文条 + 内容方向 + 未绑定提示
+  // ─────────────────────────────────────────────────────────
+  // 边界：
+  //  · 账号下拉复用 AccountContext（与 5.1/5.2 同一套逻辑与同一个 localStorage key）
+  //  · 方向 id 必须来自真实分析结果，不用方向名顶替，不由后端推断
+  //  · 方向可以为空 —— 空方向不阻断独立创作（只是不注入方向级经验）
+  //  · 未绑定账号时显式提示，**不伪造注入成功**
+  var writerDirectionIds = [];
+  var writerAnalysisId = '';
+  var writerAccountBound = false;
+
+  /** 把账号上下文条的选择同步到隐藏的 accountId（唯一取值载体）。 */
+  function syncAccountIdFromContext() {
+    var el = document.getElementById('accountId');
+    if (!el) return;
+    var aid = (window.AccountContext.getAccountId() || '').trim();
+    el.value = aid || '';
+    var acct = window.AccountContext.currentAccount();
+    writerAccountBound = !!(acct && acct.bound);
+    updateCreatorMemoryHint();
+  }
+
+  /**
+   * CreatorMemory 开关的说明文案。
+   * 未绑定账号时必须说清「不会生效」—— 不能让用户以为开了就能用。
+   */
+  function updateCreatorMemoryHint() {
+    var hint = document.getElementById('cmHint');
+    if (!hint) return;
+    var cb = document.getElementById('useCreatorMemory');
+    var checked = !!(cb && cb.checked);
+    var acct = window.AccountContext.currentAccount();
+    var aid = (window.AccountContext.getAccountId() || '').trim();
+    var accountIdHint = document.getElementById('accountIdHint');
+
+    if (accountIdHint) {
+      accountIdHint.textContent = acct && acct.bound && acct.simulated
+        ? '当前账号 YAML：' + acct.account_id + '（模拟档案 · 仅风格/方向参考，非你本人身份）'
+        : (acct && acct.bound
+            ? '当前账号 YAML：' + acct.account_id + '（CreatorMemory 已绑定 · 仅风格/方向参考）'
+            : (aid
+                ? '当前账号 YAML：' + aid + '（未绑定经验 · 仅风格/方向参考，不主导本次题材）'
+                : '当前未选择账号 YAML（默认）。需要时再在左侧点选。'));
+    }
+
+    if (!acct) {
+      hint.innerHTML = '关闭（默认）＝不引用任何既往经验。开启后按当前账号与内容方向匹配 <b>已确认</b>的经验；<a href="/static/creator_memory.html">管理经验</a>。未绑定账号的经验空间不会生效。';
+      return;
+    }
+    if (acct.bound && acct.simulated) {
+      // 模拟身份：措辞必须与真实账号明确区分
+      hint.innerHTML = (checked
+        ? '<b style="color:#b26a00">已开启（模拟身份）</b>：将按当前账号与所选内容方向匹配 <b>已确认</b>的<b>模拟环境</b>经验。'
+        : '<b style="color:#b26a00">当前为模拟身份</b>：该账号的经验空间属于模拟创作者环境，'
+          + '只包含模拟环境内的经验，不代表真实账号的经营结论。')
+        + ' <a href="/static/creator_memory.html">管理经验</a>';
+      return;
+    }
+    if (!acct.bound) {
+      hint.innerHTML = '<b style="color:#b26a00">当前账号「' + window.AccountContext.esc(acct.account_id) + '」未绑定 CreatorMemory</b> —— '
+        + '勾选后<b>不会注入任何经验</b>（未绑定账号没有长期经验空间）。'
+        + '如需使用，请先在账号档案中确认并填写 owner_account_key。'
+        + ' <a href="/static/creator_memory.html">管理经验</a>';
+      return;
+    }
+    hint.innerHTML = (checked
+      ? '已开启：将按当前账号与所选内容方向匹配 <b>已确认</b>的经验。'
+      : '关闭（默认）＝不引用任何既往经验。')
+      + ' <a href="/static/creator_memory.html">管理经验</a>';
+  }
+
+  /** 载入方向：优先 URL 接力，其次上次偏好。方向为空不报错。 */
+  function loadWriterDirections() {
+    var box = document.getElementById('dirBox');
+    if (!box) return Promise.resolve([]);
+    writerAnalysisId = window.DirectionPicker.parseAnalysisIdFromQuery(location.search);
+    var fromUrl = window.DirectionPicker.parseDirectionIdsFromQuery(location.search);
+
+    var analysisId = writerAnalysisId;
+    if (!analysisId) {
+      // 没有分析上下文 → 方向留空，独立创作不受影响
+      box.innerHTML = '<p class="hint">没有分析上下文时方向留空 —— 不影响独立创作。</p>';
+      writerDirectionIds = [];
+      return Promise.resolve([]);
+    }
+    return window.DirectionPicker.fetchDirections(analysisId).then(function (res) {
+      if (!res.ok) {
+        box.innerHTML = '<p class="hint">方向暂不可获取（' + window.DirectionPicker.esc(res.error || '未知错误') + '）—— 方向留空不影响写稿。</p>';
+        writerDirectionIds = [];
+        return [];
+      }
+      if (!res.directions.length) {
+        box.innerHTML = '<p class="hint">本次分析未归纳出内容方向 —— 方向留空不影响写稿。</p>';
+        writerDirectionIds = [];
+        return [];
+      }
+      // URL 带来的 id 只保留真实存在于本次分析里的（不得凭空注入 id）
+      var valid = res.directions.map(function (d) { return d.direction_id; });
+      var selected = fromUrl.filter(function (id) { return valid.indexOf(id) >= 0; });
+      writerDirectionIds = selected;
+      window.DirectionPicker.renderDirectionPicker(box, {
+        directions: res.directions,
+        selected: selected,
+        emptyHint: '没有分析上下文时方向留空 —— 不影响独立创作。',
+        onChange: function (ids) {
+          writerDirectionIds = ids;
+          window.DirectionPicker.saveDirectionIds(ids);
+          updateDirectionSummary();
+        },
+      });
+      updateDirectionSummary();
+      return res.directions;
+    });
+  }
+
+  function updateDirectionSummary() {
+    var box = document.getElementById('dirBox');
+    if (!box) return;
+    var n = (writerDirectionIds || []).length;
+    var note = document.createElement('p');
+    note.className = 'hint';
+    note.style.margin = '4px 0 0';
+    note.textContent = n
+      ? ('已选 ' + n + ' 个方向 —— 写稿时只注入方向匹配的经验。')
+      : ('未选方向 —— 只匹配账号级经验，方向级经验不会注入。');
+    box.appendChild(note);
+  }
+
+  /** 挂载账号上下文条（Stage 5.4 复用 5.1 组件）。 */
+  function mountWriterAccountContext() {
+    var host = document.getElementById('accountContext');
+    // 草稿 / 采集接力指定的账号 —— 必须在挂载**之前**记下，
+    // 否则会被上下文条的默认选择覆盖。
+    var el = document.getElementById('accountId');
+    var wanted = el && el.value ? el.value.trim() : '';
+    if (!host) { syncAccountIdFromContext(); return Promise.resolve(null); }
+    return window.AccountContext.mount('accountContext', {
+      variant: 'rail',
+      emptyLabel: '默认无 YAML',
+      taskLabel: null,   // Writer 不展示 Module B 数据身份（按评审边界）
+      nextAction: null,
+      onAccountChange: function () {
+        syncAccountIdFromContext();
+        persistBriefFromInputs();
+      },
+    }).then(function () {
+      // 若接力/草稿指定的账号**确实存在于 YAML 列表** → 切到它；
+      // 不存在则保留上下文条的当前选择（不写入不存在的账号 id）。
+      if (wanted) {
+        var exists = window.AccountContext.currentAccount();
+        var accounts = [];
+        try { accounts = window.AccountContext.accounts || []; } catch (e) { /* ignore */ }
+        var inList = accounts.some(function (a) { return a.account_id === wanted; });
+        if (inList && wanted !== (window.AccountContext.getAccountId() || '').trim()) {
+          window.AccountContext.setAccountId(wanted);
+        }
+      }
+      syncAccountIdFromContext();
+      return host;
+    });
+  }
+
+  if (!isChoose && !activeHandoffId) {
+    document.getElementById('briefSubject').value =
+      (draft && draft.research_subject) ||
+      (isAssisted && crawlIntent && crawlIntent.research_subject) ||
+      '';
+    var rawGoal =
+      (draft && draft.task_goal) ||
+      (isAssisted && crawlIntent && crawlIntent.task_goal) ||
+      '';
+    var splitGoal = splitWritingConstraintsFromGoal(rawGoal);
+    document.getElementById('briefGoal').value = splitGoal.goal;
+    document.getElementById('briefAngle').value =
+      (draft && draft.content_angle) ||
+      (isAssisted && crawlIntent && crawlIntent.content_angle) ||
+      '';
+    const wcEl = document.getElementById('writingConstraints');
+    if (wcEl) {
+      var fromDraft = (draft && draft.writing_constraints) || '';
+      wcEl.value = fromDraft || splitGoal.constraints || '';
+    }
+    const fbText = document.getElementById('feedbackText');
+    if (fbText && draft && draft.feedback_text) fbText.value = draft.feedback_text;
+    if (draft && draft.pending_supplement && draft.pending_supplement.completed) {
+      saveDraft({ pending_supplement: null });
+    }
+  }
+
+  // ── Stage 5.4 初始化：账号上下文条 + 内容方向 ──
+  // 顺序：先挂账号（得到绑定状态），再载入方向。
+  mountWriterAccountContext().then(function () {
+    return loadWriterDirections();
+  }).then(function () {
+    updateCreatorMemoryHint();
+  });
+
+  // ── CreatorReference：加载已确认档案到下拉，并绑定变更事件 ──
+  // 选择状态复用 localStorage（xhs_creator_reference），与 creator_reference.html 同一份。
+  loadCreatorReferenceOptions();
+  (function bindCreatorReferenceSelect() {
+    var sel = document.getElementById('creatorReferenceSelect');
+    if (!sel) return;
+    sel.addEventListener('change', function () {
+      var pid = (sel.value || '').trim();
+      if (!pid) {
+        writeCreatorReferenceChoice(null);
+        updateCreatorReferenceHint();
+        return;
+      }
+      var opt = sel.options[sel.selectedIndex];
+      var ver = opt ? parseInt(opt.dataset.version || '', 10) : null;
+      writeCreatorReferenceChoice({
+        profile_id: pid,
+        version: isNaN(ver) ? null : ver,
+      });
+      updateCreatorReferenceHint();
+    });
+  })();
+
+  // 开关变化 → 更新未绑定 / 已绑定说明
+  (function bindCreatorMemoryToggle() {
+    var cb = document.getElementById('useCreatorMemory');
+    if (!cb) return;
+    cb.addEventListener('change', function () {
+      updateCreatorMemoryHint();
+      var prefs = readCreatorMemoryPrefs();
+      prefs.enabled = cb.checked;
+      prefs.directionIds = writerDirectionIds.slice();
+      try {
+        localStorage.setItem('xhs_creator_memory_prefs', JSON.stringify({
+          enabled: !!prefs.enabled,
+          selectedIds: Array.isArray(prefs.selectedIds) ? prefs.selectedIds : [],
+          directionIds: writerDirectionIds.slice(),
+        }));
+      } catch (e) { /* ignore */ }
+    });
+  })();
+
+  // 账号变更（无论来自下拉还是程序化 setAccountId）→ 同步 accountId 与提示文案。
+  // 组件只负责重绘自身，业务副作用在这里统一处理。
+  window.addEventListener(window.AccountContext.EVENT, function () {
+    syncAccountIdFromContext();
+    persistBriefFromInputs();
+  });
+
+  function refreshDataHint() {
+    if (isChoose) return;
+    if (activeHandoffId) {
+      if (handoffBlocked) {
+        hint.className = 'info-box error';
+        hint.innerHTML =
+          '<span class="mode-badge handoff">选题带来</span>参考材料解析失败，已暂停写稿。不会改用旧采集或演示样本。请返回选题对齐，或退出改直接创作。';
+        return;
+      }
+      hint.className = 'info-box handoff';
+      hint.innerHTML =
+        '<span class="mode-badge handoff">选题带来</span>已带入参考材料 ' +
+        ((handoffItems && handoffItems.length) || 0) +
+        ' 条，将按它们写稿（不会改用别的旧采集缓存）。';
+      return;
+    }
+
+    const modeBadge = isAssisted
+      ? '<span class="mode-badge research">带着材料写</span>'
+      : '<span class="mode-badge direct">直接创作</span>';
+    hint.className = 'info-box' + (isAssisted ? ' research' : '');
+    const useStored = !!(useStoredEl && useStoredEl.checked);
+    const useDemo = !!(useDemoEl && useDemoEl.checked);
+
+    if (useDemo) {
+      hint.innerHTML = modeBadge + '已勾选<strong>演示样本</strong>写稿。';
+      return;
+    }
+
+    if (isAssisted) {
+      if (crawlIntent && crawlIntent.count && useStored) {
+        hint.innerHTML =
+          modeBadge +
+          '将用本机已保存的 ' +
+          crawlIntent.count +
+          ' 条笔记写稿。无材料时可' +
+          '<a href="/static/crawl.html?mode=research" style="color:#D4722A;font-weight:800">去采集</a>或从选题对齐带过来。';
+      } else {
+        hint.innerHTML =
+          modeBadge +
+          '还没有绑定采集材料。可<a href="/static/crawl.html?mode=research" style="color:#D4722A;font-weight:800">去采集</a>，' +
+          '或只填主题直接写；也可先走选题对齐再回来。';
+      }
+      return;
+    }
+
+    // Direct Batch1：不读、不复用 xhs_crawl_result；先意图确认再采集
+    hint.innerHTML =
+      modeBadge +
+      '已有主题的<strong>研究驱动创作</strong>：先分析并确认研究计划，再启动<strong>本次</strong>采集。' +
+      '<strong>不会</strong>复用本机旧采集缓存，也不会 theme_only 直写。';
+  }
+
+  const statusEl = document.getElementById('status');
+  function setStatus(type, msg) {
+    statusEl.className = type;
+    statusEl.innerHTML = msg;
+    statusEl.style.display = 'block';
+  }
+
+  function escapeHtml(s) {
+    return String(s)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  let pendingForm = null;
+  let oppPreviewId = null;
+  let selectedOppIndex = null;
+  let skippedOpportunity = false;
+  let lastPreviewPayload = null;
+
+  if (isAssisted && draft && !activeHandoffId) {
+    if (draft.opportunity_preview_id) oppPreviewId = draft.opportunity_preview_id;
+    if (draft.skipped_opportunity) {
+      skippedOpportunity = true;
+      selectedOppIndex = null;
+    } else if (draft.selected_opportunity_index != null) {
+      selectedOppIndex = draft.selected_opportunity_index;
+      skippedOpportunity = false;
+    }
+    if (draft.preview_snapshot) {
+      lastPreviewPayload = draft.preview_snapshot;
+      renderOpportunities(draft.preview_snapshot, { restoreSelection: true });
+      document.getElementById('clearOppBtn').style.display = 'block';
+      setStatus('running', '已从本地草稿恢复候选预览。');
+    }
+  }
+
+  if (isAssisted && draft && draft.pending_supplement && draft.pending_supplement.failed) {
+    setStatus(
+      'error',
+      '❌ 上一轮补充检索未获得新材料（' +
+        (draft.pending_supplement.fail_reason || 'unknown') +
+        '）。未伪装为已完成新研究。'
+    );
+  }
+
+  function claimLabel(ct) {
+    if (ct === 'observed_fact') return '直接观察 observed_fact';
+    if (ct === 'hypothesis') return '待验证假设 hypothesis';
+    return '解释性判断 interpretation';
+  }
+
+  function readWritingConstraints() {
+    if (!(isAssisted || isDirect || activeHandoffId)) return '';
+    var el = document.getElementById('writingConstraints');
+    return el ? el.value.trim() : '';
+  }
+
+  function shouldUseStoredMaterials() {
+    // Direct 永不读取全局 xhs_crawl_result
+    if (isDirect) return false;
+    if (activeHandoffId) return false;
+    if (useDemoEl && useDemoEl.checked) return false;
+    if (!(crawlIntent && crawlIntent.items && crawlIntent.items.length)) return false;
+    if (isAssisted) return !!(useStoredEl ? useStoredEl.checked : true);
+    return false;
+  }
+
+  function readBriefFields() {
+    var goalEl = document.getElementById('briefGoal');
+    var goalVal = goalEl ? goalEl.value.trim() : '';
+    var legacyGoal = goalEl && goalEl.dataset
+      ? String(goalEl.dataset.legacyTaskGoal || '').trim()
+      : '';
+    var cGoal = String(handoffCreationGoal || '').trim();
+    // Handoff 有 creation_goal 时：输入框展示/编辑创作目标；兼容 task_goal 走 legacy
+    if (cGoal) {
+      return {
+        research_subject: document.getElementById('briefSubject').value.trim(),
+        task_goal: legacyGoal || cGoal,
+        creation_goal: goalVal || cGoal,
+        research_request: String(handoffResearchRequest || '').trim(),
+        content_angle: document.getElementById('briefAngle').value.trim(),
+        writing_constraints: readWritingConstraints(),
+      };
+    }
+    return {
+      research_subject: document.getElementById('briefSubject').value.trim(),
+      task_goal: goalVal,
+      creation_goal: '',
+      research_request: String(handoffResearchRequest || '').trim(),
+      content_angle: document.getElementById('briefAngle').value.trim(),
+      writing_constraints: readWritingConstraints(),
+    };
+  }
+
+  function updateFeedbackBudgetUI() {
+    const el = document.getElementById('feedbackBudget');
+    const hintEl = document.getElementById('feedbackLimitHint');
+    const opA = document.getElementById('fbOpA');
+    const opB = document.getElementById('fbOpB');
+    if (!el) return;
+    const left = Math.max(0, MAX_FEEDBACK_ROUNDS - feedbackRoundsUsed);
+    el.textContent =
+      '研究反馈：已用 ' +
+      feedbackRoundsUsed +
+      ' / 最多 ' +
+      MAX_FEEDBACK_ROUNDS +
+      ' 次（剩余 ' +
+      left +
+      '）· 会话 ' +
+      String(researchSessionId).slice(0, 12);
+    const exhausted = feedbackRoundsUsed >= MAX_FEEDBACK_ROUNDS;
+    el.className = exhausted ? 'exhausted' : '';
+    if (hintEl) hintEl.style.display = exhausted ? 'block' : 'none';
+    if (opA) opA.disabled = exhausted;
+    if (opB) opB.disabled = exhausted;
+  }
+
+  function persistBriefFromInputs() {
+    if (!isAssisted || activeHandoffId) return;
+    const b = readBriefFields();
+    const fbEl = document.getElementById('feedbackText');
+    saveDraft({
+      research_subject: b.research_subject,
+      task_goal: b.task_goal,
+      content_angle: b.content_angle,
+      writing_constraints: b.writing_constraints,
+      account_id: document.getElementById('accountId').value.trim() || null,
+      opportunity_preview_id: oppPreviewId,
+      selected_opportunity_index: skippedOpportunity ? null : selectedOppIndex,
+      skipped_opportunity: !!skippedOpportunity,
+      preview_snapshot: lastPreviewPayload,
+      feedback_text: fbEl ? fbEl.value : '',
+      feedback_rounds_used: feedbackRoundsUsed,
+      feedback_history: feedbackHistory,
+      session_id: researchSessionId,
+    });
+    updateFeedbackBudgetUI();
+  }
+
+  ['briefSubject', 'briefGoal', 'briefAngle', 'writingConstraints', 'accountId'].forEach((id) => {
+    const el = document.getElementById(id);
+    if (el) {
+      el.addEventListener('change', persistBriefFromInputs);
+      el.addEventListener('blur', persistBriefFromInputs);
+    }
+  });
+
+  function renderPackMeta(preview) {
+    const box = document.getElementById('oppPackMeta');
+    const lims = preview.limitations || [];
+    const facts = preview.observed_facts || [];
+    const deg = preview.degraded || [];
+    if (!lims.length && !facts.length && !deg.length) {
+      box.style.display = 'none';
+      box.innerHTML = '';
+      return;
+    }
+    let html = '';
+    if (deg.length) {
+      html += `<div><strong>降级标记：</strong>${escapeHtml(deg.slice(0, 4).join('；'))}</div>`;
+    }
+    if (lims.length) {
+      html += `<div style="margin-top:6px"><strong>证据局限 / 缺口：</strong><ul style="margin:4px 0 0 16px">` +
+        lims.slice(0, 6).map((x) => `<li>${escapeHtml(x)}</li>`).join('') +
+        `</ul></div>`;
+    }
+    if (facts.length) {
+      html += `<div style="margin-top:6px"><strong>材料中可观察事实（非普遍结论）：</strong><ul style="margin:4px 0 0 16px">` +
+        facts.slice(0, 6).map((x) => `<li>${escapeHtml(x)}</li>`).join('') +
+        `</ul></div>`;
+    }
+    box.innerHTML = html;
+    box.style.display = 'block';
+  }
+
+  function renderOpportunities(preview, opts) {
+    opts = opts || {};
+    const list = document.getElementById('oppList');
+    const panel = document.getElementById('oppPanel');
+    const msg = document.getElementById('oppMsg');
+    oppPreviewId = preview.preview_id;
+    lastPreviewPayload = preview;
+    if (!opts.restoreSelection) {
+      selectedOppIndex = null;
+      skippedOpportunity = false;
+      document.getElementById('useOppBtn').disabled = true;
+    }
+    list.innerHTML = '';
+    msg.textContent = preview.message || '';
+    if (preview.degraded && preview.degraded.length) {
+      msg.textContent += '（降级：' + preview.degraded.slice(0, 3).join(', ') + '）';
+    }
+    renderPackMeta(preview);
+
+    const opps = preview.opportunities || [];
+    if (!opps.length) {
+      msg.textContent += ' 当前无可用候选；可跳过推荐，仅用简报与素材写稿。';
+    }
+
+    opps.forEach((o) => {
+      const card = document.createElement('div');
+      card.className = 'opp-card';
+      card.dataset.index = String(o.index);
+      const strength = o.evidence_strength || 'medium';
+      const weakWarn = strength === 'weak'
+        ? '<div class="claim-note" style="color:#b36a00">证据偏弱，请勿当作普遍共识。</div>'
+        : '';
+      const evHtml = (o.evidence || []).slice(0, 4).map((e) => {
+        const nid = (e.note_id || '').slice(0, 16);
+        const src = (e.note_title || nid || '笔记').slice(0, 24);
+        const idPart = nid ? ` id=${escapeHtml(nid)}${nid.length >= 16 ? '…' : ''}` : '';
+        return `<div>· [${escapeHtml(src)}|${escapeHtml(e.kind || 'comment')}${idPart}] ${escapeHtml((e.text || '').slice(0, 120))}</div>`;
+      }).join('');
+      card.innerHTML =
+        `<div class="opp-title">${escapeHtml(o.title || '')}</div>` +
+        `<div class="opp-meta">` +
+        `<span class="opp-badge ${strength}">证据 ${escapeHtml(strength)}</span>` +
+        `<span class="opp-badge">${escapeHtml(claimLabel(o.claim_type))}</span>` +
+        `</div>` +
+        `<div class="opp-need"><strong>受众需求：</strong>${escapeHtml(o.audience_need || '—')}</div>` +
+        (o.novelty ? `<div class="opp-need"><strong>推荐理由 / 新增价值：</strong>${escapeHtml(o.novelty)}</div>` : '') +
+        (o.limitations ? `<div class="claim-note">本条局限：${escapeHtml(o.limitations)}</div>` : '') +
+        weakWarn +
+        (evHtml ? `<div class="opp-ev">${evHtml}</div>` : '<div class="claim-note">无可回溯证据摘录</div>');
+      card.addEventListener('click', () => {
+        list.querySelectorAll('.opp-card').forEach((c) => c.classList.remove('selected'));
+        card.classList.add('selected');
+        selectedOppIndex = parseInt(card.dataset.index, 10);
+        skippedOpportunity = false;
+        document.getElementById('useOppBtn').disabled = false;
+        if (isAssisted) {
+          const angleEl = document.getElementById('briefAngle');
+          if (angleEl && !angleEl.value.trim() && o.title) {
+            angleEl.value = o.title.slice(0, 80);
+          }
+        }
+        persistBriefFromInputs();
+      });
+      if (opts.restoreSelection && selectedOppIndex != null && Number(o.index) === Number(selectedOppIndex)) {
+        card.classList.add('selected');
+        document.getElementById('useOppBtn').disabled = false;
+      }
+      list.appendChild(card);
+    });
+    panel.style.display = 'block';
+    document.getElementById('clearOppBtn').style.display = isAssisted ? 'block' : 'none';
+    const fbPanel = document.getElementById('feedbackPanel');
+    if (fbPanel) fbPanel.style.display = isAssisted && !activeHandoffId ? 'block' : 'none';
+    updateFeedbackBudgetUI();
+    persistBriefFromInputs();
+    panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+
+  function resolveMaterialPlan() {
+    if (isDirect) {
+      return {
+        error:
+          'Direct 须先完成研究计划确认并完成本次采集（Batch 1 已阻断 theme_only / 旧缓存写稿）。',
+      };
+    }
+    if (activeHandoffId) {
+      if (!handoffResolveOk || !handoffItems || !handoffItems.length) {
+        return { error: '选题带来的材料不可用，已阻止写稿。不会改用旧缓存或演示样本。' };
+      }
+      return { material_source: 'items', items: handoffItems, use_stored_materials: false };
+    }
+    if (useDemoEl && useDemoEl.checked) {
+      return { material_source: 'demo_sample', items: undefined, use_stored_materials: false };
+    }
+    if (shouldUseStoredMaterials()) {
+      return {
+        material_source: 'items',
+        items: crawlIntent.items,
+        use_stored_materials: true,
+      };
+    }
+    return { material_source: 'theme_only', items: undefined, use_stored_materials: false };
+  }
+
+  function collectForm() {
+    const brief = readBriefFields();
+    // B2：task_goal 保持兼容原文；writing_constraints / creation_goal /
+    // research_request 分字段传递，不再把纪律拼回 task_goal。
+    const mat = resolveMaterialPlan();
+    return {
+      audience: document.getElementById('audience').value.trim() || '大学生女性',
+      tone: document.getElementById('tone').value,
+      topicCount: parseInt(document.getElementById('topicCount').value) || 1,
+      contentCount: parseInt(document.getElementById('contentCount').value) || 1,
+      enableImages: !!(enableImagesEl && enableImagesEl.checked),
+      imageCount: parseInt(document.getElementById('imageCount').value) || 1,
+      isOriginal: document.getElementById('isOriginal').value === 'true',
+      visibility: document.getElementById('visibility').value,
+      account_id: document.getElementById('accountId').value.trim() || null,
+      items: mat.items,
+      material_source: mat.material_source,
+      material_error: mat.error || null,
+      research_subject: brief.research_subject,
+      task_goal: brief.task_goal,
+      creation_goal: brief.creation_goal || '',
+      research_request: brief.research_request || '',
+      content_angle: brief.content_angle,
+      writing_constraints: brief.writing_constraints || '',
+      tryOpp: false,
+      use_stored_materials: !!mat.use_stored_materials,
+      use_creator_memory: !!(document.getElementById('useCreatorMemory') || {}).checked,
+    };
+  }
+
+  function buildOppOptsForRun() {
+    if (skippedOpportunity) return null;
+    if (oppPreviewId != null && selectedOppIndex != null) {
+      return { preview_id: oppPreviewId, index: selectedOppIndex };
+    }
+    return null;
+  }
+
+  async function persistHumanFeedback(payload) {
+    try {
+      if (!payload || !payload.account_id) return;
+      await fetch('/agent/human-feedback', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          account_id: payload.account_id,
+          research_subject: payload.research_subject || '',
+          content_angle: payload.content_angle || '',
+          task_goal: payload.task_goal || '',
+          feedback_type: payload.feedback_type || 'reorganize',
+          reason: payload.reason || '',
+          preview_id: payload.preview_id || null,
+          selected_opportunity_index: payload.selected_opportunity_index != null
+            ? payload.selected_opportunity_index
+            : null,
+          opportunity_title: payload.opportunity_title || null,
+          session_id: researchSessionId || null,
+        }),
+      });
+    } catch (_e) { /* ignore */ }
+  }
+
+  function buildResultsUrl() {
+    var qs = new URLSearchParams();
+    qs.set('create_mode', createMode === 'choose' ? 'direct' : createMode);
+    // 兼容旧结果页读取 mode=
+    qs.set('mode', legacyModeLabel === 'choose' ? 'direct' : legacyModeLabel);
+    if (activeHandoffId) qs.set('handoff_id', activeHandoffId);
+    return '/static/generate_results.html?' + qs.toString();
+  }
+
+  function hasAssistedCreationCommitment(form) {
+    if (form && String(form.creation_goal || '').trim()) return true;
+    if (handoffOppSnapshot && String(handoffOppSnapshot.title || '').trim()) return true;
+    if (alignedIntentContext && (
+      alignedIntentContext.indexOf('敲定方向：') >= 0 ||
+      alignedIntentContext.indexOf('最终确认的创作承诺') >= 0 ||
+      alignedIntentContext.indexOf('用户已对齐创作意向') >= 0
+    )) return true;
+    return false;
+  }
+
+  async function runGenerate(form, oppOpts) {
+    if (form.material_error) {
+      setStatus('error', form.material_error);
+      return;
+    }
+    // B2.3：Assisted / handoff 写稿前端准入（后端仍会再检）
+    if ((isAssisted || activeHandoffId) && !hasAssistedCreationCommitment(form)) {
+      setStatus(
+        'error',
+        'Assisted 写稿需要先确认创作方向。纯研究或未确认方向时请返回选题研讨；Direct 独立写稿不受影响。'
+      );
+      return;
+    }
+    if (form.material_source === 'theme_only') {
+      if (!form.research_subject && !form.task_goal) {
+        setStatus('error', '主题直创需要填写主题或创作目标；不会自动改用演示样本。');
+        return;
+      }
+    }
+
+    const btn = document.getElementById('submitBtn');
+    btn.disabled = true;
+    const useBtn = document.getElementById('useOppBtn');
+    const skipBtn = document.getElementById('skipOppBtn');
+    if (useBtn) useBtn.disabled = true;
+    if (skipBtn) skipBtn.disabled = true;
+
+    const fbNote = ((document.getElementById('feedbackText') || {}).value || '').trim();
+    const body = {
+      audience: form.audience,
+      tone: form.tone,
+      topic_count: form.topicCount,
+      content_count_per_topic: form.contentCount,
+      material_source: form.material_source,
+      research_subject: form.research_subject,
+      task_goal: form.task_goal,
+      content_angle: form.content_angle,
+      account_id: form.account_id,
+      enable_content_opportunities: false,
+      human_feedback_note: isAssisted && !activeHandoffId ? fbNote : '',
+      skipped_opportunity: !!(isAssisted && skippedOpportunity && !(oppOpts && oppOpts.preview_id != null)),
+    };
+    if (form.creation_goal) body.creation_goal = form.creation_goal;
+    if (form.research_request) body.research_request = form.research_request;
+    // CreatorMemory（Stage 4）：用户主动开启才引用账号既往经验。
+    // 默认关闭 → 后端完全不读取、不注入。
+    const cmPrefs = readCreatorMemoryPrefs();
+    const cmEnabled = !!(form.use_creator_memory || (cmPrefs && cmPrefs.enabled));
+    if (cmEnabled) {
+      body.use_creator_memory = true;
+      const selIds = (cmPrefs && cmPrefs.selectedIds) || [];
+      if (selIds.length) body.selected_memory_ids = selIds.slice();
+      // Stage 5.4：方向 id 来自本次分析的真实方向（writerDirectionIds）。
+      // 页面没有方向上下文时退回上次偏好；都没有 → 不传（方向级经验不注入）。
+      const dirIds = (writerDirectionIds && writerDirectionIds.length)
+        ? writerDirectionIds
+        : ((cmPrefs && cmPrefs.directionIds) || []);
+      if (dirIds.length) body.current_direction_ids = dirIds.slice();
+      // 记录本次选择，供选题研究侧共用
+      try {
+        localStorage.setItem(
+          'xhs_creator_memory_prefs',
+          JSON.stringify({
+            enabled: true,
+            selectedIds: selIds,
+            directionIds: dirIds,
+          })
+        );
+      } catch (e) { /* ignore */ }
+    }
+    // CreatorReference：用户明确选择的外部参考创作者档案。
+    // 未选择（默认）→ 后端完全不读取、不注入任何参考创作指导。
+    const crChoice = readCreatorReferenceChoice();
+    if (crChoice) {
+      body.creator_reference_profile_id = crChoice.profile_id;
+      if (crChoice.version != null) body.creator_reference_version = crChoice.version;
+    }
+    if (form.material_source === 'items') {
+      body.items = form.items;
+    }
+    // demo_sample / theme_only：不传 items，避免旧语义回退猜测
+    // handoff 快照优先：注入 selected_opportunity_snapshot，不再依赖 preview TTL
+    if (activeHandoffId && handoffOppSnapshot && handoffOppSnapshot.title) {
+      body.selected_opportunity_snapshot = handoffOppSnapshot;
+      body.skipped_opportunity = false;
+    } else if (oppOpts && oppOpts.preview_id != null && oppOpts.index != null) {
+      body.opportunity_preview_id = oppOpts.preview_id;
+      body.selected_opportunity_index = oppOpts.index;
+      body.skipped_opportunity = false;
+    } else if (activeHandoffId && !handoffOppSnapshot) {
+      // 旧 handoff / 快照缺失：不伪装机会；不传失效 preview_id
+      body.skipped_opportunity = true;
+    }
+    // S7：透传用户选定的**研究发现快照**（独立于机会快照；两者并存）。
+    // ⚠️ 与 selected_opportunity_snapshot 互不影响 ——
+    //    缺省不传 ⇒ 后端不注入研究结论块（行为与改动前一致）。
+    if (handoffResearchFindings && handoffResearchFindings.findings.length) {
+      body.research_findings_snapshot = handoffResearchFindings;
+    }
+    if (alignedIntentContext) {
+      body.aligned_intent_context = alignedIntentContext;
+    }
+    // 创作核心接线（项目二对齐）：用户确认的硬约束显式传递。
+    // 与 opportunity_summary（选题背景）语义分离，不合并成一个模糊文本字段。
+    if (form.writing_constraints) {
+      body.writing_constraints = form.writing_constraints;
+    }
+    // 正式 Agent/assisted 创作入口启用共享创作核心：
+    // ExpressionStrategy → Writer → Critic。
+    // 服务端对快照/已选机会/aligned_intent 也会强制开启；此处显式传 True 避免依赖调用方遗漏。
+    if (isAssisted || activeHandoffId) {
+      body.enable_creation_core = true;
+      // B2.3：Assisted 入口标记；后端据此做创作承诺准入（不误伤 Direct）
+      body.assisted_entry = true;
+    }
+    // 任务级虚构授权 + 真实经历（与 Direct 同字段语义）
+    var allowFictionalEl = document.getElementById('allowFictionalExperience');
+    body.allow_fictional_experience = !allowFictionalEl || !!allowFictionalEl.checked;
+    var assistedExpEl = document.getElementById('assistedCreatorExperience');
+    var assistedExp = assistedExpEl ? (assistedExpEl.value || '').trim() : '';
+    if (assistedExp) body.creator_experience = assistedExp;
+
+    persistBriefFromInputs();
+    const wantImages = !!form.enableImages;
+    setStatus('running', wantImages ? '正在生成话题与文案…' : '正在生成文案（不配图）…');
+    try {
+      const agentResp = await fetch('/agent/run', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      });
+      if (!agentResp.ok) {
+        const err = await agentResp.json().catch(() => ({}));
+        const detail = err.detail || `HTTP ${agentResp.status}`;
+        if (String(detail).indexOf('预览') >= 0 || String(detail).indexOf('过期') >= 0) {
+          throw new Error(detail + ' —— 请重新获取候选后再生成。');
+        }
+        throw new Error(detail);
+      }
+      const agentResult = await agentResp.json();
+
+      function buildDisplay(content) {
+        var tags = Array.isArray(content.hashtags) ? content.hashtags.slice() : [];
+        var bodyParts = [content.body || '', content.cta || ''].filter(Boolean);
+        return {
+          title: content.title || '',
+          body: bodyParts.join('\n\n'),
+          tags: tags,
+          image_paths: [],
+        };
+      }
+
+      const preparedResults = [];
+      let imagesOk = 0;
+      let imagesFail = 0;
+      const flat = [];
+      (agentResult.results || []).forEach(function (block) {
+        (block.contents || []).forEach(function (content) {
+          flat.push({ topic: block.topic, content: content });
+        });
+      });
+
+      for (let i = 0; i < flat.length; i++) {
+        const pair = flat[i];
+        const content = pair.content;
+        const topic = pair.topic;
+        const row = {
+          topic: topic,
+          content: content,
+          prepare_result: null,
+          prepare_error: null,
+          display: buildDisplay(content),
+        };
+
+        if (wantImages) {
+          setStatus(
+            'running',
+            '文案已生成；正在准备配图 ' + (i + 1) + ' / ' + flat.length + '…'
+          );
+          try {
+          const prepResp = await fetch('/publish/prepare', {
+            method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                topic: topic,
+                content: content,
+                image_count: form.imageCount,
+                is_original: form.isOriginal,
+                visibility: form.visibility,
+              mode: 'mcp',
+            }),
+          });
+            if (!prepResp.ok) {
+              const err = await prepResp.json().catch(function () { return {}; });
+              throw new Error(err.detail || ('HTTP ' + prepResp.status));
+            }
+            const prep = await prepResp.json();
+            row.prepare_result = prep;
+            row.display = {
+              title: (prep.mcp_args && prep.mcp_args.title) || content.title || '',
+              body: (prep.mcp_args && prep.mcp_args.content) || row.display.body,
+              tags: (prep.mcp_args && prep.mcp_args.tags) || row.display.tags,
+              image_paths: prep.image_paths || [],
+            };
+            imagesOk++;
+          } catch (prepErr) {
+            row.prepare_error = String(prepErr.message || prepErr);
+            imagesFail++;
+          }
+        }
+
+        preparedResults.push(row);
+      }
+
+      var imagesStatus = 'skipped';
+      if (wantImages) {
+        if (imagesFail === 0 && imagesOk > 0) imagesStatus = 'ok';
+        else if (imagesOk > 0 && imagesFail > 0) imagesStatus = 'partial';
+        else if (imagesFail > 0) imagesStatus = 'failed';
+        else imagesStatus = 'empty';
+      }
+
+      setStatus('running', '整理结果，即将跳转…');
+      localStorage.setItem(
+        'xhs_generate_result',
+        JSON.stringify({
+        agent_result: agentResult,
+        prepared_results: preparedResults,
+          images_requested: wantImages,
+          images_status: imagesStatus,
+          image_count: form.imageCount,
+          is_original: form.isOriginal,
+          visibility: form.visibility,
+          account_id: form.account_id,
+          create_mode: createMode,
+          handoff_id: activeHandoffId || null,
+          material_source: form.material_source,
+          use_stored_materials: !!form.use_stored_materials,
+          research_subject: body.research_subject,
+          task_goal: body.task_goal,
+          content_angle: body.content_angle,
+          writing_constraints: form.writing_constraints || '',
+          aligned_intent_context: alignedIntentContext || '',
+          audience_insights: (agentResult && agentResult.audience_insights) || '',
+          audience: body.audience || form.audience || '',
+          tone: body.tone || form.tone || '真实分享',
+          opportunity_preview_id: body.opportunity_preview_id || null,
+          selected_opportunity_index:
+            body.selected_opportunity_index != null ? body.selected_opportunity_index : null,
+        })
+      );
+      setTimeout(function () {
+        window.location.href = buildResultsUrl();
+      }, 500);
+    } catch (err) {
+      setStatus('error', '生成失败：' + err.message + '（不会自动切换演示样本）');
+      btn.disabled = false;
+      if (skipBtn) skipBtn.disabled = false;
+      if (useBtn) useBtn.disabled = selectedOppIndex == null;
+    }
+  }
+
+  /** 旧机会卡 Preview 已下线；保留空函数避免历史草稿脚本误调时报 ReferenceError */
+  async function fetchOpportunityPreview() {
+    setStatus('error', '旧「候选选题预览」已下线。请从选题研究交接方向，或直接确认简报写稿。');
+    return null;
+  }
+
+  // ── Direct Batch1/2A/2B：意图确认 → 开搜 → 研究发现 → 选题确认 ──
+  var DIRECT_TASK_KEY = 'xhs_direct_task_id';
+  var directTaskId = '';
+  var directPollTimer = null;
+  var directSelectedAngleId = '';
+  var directInsightsLoading = false;
+  var directUserScrolled = false;
+  var directLastFocusStage = '';
+  var directProgressCache = { run_id: '', recalled: null, preranked: null, deep_fetched: null, deep_accepted: null, comment_ok: null };
+  var directScrollGuardBound = false;
+  try { directTaskId = sessionStorage.getItem(DIRECT_TASK_KEY) || ''; } catch (_) {}
+
+  function rememberDirectTaskId(id) {
+    directTaskId = (id || '').trim();
+    try {
+      if (directTaskId) sessionStorage.setItem(DIRECT_TASK_KEY, directTaskId);
+      else sessionStorage.removeItem(DIRECT_TASK_KEY);
+    } catch (_) {}
+  }
+
+  function stopDirectPoll() {
+    if (directPollTimer) {
+      clearInterval(directPollTimer);
+      directPollTimer = null;
+    }
+  }
+
+  function hideDirectGateSections() {
+    ['directClarifyBox', 'directPlanBox', 'directCrawlBox', 'directResultsBox', 'directFailBox'].forEach(function (id) {
+      var el = document.getElementById(id);
+      if (el) el.style.display = 'none';
+    });
+  }
+
+  function bindDirectScrollGuard() {
+    if (directScrollGuardBound) return;
+    directScrollGuardBound = true;
+    var mark = function () { directUserScrolled = true; };
+    window.addEventListener('wheel', mark, { passive: true });
+    window.addEventListener('touchmove', mark, { passive: true });
+  }
+
+  function resetDirectFocusGuard() {
+    directUserScrolled = false;
+    directLastFocusStage = '';
+  }
+
+  function focusDirectGateOnce(stageKey) {
+    bindDirectScrollGuard();
+    var key = stageKey || '';
+    if (key && key === directLastFocusStage) return;
+    if (directUserScrolled && directLastFocusStage) return;
+    directLastFocusStage = key;
+    var panel = document.getElementById('directGatePanel');
+    if (!panel || panel.style.display === 'none') return;
+    try {
+      panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    } catch (_) {
+      panel.scrollIntoView(true);
+    }
+  }
+
+  function setDirectBriefCollapsed(collapsed, task) {
+    var card = document.getElementById('briefCard');
+    var sum = document.getElementById('briefCollapsedSum');
+    var submitBtn = document.getElementById('submitBtn');
+    if (!card) return;
+    if (collapsed) {
+      card.classList.add('is-collapsed');
+      var subject = (task && (task.subject || (task.research_brief && task.research_brief.subject))) ||
+        (document.getElementById('briefSubject') && document.getElementById('briefSubject').value) || '（未填主题）';
+      var goal = (task && (task.user_goal || (task.research_brief && task.research_brief.task_goal))) ||
+        (document.getElementById('briefGoal') && document.getElementById('briefGoal').value) || '';
+      if (sum) {
+        sum.innerHTML = '<strong>当前主题</strong>：' + escapeHtml(String(subject).trim() || '（未填）') +
+          (goal ? '<br><strong>目标</strong>：' + escapeHtml(String(goal).trim()) : '') +
+          '<br><span class="hint">研究进行中时可改主题；重新分析会新建任务，不会改写旧 run 材料。</span>';
+      }
+      if (submitBtn) submitBtn.style.display = 'none';
+    } else {
+      card.classList.remove('is-collapsed');
+      if (submitBtn && isDirect) submitBtn.style.display = 'block';
+    }
+  }
+
+  function updateDirectGateChrome(stage) {
+    var title = document.getElementById('directGateTitle');
+    var hint = document.getElementById('directGateHint');
+    if (!title || !hint) return;
+    if (stage === 'needs_clarification') {
+      title.innerHTML = '<span>🔎</span> 需要补充信息';
+      hint.textContent = '主题还不够具体。补充后才会生成可确认的研究计划。';
+    } else if (stage === 'plan_ready') {
+      title.innerHTML = '<span>🔎</span> 研究计划确认';
+      hint.textContent = '先弄清要研究什么，确认后再启动本次采集。不会复用本机旧采集缓存。';
+    } else if (stage === 'crawling') {
+      title.innerHTML = '<span>🔎</span> 正在采集参考';
+      hint.textContent = '下方数字来自当前 Task 绑定的本次 run，不会混入历史采集。';
+    } else if (stage === 'failed') {
+      title.innerHTML = '<span>🔎</span> 研究未完成';
+      hint.textContent = '本次研究失败或没有可用参考。可以修改主题后重新分析。';
+    } else {
+      title.innerHTML = '<span>🔎</span> 研究结果';
+      hint.textContent = '材料已绑定当前任务。请查看发现并确认创作选题。';
+    }
+  }
+
+  function numOrNull(v) {
+    if (v == null || v === '') return null;
+    var n = Number(v);
+    return isFinite(n) ? n : null;
+  }
+
+  function mergeDirectProgress(runId, prog) {
+    prog = prog || {};
+    var rid = (runId || '').trim();
+    if (!rid || rid !== directProgressCache.run_id) {
+      directProgressCache = {
+        run_id: rid,
+        recalled: null,
+        preranked: null,
+        deep_fetched: null,
+        deep_accepted: null,
+        comment_ok: null,
+      };
+    }
+    function bump(key) {
+      if (!Object.prototype.hasOwnProperty.call(prog, key)) return;
+      var n = numOrNull(prog[key]);
+      if (n == null) return;
+      var prev = directProgressCache[key];
+      directProgressCache[key] = prev == null ? n : Math.max(prev, n);
+    }
+    bump('recalled');
+    bump('preranked');
+    bump('deep_fetched');
+    bump('deep_accepted');
+    bump('comment_ok');
+    return directProgressCache;
+  }
+
+  function formatDirectProgressCounts(cache) {
+    function bit(label, n) {
+      return n == null ? null : (label + ' ' + n);
+    }
+    var parts = [];
+    var a = bit('召回', cache.recalled);
+    var b = bit('粗排', cache.preranked);
+    var c = bit('精选', cache.deep_accepted);
+    if (a) parts.push(a);
+    if (b) parts.push(b);
+    if (c) parts.push(c);
+    if (cache.comment_ok != null && (cache.comment_ok > 0 || (cache.deep_fetched != null && cache.deep_fetched > 0) || (cache.deep_accepted != null && cache.deep_accepted > 0))) {
+      var denom = cache.deep_accepted != null && cache.deep_accepted > 0
+        ? cache.deep_accepted
+        : (cache.deep_fetched != null && cache.deep_fetched > 0 ? cache.deep_fetched : null);
+      parts.push(denom != null ? ('评论 ' + cache.comment_ok + '/' + denom) : ('评论 ' + cache.comment_ok));
+    }
+    if (!parts.length) {
+      return '<span class="muted">进度计数加载中…</span>';
+    }
+    return parts.join(' <span class="muted">·</span> ');
+  }
+
+  function mapDirectCrawlPhase(extras, cache) {
+    var runStatus = (extras && extras.run_status) || '';
+    var runStage = (extras && extras.run_stage) || '';
+    if (runStatus === 'failed') {
+      return { key: 'failed', label: '失败', step: 'failed' };
+    }
+    if (runStatus === 'succeeded' || runStage === 'done') {
+      return { key: 'done', label: '已完成', step: 'done' };
+    }
+    if (runStage === 'saving') {
+      return { key: 'saving', label: '收尾中', step: 'deep' };
+    }
+    if (runStage === 'deep_fetch') {
+      if (cache && cache.comment_ok != null && cache.comment_ok > 0 && cache.deep_accepted != null && cache.deep_fetched != null && cache.deep_accepted < cache.deep_fetched) {
+        return { key: 'comments', label: '评论处理中', step: 'deep' };
+      }
+      return { key: 'deep', label: '获取详情中', step: 'deep' };
+    }
+    if (runStage === 'prerank') {
+      return { key: 'prerank', label: '筛选中', step: 'prerank' };
+    }
+    if (runStage === 'recall' || runStatus === 'running' || runStatus === 'queued') {
+      return { key: 'recall', label: '搜索中', step: 'recall' };
+    }
+    return { key: 'processing', label: '研究处理中', step: 'recall' };
+  }
+
+  function renderDirectCrawlSteps(phaseStep, failed) {
+    var steps = [
+      { id: 'recall', label: '搜索召回' },
+      { id: 'prerank', label: '粗排筛选' },
+      { id: 'deep', label: '详情获取' },
+      { id: 'done', label: '精选完成' },
+    ];
+    var order = { recall: 0, prerank: 1, deep: 2, done: 3, failed: -1 };
+    var cur = order[phaseStep] != null ? order[phaseStep] : 0;
+    var el = document.getElementById('directCrawlSteps');
+    if (!el) return;
+    el.innerHTML = steps.map(function (s, idx) {
+      var cls = 'direct-step';
+      if (failed) {
+        if (idx === Math.max(cur, 0)) cls += ' is-failed';
+        else if (idx < cur) cls += ' is-done';
+      } else if (idx < cur) {
+        cls += ' is-done';
+      } else if (idx === cur) {
+        cls += ' is-current';
+      }
+      return '<span class="' + cls + '">' + escapeHtml(s.label) + '</span>';
+    }).join('');
+  }
+
+  function renderDirectCrawlProgress(task, extras) {
+    extras = extras || {};
+    var cache = mergeDirectProgress(extras.run_id || (task && task.run_id), extras.progress);
+    var phase = mapDirectCrawlPhase(extras, cache);
+    var phaseEl = document.getElementById('directCrawlPhase');
+    var countsEl = document.getElementById('directCrawlCounts');
+    var statusEl = document.getElementById('directCrawlStatus');
+    if (phaseEl) {
+      phaseEl.textContent = '当前阶段：' + phase.label +
+        (extras.run_status ? '（run ' + extras.run_status + '）' : '');
+    }
+    renderDirectCrawlSteps(phase.step, phase.key === 'failed');
+    if (countsEl) countsEl.innerHTML = formatDirectProgressCounts(cache);
+    if (statusEl) {
+      statusEl.textContent = phase.key === 'failed'
+        ? ('采集失败' + (extras.run_error ? '：' + extras.run_error : ''))
+        : '正在查找参考笔记，数字随本次采集实时更新。';
+    }
+    return phase;
+  }
+
+  // 仅供本机验收脚本调用；不影响产品流程
+  try {
+    window.__directUxTest = {
+      showDirectTask: showDirectTask,
+      formatDirectProgressCounts: formatDirectProgressCounts,
+      mapDirectCrawlPhase: mapDirectCrawlPhase,
+      mergeDirectProgress: mergeDirectProgress,
+    };
+  } catch (_) {}
+
+  function strengthLabel(s) {
+    if (s === 'recurring') return '重复信号';
+    if (s === 'insufficient') return '证据不足';
+    return '个别反馈';
+  }
+
+  function renderDirectInsightsUI(payload) {
+    var snap = (payload && payload.research_snapshot) || null;
+    var cands = (payload && payload.angle_candidates) || [];
+    var confirmed = (payload && payload.angle_snapshot) || null;
+    var narrativeEl = document.getElementById('directInsightsNarrative');
+    var signalsEl = document.getElementById('directInsightsSignals');
+    var anglesEl = document.getElementById('directAnglesBox');
+    var confBox = document.getElementById('directAngleConfirmedBox');
+    var confBody = document.getElementById('directAngleConfirmedBody');
+    var evDetails = document.getElementById('directEvidenceDetails');
+    var evBody = document.getElementById('directEvidenceBody');
+    if (!narrativeEl || !anglesEl) return;
+
+    if (snap && snap.narrative) {
+      narrativeEl.textContent = snap.narrative;
+    } else {
+      narrativeEl.textContent = '';
+    }
+
+    var signalBits = [];
+    (snap && snap.audience_signals ? snap.audience_signals : []).slice(0, 4).forEach(function (f) {
+      if (!f || !f.content) return;
+      signalBits.push(strengthLabel(f.strength) + '：' + f.content);
+    });
+    (snap && snap.gaps ? snap.gaps : []).slice(0, 3).forEach(function (g) {
+      if (g) signalBits.push('需谨慎：' + g);
+    });
+    signalsEl.textContent = signalBits.length ? signalBits.join('\n') : '';
+    signalsEl.style.whiteSpace = 'pre-wrap';
+
+    var evLines = [];
+    (snap && snap.findings ? snap.findings : []).slice(0, 5).forEach(function (f) {
+      if (!f || !f.content) return;
+      var refs = (f.evidence || []).slice(0, 2).map(function (e) {
+        return '#' + e.note_index + (e.note_title ? ' ' + e.note_title : '');
+      }).filter(Boolean);
+      evLines.push('· ' + f.content + (refs.length ? '（' + refs.join('；') + '）' : ''));
+    });
+    if (evLines.length) {
+      evDetails.style.display = 'block';
+      evBody.innerHTML = evLines.map(function (x) { return escapeHtml(x); }).join('<br>');
+    } else {
+      evDetails.style.display = 'none';
+      evBody.innerHTML = '';
+    }
+
+    if (!cands.length) {
+      anglesEl.innerHTML = '<p class="hint">目前材料还不足以可靠推荐选题。你可以补充想法，或稍后再试。</p>';
+    } else {
+      anglesEl.innerHTML = cands.slice(0, 3).map(function (c) {
+        var selected = directSelectedAngleId && directSelectedAngleId === c.angle_id;
+        // M2：取消无依据的推荐文案与推荐高亮；仅保留用户点选态
+        var border = selected ? '#333' : '#ddd';
+        var bg = selected ? '#f5f8ff' : 'transparent';
+        return (
+          '<div class="direct-angle-item" data-angle-id="' + escapeHtml(c.angle_id || '') + '" ' +
+          'style="padding:10px 0;border-bottom:1px solid #eee;border-left:3px solid ' + border +
+          ';padding-left:10px;margin-bottom:4px;cursor:pointer;background:' + bg + '">' +
+          '<div style="font-size:14px;font-weight:700;line-height:1.4">' + escapeHtml(c.title || '') + '</div>' +
+          (c.angle ? '<div style="font-size:13px;margin-top:4px;line-height:1.5">切入：' + escapeHtml(c.angle) + '</div>' : '') +
+          (c.why ? '<div class="hint" style="margin-top:4px">理由：' + escapeHtml(c.why) + '</div>' : '') +
+          (c.evidence_note ? '<div class="hint" style="margin-top:2px">依据：' + escapeHtml(c.evidence_note) + '</div>' : '') +
+          (c.caution ? '<div class="hint" style="margin-top:2px;color:#9a3412">注意：' + escapeHtml(c.caution) + '</div>' : '') +
+          '</div>'
+        );
+      }).join('');
+      Array.prototype.forEach.call(anglesEl.querySelectorAll('.direct-angle-item'), function (el) {
+        el.addEventListener('click', function () {
+          directSelectedAngleId = el.getAttribute('data-angle-id') || '';
+          renderDirectInsightsUI(payload);
+        });
+      });
+    }
+
+    if (confirmed && confirmed.title) {
+      confBox.style.display = 'block';
+      confBody.innerHTML =
+        '<strong>' + escapeHtml(confirmed.title) + '</strong>' +
+        (confirmed.angle ? '<div style="margin-top:4px">' + escapeHtml(confirmed.angle) + '</div>' : '') +
+        (confirmed.caution ? '<div class="hint" style="margin-top:4px">' + escapeHtml(confirmed.caution) + '</div>' : '');
+      directSelectedAngleId = confirmed.angle_id || directSelectedAngleId;
+      var writerBox = document.getElementById('directWriterBox');
+      if (writerBox) writerBox.style.display = 'block';
+    } else {
+      confBox.style.display = 'none';
+      var writerBoxHide = document.getElementById('directWriterBox');
+      if (writerBoxHide && !(payload && payload._keep_writer)) writerBoxHide.style.display = 'none';
+      confBody.innerHTML = '';
+    }
+  }
+
+  async function ensureDirectInsights(task) {
+    if (!directTaskId || directInsightsLoading) return;
+    if (task && (task.research_snapshot || (task.angle_candidates && task.angle_candidates.length))) {
+      renderDirectInsightsUI({
+        research_snapshot: task.research_snapshot,
+        angle_candidates: task.angle_candidates || [],
+        angle_snapshot: task.angle_snapshot,
+      });
+      if (task.stage === 'angle_confirmed' && task.angle_snapshot) return;
+      if (task.stage === 'angle_selection' || task.stage === 'insights_ready') return;
+    }
+    directInsightsLoading = true;
+    setStatus('running', '正在整理研究发现与创作选题…');
+    try {
+      var resp = await fetch('/direct/tasks/' + encodeURIComponent(directTaskId) + '/prepare-insights', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+      });
+      if (!resp.ok) {
+        var err = await readDirectError(resp);
+        if (err.task) showDirectTask(err.task);
+        throw new Error(err.message);
+      }
+      var data = await resp.json();
+      showDirectTask(data.task);
+      renderDirectInsightsUI(data);
+      setStatus('ok', '已整理研究发现。请选择或调整选题后确认。');
+    } catch (e) {
+      setStatus('error', '整理研究发现失败：' + (e.message || e));
+    } finally {
+      directInsightsLoading = false;
+    }
+  }
+
+  function renderDirectBriefSummary(task) {
+    var brief = (task && task.research_brief) || {};
+    var kw = (task.effective_keywords || brief.search_keywords || []).slice(0, 8);
+    var excludes = brief.exclude_terms || [];
+    var lines = [];
+    lines.push('<strong>主题理解</strong>：' + escapeHtml(brief.subject || task.subject || '（待确认）'));
+    if (brief.domain) lines.push('<strong>领域</strong>：' + escapeHtml(brief.domain));
+    lines.push('<strong>研究/创作目标</strong>：' + escapeHtml(brief.task_goal || task.user_goal || '（未写）'));
+    if (brief.content_angle || task.content_angle) {
+      lines.push('<strong>角度</strong>：' + escapeHtml(brief.content_angle || task.content_angle));
+    }
+    if (kw.length) lines.push('<strong>检索方向</strong>：' + escapeHtml(kw.join('、')));
+    if (excludes.length) lines.push('<strong>排除范围</strong>：' + escapeHtml(excludes.slice(0, 6).join('、')));
+    if (task.assistant_reply) {
+      lines.push('<strong>说明</strong>：' + escapeHtml(task.assistant_reply));
+    }
+    lines.push('<span class="hint">task_id=' + escapeHtml(task.task_id || '') +
+      (task.preview_id ? ' · preview=' + escapeHtml(String(task.preview_id).slice(0, 8)) + '…' : '') +
+      '</span>');
+    return lines.join('<br>');
+  }
+
+  /**
+   * ⭐ 采集档位（crawl_depth）—— Direct 路径。
+   *
+   * ⚠️ **档位随 task 走**（存在 `direct_task` 记录里），**不读 localStorage**：
+   *    Direct 是异步多步流程（意图确认 → 计划确认 → 启动采集），
+   *    用户中途可能离开页面 ⇒ localStorage 方案容易丢。
+   *
+   * ⚠️ 与后端 `app/services/research/material_limits.py` 的
+   *    `DEPTH_TARGET_COUNTS` 保持同值（quick=12 / standard=20）。
+   */
+  function currentDirectCrawlDepth() {
+    var el = document.getElementById('directCrawlDepth');
+    if (!el) return 'standard';
+    return el.value === 'quick' ? 'quick' : 'standard';
+  }
+
+  /** 把 task 上的档位回写到控件；preview 一旦生成即锁定（档位已进 preview 指纹）。 */
+  function syncDirectCrawlDepthUI(task) {
+    var el = document.getElementById('directCrawlDepth');
+    if (!el) return;
+    if (task && task.crawl_depth) {
+      el.value = task.crawl_depth === 'quick' ? 'quick' : 'standard';
+    }
+    var stage = (task && task.stage) || '';
+    // ⚠️ 档位在**意图分析**时就写进了 preview 的指纹 ⇒ 从 plan_ready 起就不能再改，
+    //    否则用户看到的档位与实际跑的不一致（切档位须「重新分析」新建 task）。
+    var locked = ['plan_ready', 'crawling', 'results_ready', 'insights_ready',
+      'angle_selection', 'angle_confirmed', 'writing', 'done'].indexOf(stage) >= 0;
+    el.disabled = locked;
+  }
+
+  function syncAllowFictionalExperienceUI(task) {
+    var el = document.getElementById('allowFictionalExperience');
+    if (!el || !task) return;    if (typeof task.allow_fictional_experience === 'boolean') {
+      el.checked = !!task.allow_fictional_experience;
+    }
+    var stage = task.stage || '';
+    var locked =
+      !!(task.angle_candidates && task.angle_candidates.length) ||
+      !!task.angle_snapshot ||
+      !!task.research_snapshot ||
+      [
+        'insights_ready',
+        'angle_selection',
+        'angle_confirmed',
+        'writing',
+        'done',
+      ].indexOf(stage) >= 0;
+    el.disabled = locked;
+  }
+
+  function showDirectTask(task, extras) {
+    if (!task) return;
+    rememberDirectTaskId(task.task_id);
+    hideDirectGateSections();
+    var stage = task.stage || '';
+    extras = extras || {};
+    syncAllowFictionalExperienceUI(task);
+    syncDirectCrawlDepthUI(task);
+    updateDirectGateChrome(stage);
+    if (stage && stage !== 'idle') {
+      setDirectBriefCollapsed(true, task);
+    }
+    if (stage === 'needs_clarification') {
+      stopDirectPoll();
+      document.getElementById('directClarifyBox').style.display = 'block';
+      document.getElementById('directClarifyQuestion').textContent =
+        task.clarifying_question || task.assistant_reply || '请补充更具体的信息。';
+      setStatus('running', '需要补充信息后才能开始检索（不会复用旧材料，也不会直写）。');
+      focusDirectGateOnce('needs_clarification');
+      return;
+    }
+    if (stage === 'plan_ready') {
+      stopDirectPoll();
+      document.getElementById('directPlanBox').style.display = 'block';
+      document.getElementById('directPlanBody').innerHTML = renderDirectBriefSummary(task);
+      setStatus('running', '请确认研究计划。确认后才会启动<strong>本次</strong>采集。');
+      focusDirectGateOnce('plan_ready');
+      return;
+    }
+    if (stage === 'crawling') {
+      document.getElementById('directCrawlBox').style.display = 'block';
+      var phase = renderDirectCrawlProgress(task, extras);
+      setStatus('running', '正在采集参考：' + phase.label + '。完成后会自动切换到研究结果。');
+      focusDirectGateOnce('crawling');
+      startDirectPoll();
+      return;
+    }
+    if (
+      stage === 'results_ready' ||
+      stage === 'insights_ready' ||
+      stage === 'angle_selection' ||
+      stage === 'angle_confirmed' ||
+      stage === 'writing' ||
+      stage === 'done'
+    ) {
+      stopDirectPoll();
+      document.getElementById('directResultsBox').style.display = 'block';
+      var snap = task.result_snapshot || {};
+      var n = snap.count != null ? snap.count : (extras.count != null ? extras.count : null);
+      var summaryEl = document.getElementById('directResultsSummary');
+      if (n == null) {
+        summaryEl.textContent = '研究完成：结果数量待确认。';
+      } else if (Number(n) <= 0) {
+        summaryEl.textContent = '研究完成，但没有找到可用参考内容。';
+      } else {
+        summaryEl.textContent = '研究完成：本次找到 ' + n + ' 条相关参考。';
+      }
+      var titles = snap.sample_titles || [];
+      document.getElementById('directResultsNotes').textContent = titles.length
+        ? ('例如：' + titles.slice(0, 3).join('；'))
+        : (Number(n) > 0 ? '材料已绑定当前任务。' : '没有可展示的帖子标题。');
+      if (task.research_snapshot || (task.angle_candidates && task.angle_candidates.length) || task.angle_snapshot) {
+        renderDirectInsightsUI({
+          research_snapshot: task.research_snapshot,
+          angle_candidates: task.angle_candidates || [],
+          angle_snapshot: task.angle_snapshot,
+        });
+      }
+      if (stage === 'angle_confirmed') {
+        setStatus('ok', '已确认最终创作选题。可在下方补充真实经历后写稿。');
+        var wb = document.getElementById('directWriterBox');
+        if (wb) wb.style.display = 'block';
+      } else if (stage === 'writing' || stage === 'done') {
+        if (stage === 'done') {
+          setStatus(
+            'ok',
+            formatDirectWriteDoneStatus(
+              task.delivery_diag_status,
+              '写稿执行已完成，成稿已生成。请检查下方稿件与经历提示。'
+            )
+          );
+        } else {
+          setStatus('running', '正在写稿…');
+        }
+        var wb2 = document.getElementById('directWriterBox');
+        if (wb2) wb2.style.display = 'block';
+        if (task.creator_experience) {
+          var ce = document.getElementById('directCreatorExperience');
+          if (ce && !ce.value) ce.value = task.creator_experience;
+        }
+        if (task.has_writer_result || stage === 'done') {
+          restoreDirectWriterResult();
+        }
+      } else if (stage === 'angle_selection' || stage === 'insights_ready') {
+        setStatus('ok', '请选择或调整选题，然后确认最终创作方向。');
+      } else {
+        setStatus('ok', '研究完成：找到 ' + (n != null ? n : '若干') + ' 条参考。正在整理发现与选题…');
+        ensureDirectInsights(task);
+      }
+      focusDirectGateOnce(stage === 'results_ready' ? 'results_ready' : ('results_' + stage));
+      return;
+    }
+    if (stage === 'failed') {
+      stopDirectPoll();
+      document.getElementById('directFailBox').style.display = 'block';
+      document.getElementById('directFailMsg').textContent =
+        task.error || '研究流程失败（未回退 theme_only）。';
+      setStatus('error', task.error || 'Direct 任务失败');
+      focusDirectGateOnce('failed');
+      return;
+    }
+    setStatus('running', '当前阶段：' + stage);
+  }
+
+  async function pollDirectResearchStatus() {
+    if (!directTaskId) return;
+    try {
+      var resp = await fetch('/direct/tasks/' + encodeURIComponent(directTaskId) + '/research-status');
+      if (!resp.ok) {
+        var err = await readDirectError(resp);
+        if (err.task) showDirectTask(err.task);
+        return;
+      }
+      var data = await resp.json();
+      showDirectTask(data.task, {
+        progress: data.progress,
+        run_status: data.run_status,
+        run_stage: data.run_stage,
+        run_error: data.run_error,
+        run_id: data.run_id,
+        count: data.task && data.task.result_snapshot && data.task.result_snapshot.count,
+      });
+      if (data.task && data.task.stage === 'results_ready') {
+        // 预取摘要（不拉完整 items 写稿）
+        fetch('/direct/tasks/' + encodeURIComponent(directTaskId) + '/research-result')
+          .then(function (r) { return r.ok ? r.json() : null; })
+          .then(function (res) {
+            if (!res || !res.task) return;
+            var box = document.getElementById('directResultsNotes');
+            if (!box) return;
+            var lines = (res.notes_brief || []).slice(0, 3).map(function (n) {
+              return n.title || '';
+            }).filter(Boolean);
+            if (lines.length) box.textContent = '例如：' + lines.join('；');
+          })
+          .catch(function () {});
+        ensureDirectInsights(data.task);
+      }
+    } catch (_) { /* 轮询失败不打断 */ }
+  }
+
+  function startDirectPoll() {
+    if (directPollTimer) return;
+    directPollTimer = setInterval(pollDirectResearchStatus, 2500);
+  }
+
+  async function restoreDirectTaskIfAny() {
+    if (!isDirect || !directTaskId) return;
+    try {
+      var resp = await fetch('/direct/tasks/' + encodeURIComponent(directTaskId));
+      if (!resp.ok) {
+        rememberDirectTaskId('');
+        return;
+      }
+      var task = await resp.json();
+      if (task.stage === 'crawling' || task.stage === 'results_ready' || task.stage === 'failed') {
+        await pollDirectResearchStatus();
+      } else if (
+        task.stage === 'insights_ready' ||
+        task.stage === 'angle_selection' ||
+        task.stage === 'angle_confirmed'
+      ) {
+        showDirectTask(task);
+      } else {
+        showDirectTask(task);
+      }
+    } catch (_) { /* ignore */ }
+  }
+
+  async function readDirectError(resp) {
+    var data = await resp.json().catch(function () { return {}; });
+    var detail = data.detail;
+    if (detail && typeof detail === 'object') {
+      return {
+        message: detail.message || resp.statusText,
+        task: detail.task || null,
+        code: detail.error || '',
+      };
+    }
+    return { message: typeof detail === 'string' ? detail : (resp.statusText || '请求失败'), task: null, code: '' };
+  }
+
+  async function startDirectAnalyze() {
+    var brief = readBriefFields();
+    if (!brief.research_subject && !brief.task_goal) {
+      setStatus('error', '请先填写主题或「想写成什么样」。');
+      return;
+    }
+    var btn = document.getElementById('submitBtn');
+    btn.disabled = true;
+    resetDirectFocusGuard();
+    directProgressCache = { run_id: '', recalled: null, preranked: null, deep_fetched: null, deep_accepted: null, comment_ok: null };
+    setStatus('running', '正在分析创作意图与研究计划…');
+    hideDirectGateSections();
+    setDirectBriefCollapsed(true, {
+      subject: brief.research_subject,
+      user_goal: brief.task_goal,
+    });
+    focusDirectGateOnce('analyzing');
+    // 新分析 = 新任务，不继承上一 task 的 preview/run
+    rememberDirectTaskId('');
+    try {
+      var allowFictionalEl = document.getElementById('allowFictionalExperience');
+      var allowFictional = !allowFictionalEl || !!allowFictionalEl.checked;
+      var resp = await fetch('/direct/tasks', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          subject: brief.research_subject,
+          user_goal: brief.task_goal,
+          content_angle: brief.content_angle,
+          writing_constraints: brief.writing_constraints || '',
+          account_id: (document.getElementById('accountId').value || '').trim() || null,
+          allow_fictional_experience: allowFictional,
+          analyze_now: true,
+          // CreatorMemory（Stage 4 / P2）：Direct 链路同样由用户主动开启才注入。
+          // 默认关闭 → Writer 完全不读取、不注入任何 CreatorMemory。
+          use_creator_memory: !!(document.getElementById('useCreatorMemory') || {}).checked,
+          // 方向 id 必须来自真实分析结果的 writerDirectionIds
+          // （ContentDirection.direction_id），不用方向名顶替、不由后端推断。
+          current_direction_ids: (writerDirectionIds && writerDirectionIds.length)
+            ? writerDirectionIds.slice()
+            : ((readCreatorMemoryPrefs() || {}).directionIds || []),
+          // CreatorReference：用户明确选择的外部参考创作者档案。
+          // 未选择（默认）→ Writer 完全不读取、不注入任何参考创作指导。
+          creator_reference_profile_id: (function () {
+            var c = readCreatorReferenceChoice();
+            return c ? c.profile_id : null;
+          })(),
+          creator_reference_version: (function () {
+            var c = readCreatorReferenceChoice();
+            return c ? c.version : null;
+          })(),
+          // ⭐ 采集档位：随 task 走（后端写进 direct_task 记录）
+          crawl_depth: currentDirectCrawlDepth(),
+        }),
+      });
+      if (!resp.ok) {
+        var err = await readDirectError(resp);
+        if (err.task) showDirectTask(err.task);
+        throw new Error(err.message);
+      }
+      var task = await resp.json();
+      showDirectTask(task);
+    } catch (e) {
+      setDirectBriefCollapsed(false);
+      setStatus('error', '意图分析失败：' + (e.message || e));
+    } finally {
+      btn.disabled = false;
+    }
+  }
+
+  async function clarifyDirectTask() {
+    if (!directTaskId) {
+      setStatus('error', '没有进行中的 Direct 任务，请先分析研究计划。');
+      return;
+    }
+    var text = (document.getElementById('directClarification').value || '').trim();
+    if (!text) {
+      setStatus('error', '请填写补充说明。');
+      return;
+    }
+    var btn = document.getElementById('directClarifyBtn');
+    btn.disabled = true;
+    setStatus('running', '已收到补充，正在重新分析…');
+    try {
+      var resp = await fetch('/direct/tasks/' + encodeURIComponent(directTaskId) + '/clarify', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ clarification: text }),
+      });
+      if (!resp.ok) {
+        var err = await readDirectError(resp);
+        if (err.task) showDirectTask(err.task);
+        throw new Error(err.message);
+      }
+      showDirectTask(await resp.json());
+      document.getElementById('directClarification').value = '';
+    } catch (e) {
+      setStatus('error', '重新分析失败：' + (e.message || e));
+    } finally {
+      btn.disabled = false;
+    }
+  }
+
+  async function confirmDirectPlan() {
+    if (!directTaskId) {
+      setStatus('error', '没有可确认的 Direct 任务。');
+      return;
+    }
+    var btn = document.getElementById('directConfirmPlanBtn');
+    btn.disabled = true;
+    setStatus('running', '正在确认研究计划并启动本次采集…');
+    try {
+      var resp = await fetch('/direct/tasks/' + encodeURIComponent(directTaskId) + '/confirm-plan', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({}),
+      });
+      if (!resp.ok) {
+        var err = await readDirectError(resp);
+        if (err.task) showDirectTask(err.task);
+        throw new Error(err.message);
+      }
+      showDirectTask(await resp.json());
+    } catch (e) {
+      setStatus('error', '启动采集失败：' + (e.message || e) + '（未回退 theme_only）');
+    } finally {
+      btn.disabled = false;
+    }
+  }
+
+  var briefEditBtn = document.getElementById('briefEditBtn');
+  if (briefEditBtn) {
+    briefEditBtn.addEventListener('click', function () {
+      setDirectBriefCollapsed(false);
+      var subjectEl = document.getElementById('briefSubject');
+      if (subjectEl) {
+        try { subjectEl.focus(); } catch (_) {}
+      }
+      setStatus('running', '可修改主题后再次「分析研究计划」。重新分析会新建 Task，不会改写当前已绑定 run 的材料。');
+    });
+  }
+  var directClarifyBtn = document.getElementById('directClarifyBtn');
+  if (directClarifyBtn) directClarifyBtn.addEventListener('click', clarifyDirectTask);
+  var directConfirmPlanBtn = document.getElementById('directConfirmPlanBtn');
+  if (directConfirmPlanBtn) {
+    directConfirmPlanBtn.addEventListener('click', function () {
+      resetDirectFocusGuard();
+      confirmDirectPlan();
+    });
+  }
+  var directReanalyzeBtn = document.getElementById('directReanalyzeBtn');
+  if (directReanalyzeBtn) {
+    directReanalyzeBtn.addEventListener('click', function () {
+      // 重新分析 = 新建任务，避免沿用旧 preview
+      setDirectBriefCollapsed(false);
+      startDirectAnalyze();
+    });
+  }
+  var directNewTaskBtn = document.getElementById('directNewTaskBtn');
+  if (directNewTaskBtn) {
+    directNewTaskBtn.addEventListener('click', function () {
+      stopDirectPoll();
+      rememberDirectTaskId('');
+      directSelectedAngleId = '';
+      directProgressCache = { run_id: '', recalled: null, preranked: null, deep_fetched: null, deep_accepted: null, comment_ok: null };
+      resetDirectFocusGuard();
+      hideDirectGateSections();
+      setDirectBriefCollapsed(false);
+      setStatus('running', '已清空当前 Direct 任务，可修改主题后重新分析。');
+    });
+  }
+
+  async function adjustDirectAngles() {
+    if (!directTaskId) {
+      setStatus('error', '没有进行中的 Direct 任务。');
+      return;
+    }
+    var text = (document.getElementById('directAngleFeedback').value || '').trim();
+    if (!text) {
+      setStatus('error', '请先用自然语言说明想怎么调整，或写下自己的选题想法。');
+      return;
+    }
+    var btn = document.getElementById('directAdjustAngleBtn');
+    btn.disabled = true;
+    setStatus('running', '正在按你的想法调整选题…');
+    try {
+      var resp = await fetch('/direct/tasks/' + encodeURIComponent(directTaskId) + '/adjust-angles', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ feedback: text }),
+      });
+      if (!resp.ok) {
+        var err = await readDirectError(resp);
+        if (err.task) showDirectTask(err.task);
+        throw new Error(err.message);
+      }
+      var data = await resp.json();
+      directSelectedAngleId = '';
+      showDirectTask(data.task);
+      renderDirectInsightsUI(data);
+      setStatus('running', '选题已更新。原确认已失效，请重新确认。');
+    } catch (e) {
+      setStatus('error', '调整失败：' + (e.message || e));
+    } finally {
+      btn.disabled = false;
+    }
+  }
+
+  async function confirmDirectAngle() {
+    if (!directTaskId) {
+      setStatus('error', '没有进行中的 Direct 任务。');
+      return;
+    }
+    var feedback = (document.getElementById('directAngleFeedback').value || '').trim();
+    var body = {};
+    if (directSelectedAngleId) {
+      body.angle_id = directSelectedAngleId;
+      if (feedback) body.user_note = feedback;
+    } else if (feedback) {
+      body.custom_title = feedback.slice(0, 80);
+      body.custom_angle = feedback;
+    } else {
+      setStatus('error', '请先点选一个推荐选题，或在输入框写下自己的选题。');
+      return;
+    }
+    var btn = document.getElementById('directConfirmAngleBtn');
+    btn.disabled = true;
+    setStatus('running', '正在确认最终创作选题…');
+    try {
+      var resp = await fetch('/direct/tasks/' + encodeURIComponent(directTaskId) + '/confirm-angle', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      });
+      if (!resp.ok) {
+        var err = await readDirectError(resp);
+        if (err.task) showDirectTask(err.task);
+        throw new Error(err.message);
+      }
+      var data = await resp.json();
+      showDirectTask(data.task);
+      renderDirectInsightsUI(data);
+      setStatus('ok', '最终创作选题已确认。');
+    } catch (e) {
+      setStatus('error', '确认失败：' + (e.message || e));
+    } finally {
+      btn.disabled = false;
+    }
+  }
+
+  var directAdjustAngleBtn = document.getElementById('directAdjustAngleBtn');
+  if (directAdjustAngleBtn) directAdjustAngleBtn.addEventListener('click', adjustDirectAngles);
+  var directConfirmAngleBtn = document.getElementById('directConfirmAngleBtn');
+  if (directConfirmAngleBtn) directConfirmAngleBtn.addEventListener('click', confirmDirectAngle);
+
+  var directWriterCache = { writerResult: null, experienceConfirmation: null, critic: null };
+
+  /** M3-B：写稿执行完成 ≠ 交付兑现；按 delivery_diag_status 分流状态条文案。 */
+  function formatDirectWriteDoneStatus(diagStatus, experienceSuffix) {
+    var base = '写稿执行已完成，成稿已生成。';
+    var extra = '';
+    // null / undefined / '' → 按不可用提示（≠ ok）；五态合法值文案保持不变。
+    var status = diagStatus == null ? '' : String(diagStatus);
+    if (!status) {
+      extra =
+        '材料覆盖诊断结果不可用，本次无法判断是否存在交付缺口或证据冲突。';
+    } else if (status === 'conflict_unresolved') {
+      extra =
+        '创作方向与交付承诺的冲突仍未解决；本次不视为完整兑现交付。';
+    } else if (status === 'gaps') {
+      extra = '存在尚未解决的证据缺口（诊断提示，未拦截写稿）。';
+    } else if (status === 'unavailable') {
+      extra = '材料覆盖诊断不可用，不能据此判断交付是否兑现。';
+    } else if (status === 'not_applicable') {
+      extra = '本次无明确硬性交付要点，覆盖诊断不适用。';
+    } else if (status === 'ok') {
+      extra = '';
+    } else {
+      extra = '材料覆盖诊断状态未识别，不能据此判断交付是否兑现。';
+    }
+    var exp = experienceSuffix ? String(experienceSuffix) : '';
+    return [base, extra, exp].filter(Boolean).join(' ');
+  }
+
+  function setDirectCriticBtnVisible(show) {
+    var btn = document.getElementById('directCriticBtn');
+    if (btn) btn.style.display = show ? 'inline-block' : 'none';
+  }
+
+  function renderDirectWriterDraft(writerResult, experienceConfirmation) {
+    var draftEl = document.getElementById('directWriterDraft');
+    var hintEl = document.getElementById('directExperienceHint');
+    if (!draftEl) return;
+    directWriterCache.writerResult = writerResult || null;
+    directWriterCache.experienceConfirmation = experienceConfirmation || null;
+    var lines = [];
+    var results = (writerResult && writerResult.results) || [];
+    results.forEach(function (block, i) {
+      var topic = (block && block.topic) || {};
+      lines.push('### 话题 ' + (i + 1) + '：' + (topic.title || ''));
+      (block.contents || []).forEach(function (c, j) {
+        lines.push('');
+        lines.push('标题：' + (c.title || ''));
+        lines.push('');
+        lines.push(c.body || c.content || '');
+        if (c.hashtags && c.hashtags.length) {
+          lines.push('');
+          lines.push('标签：' + c.hashtags.join(' '));
+        }
+        if (c.cta) {
+          lines.push('CTA：' + c.cta);
+        }
+      });
+      lines.push('');
+    });
+    if (lines.length) {
+      draftEl.style.display = 'block';
+      draftEl.textContent = lines.join('\n');
+      setDirectCriticBtnVisible(true);
+    } else {
+      draftEl.style.display = 'none';
+      draftEl.textContent = '';
+      setDirectCriticBtnVisible(false);
+    }
+    renderDirectExperienceHint(experienceConfirmation);
+  }
+
+  function renderDirectCriticBox(payload) {
+    var box = document.getElementById('directCriticBox');
+    if (!box) return;
+    directWriterCache.critic = payload || null;
+    var snap = (payload && payload.critic_result) || null;
+    if (!snap) {
+      box.style.display = 'none';
+      box.innerHTML = '';
+      return;
+    }
+    var critic = snap.critic || {};
+    var revise = snap.revise || {};
+    var a = snap.draft_a || {};
+    var b = snap.draft_b || {};
+    var status = (payload && payload.critic_status) || '';
+    var decision = (payload && payload.critic_decision) || '';
+    var html = '';
+    var reviewStatusLabel = {
+      PASS: '通过',
+      REVISED: '已修订',
+      BLOCKED_NEEDS_EVIDENCE: '证据不足已阻断',
+      NEEDS_STRATEGY_REVIEW: '需重新决策策略',
+    }[String(snap.review_status || '')] || '';
+    html += '<div style="font-weight:700;margin-bottom:6px">审稿结果</div>';
+    html += '<div class="hint" style="margin-bottom:8px">status=' + escapeHtml(status);
+    if (decision) html += ' · decision=' + escapeHtml(decision);
+    html += ' · review_status=' + escapeHtml(String(snap.review_status || ''));
+    if (reviewStatusLabel) html += '（' + escapeHtml(reviewStatusLabel) + '）';
+    html += '</div>';
+    html += '<div style="margin-bottom:8px"><strong>结论：</strong>' + escapeHtml(critic.summary || '（无）') + '</div>';
+    html += '<div style="margin-bottom:8px"><strong>修订说明：</strong>' + escapeHtml(revise.change_summary || '（未改或未跑修订）') + '</div>';
+    var issues = critic.issues || [];
+    if (issues.length) {
+      html += '<div style="margin-bottom:8px"><strong>问题：</strong><ul style="margin:6px 0 0 18px;padding:0">';
+      issues.forEach(function (it) {
+        if (!it) return;
+        html += '<li style="margin-bottom:4px">[' + escapeHtml(it.severity || '') + '/' + escapeHtml(it.issue_type || '') + '] 「' +
+          escapeHtml(it.quote || '') + '」— ' + escapeHtml(it.reason || '') +
+          (it.suggested_fix ? ' → ' + escapeHtml(it.suggested_fix) : '') + '</li>';
+      });
+      html += '</ul></div>';
+    } else {
+      html += '<div class="hint" style="margin-bottom:8px">未列出必须修改项。</div>';
+    }
+    html += '<div style="display:grid;gap:10px;margin-top:10px">';
+    html += '<div style="padding:8px;background:#fff;border:1px solid #e0e0e0"><div style="font-weight:700;margin-bottom:4px">原稿 A</div><div style="white-space:pre-wrap">标题：' +
+      escapeHtml(a.title || '') + '\n\n' + escapeHtml(a.body || '') + '</div></div>';
+    html += '<div style="padding:8px;background:#fff;border:1px solid #e0e0e0"><div style="font-weight:700;margin-bottom:4px">修订稿 B</div><div style="white-space:pre-wrap">标题：' +
+      escapeHtml(b.title || '') + '\n\n' + escapeHtml(b.body || '') + '</div></div>';
+    html += '</div>';
+    var canAdopt = !!snap.adopted_ready && !!snap.changed && !snap.protection_violated && status !== 'adopted' && status !== 'kept';
+    html += '<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;align-items:center">';
+    html += '<button type="button" class="btn btn-ghost" id="directCriticKeepBtn" style="margin-top:0">保留原稿</button>';
+    html += '<button type="button" class="btn" id="directCriticAdoptBtn" style="margin-top:0"' + (canAdopt ? '' : ' disabled') + '>采用修订稿</button>';
+    html += '<button type="button" class="btn btn-ghost" id="directCriticRerunBtn" style="margin-top:0">重新审稿</button>';
+    html += '</div>';
+    if (status === 'adopted') {
+      html += '<div class="hint" style="margin-top:8px">已采用修订稿。上方正文为当前稿；原稿仍保存在任务中。</div>';
+    } else if (status === 'kept') {
+      html += '<div class="hint" style="margin-top:8px">已选择保留原稿。</div>';
+    } else if (snap.review_status === 'NEEDS_STRATEGY_REVIEW') {
+      html += '<div style="color:#c62828;margin-top:8px">创作策略本身需要重新决策，本轮未改写正文。请先复核策略（文体 / 立场 / 结构是否适合本次材料与目标），再重新写稿。</div>';
+    } else if (snap.protection_violated) {
+      html += '<div style="color:#c62828;margin-top:8px">受保护内容校验失败，修订稿不可采用。</div>';
+    } else if (!snap.changed) {
+      html += '<div class="hint" style="margin-top:8px">与原稿无实质差异，无需采用。</div>';
+    }
+    box.style.display = 'block';
+    box.innerHTML = html;
+    var keepBtn = document.getElementById('directCriticKeepBtn');
+    var adoptBtn = document.getElementById('directCriticAdoptBtn');
+    var rerunBtn = document.getElementById('directCriticRerunBtn');
+    if (keepBtn) keepBtn.addEventListener('click', function () { runDirectCriticKeep(); });
+    if (adoptBtn) adoptBtn.addEventListener('click', function () { runDirectCriticAdopt(); });
+    if (rerunBtn) rerunBtn.addEventListener('click', function () { runDirectCritic(true); });
+  }
+
+  async function runDirectCritic(force) {
+    if (!directTaskId) {
+      setStatus('error', '没有进行中的 Direct 任务。');
+      return;
+    }
+    var btn = document.getElementById('directCriticBtn');
+    if (btn) btn.disabled = true;
+    setStatus('running', force ? '正在重新审稿…' : '正在审稿…');
+    try {
+      var resp = await fetch('/direct/tasks/' + encodeURIComponent(directTaskId) + '/critic-revise', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          audience: (document.getElementById('audience') && document.getElementById('audience').value) || '大学生女性',
+          tone: (document.getElementById('tone') && document.getElementById('tone').value) || '真实分享',
+          force: !!force,
+        }),
+      });
+      if (!resp.ok) {
+        var err = await readDirectError(resp);
+        if (err.task) showDirectTask(err.task);
+        throw new Error(err.message);
+      }
+      var data = await resp.json();
+      if (data.task) showDirectTask(data.task);
+      if (data.writer_result) {
+        renderDirectWriterDraft(data.writer_result, data.experience_confirmation || (data.task && data.task.experience_confirmation));
+      }
+      renderDirectCriticBox(data);
+      setStatus('ok', data.reused_existing ? '已显示上次审稿结果（未自动采用）。' : '审稿完成。请对照 A/B 后决定保留或采用。');
+    } catch (e) {
+      setStatus('error', '审稿失败：' + (e.message || e));
+    } finally {
+      if (btn) btn.disabled = false;
+    }
+  }
+
+  async function runDirectCriticKeep() {
+    if (!directTaskId) return;
+    setStatus('running', '正在记录：保留原稿…');
+    try {
+      var resp = await fetch('/direct/tasks/' + encodeURIComponent(directTaskId) + '/critic-keep', { method: 'POST' });
+      if (!resp.ok) {
+        var err = await readDirectError(resp);
+        throw new Error(err.message);
+      }
+      var data = await resp.json();
+      if (data.task) showDirectTask(data.task);
+      renderDirectWriterDraft(data.writer_result || directWriterCache.writerResult, data.experience_confirmation || directWriterCache.experienceConfirmation);
+      renderDirectCriticBox(data);
+      setStatus('ok', '已保留原稿。');
+    } catch (e) {
+      setStatus('error', '操作失败：' + (e.message || e));
+    }
+  }
+
+  async function runDirectCriticAdopt() {
+    if (!directTaskId) return;
+    setStatus('running', '正在采用修订稿…');
+    try {
+      var resp = await fetch('/direct/tasks/' + encodeURIComponent(directTaskId) + '/critic-adopt', { method: 'POST' });
+      if (!resp.ok) {
+        var err = await readDirectError(resp);
+        throw new Error(err.message);
+      }
+      var data = await resp.json();
+      if (data.task) showDirectTask(data.task);
+      renderDirectWriterDraft(data.writer_result, data.experience_confirmation);
+      renderDirectCriticBox(data);
+      if (data.experience_confirmation && data.experience_confirmation.needs_confirmation) {
+        setStatus('ok', '已采用修订稿。请继续确认黄色提示中的经历句。');
+      } else {
+        setStatus('ok', '已采用修订稿。');
+      }
+    } catch (e) {
+      setStatus('error', '采用失败：' + (e.message || e) + '（原稿未覆盖）');
+    }
+  }
+
+  async function restoreDirectCriticResult() {
+    if (!directTaskId) return;
+    try {
+      var resp = await fetch('/direct/tasks/' + encodeURIComponent(directTaskId) + '/critic-result');
+      if (!resp.ok) return;
+      var data = await resp.json();
+      if (data.critic_result) renderDirectCriticBox(data);
+    } catch (_) { /* ignore */ }
+  }
+
+  // 文章级提醒：成稿区展示一条整体提示即可；不逐句检测/确认。
+  var DIRECT_ARTICLE_EXPERIENCE_TIP =
+    '提醒：请检查文章中涉及个人经历或具体场景的描述，确认符合实际情况后再发布。';
+
+  function renderDirectExperienceHint(_experienceConfirmation) {
+    var hintEl = document.getElementById('directExperienceHint');
+    var draftEl = document.getElementById('directWriterDraft');
+    if (!hintEl) return;
+    var hasDraft = !!(draftEl && draftEl.style.display !== 'none' && (draftEl.textContent || '').trim());
+    if (!hasDraft) {
+      hintEl.style.display = 'none';
+      hintEl.innerHTML = '';
+      return;
+    }
+    hintEl.style.display = 'block';
+    hintEl.innerHTML =
+      '<div style="font-weight:700;margin-bottom:4px">' +
+      escapeHtml(DIRECT_ARTICLE_EXPERIENCE_TIP) +
+      '</div>' +
+      '<div class="hint">通读全文自行判断即可，系统不逐句标注。</div>';
+  }
+
+  async function runDirectExperienceAction(action) {
+    if (!directTaskId) {
+      setStatus('error', '没有进行中的 Direct 任务。');
+      return;
+    }
+    setStatus('running', '正在保存经历处理…');
+    try {
+      var resp = await fetch('/direct/tasks/' + encodeURIComponent(directTaskId) + '/experience-actions', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ actions: [action] }),
+      });
+      if (!resp.ok) {
+        var err = await readDirectError(resp);
+        if (err.task) showDirectTask(err.task);
+        // 失败时不覆盖本地展示
+        throw new Error(err.message);
+      }
+      var data = await resp.json();
+      if (data.task) showDirectTask(data.task);
+      renderDirectWriterDraft(data.writer_result, data.experience_confirmation);
+      if (data.experience_confirmation && data.experience_confirmation.needs_confirmation) {
+        setStatus('ok', '已保存。还有未处理的经历句，请继续确认。');
+      } else {
+        setStatus('ok', '已保存。待确认经历已全部处理完毕。');
+      }
+    } catch (e) {
+      setStatus('error', '保存失败：' + (e.message || e) + '（页面内容未覆盖）');
+    }
+  }
+
+  async function restoreDirectWriterResult() {
+    if (!directTaskId) return;
+    try {
+      var resp = await fetch('/direct/tasks/' + encodeURIComponent(directTaskId) + '/write-result');
+      if (!resp.ok) return;
+      var data = await resp.json();
+      renderDirectWriterDraft(data.writer_result, data.experience_confirmation || (data.task && data.task.experience_confirmation));
+      var diag =
+        data.delivery_diag_status ||
+        (data.task && data.task.delivery_diag_status) ||
+        '';
+      var exp = data.experience_confirmation || (data.task && data.task.experience_confirmation);
+      var expNote = '';
+      if (exp && exp.needs_confirmation) {
+        expNote = '请检查黄色提示中的个人经历是否属实。';
+      }
+      setStatus('ok', formatDirectWriteDoneStatus(diag, expNote));
+      await restoreDirectCriticResult();
+    } catch (_) { /* ignore */ }
+  }
+
+  async function runDirectWrite() {
+    if (!directTaskId) {
+      setStatus('error', '没有进行中的 Direct 任务。');
+      return;
+    }
+    var btn = document.getElementById('directWriteBtn');
+    var exp = (document.getElementById('directCreatorExperience').value || '').trim();
+    if (btn) btn.disabled = true;
+    setStatus('running', '正在根据已确认选题写稿…');
+    try {
+      var resp = await fetch('/direct/tasks/' + encodeURIComponent(directTaskId) + '/write', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          audience: (document.getElementById('audience') && document.getElementById('audience').value) || '大学生女性',
+          tone: (document.getElementById('tone') && document.getElementById('tone').value) || '真实分享',
+          topic_count: 1,
+          content_count_per_topic: 1,
+          force: false,
+          creator_experience: exp || null,
+        }),
+      });
+      if (!resp.ok) {
+        var err = await readDirectError(resp);
+        if (err.task) showDirectTask(err.task);
+        throw new Error(err.message);
+      }
+      var data = await resp.json();
+      if (data.task) showDirectTask(data.task);
+      renderDirectWriterDraft(data.writer_result, data.experience_confirmation);
+      var diag =
+        data.delivery_diag_status ||
+        (data.task && data.task.delivery_diag_status) ||
+        '';
+      var expNote =
+        data.experience_confirmation && data.experience_confirmation.needs_confirmation
+          ? '请检查黄色提示中的个人经历是否属实。'
+          : '未检测到需额外确认的具体个人经历。';
+      setStatus('ok', formatDirectWriteDoneStatus(diag, expNote));
+    } catch (e) {
+      setStatus('error', '写稿失败：' + (e.message || e));
+    } finally {
+      if (btn) btn.disabled = false;
+    }
+  }
+
+  var directWriteBtn = document.getElementById('directWriteBtn');
+  if (directWriteBtn) directWriteBtn.addEventListener('click', runDirectWrite);
+  var directCriticBtn = document.getElementById('directCriticBtn');
+  if (directCriticBtn) directCriticBtn.addEventListener('click', function () { runDirectCritic(false); });
+
+  if (isDirect) {
+    restoreDirectTaskIfAny();
+  }
+
+  document.getElementById('genForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (handoffBlocked) {
+      setStatus('error', '选题带来的材料解析失败，已阻止写稿。请返回选题对齐，或退出改直接创作。');
+      return;
+    }
+
+    // Direct Batch1：意图确认 → 采集启动；禁止 theme_only / 旧缓存写稿
+    if (isDirect) {
+      await startDirectAnalyze();
+      return;
+    }
+
+    const form = collectForm();
+    pendingForm = form;
+    persistBriefFromInputs();
+
+    // 旧机会卡 Preview 已下线：Assisted / Direct 均直接写稿（handoff 快照仍可注入）
+    skippedOpportunity = true;
+    selectedOppIndex = null;
+    oppPreviewId = null;
+    const oppPanelEl = document.getElementById('oppPanel');
+    if (oppPanelEl) oppPanelEl.style.display = 'none';
+    await runGenerate(form, isAssisted ? buildOppOptsForRun() : null);
+  });
+
+  function refreshPendingFormBrief() {
+    const b = readBriefFields();
+    if (!pendingForm) pendingForm = collectForm();
+    else {
+      pendingForm.research_subject = b.research_subject;
+      pendingForm.task_goal = b.task_goal;
+      pendingForm.creation_goal = b.creation_goal || '';
+      pendingForm.research_request = b.research_request || '';
+      pendingForm.content_angle = b.content_angle;
+      pendingForm.writing_constraints = b.writing_constraints || '';
+      pendingForm.account_id = document.getElementById('accountId').value.trim() || null;
+      var mat = resolveMaterialPlan();
+      pendingForm.items = mat.items;
+      pendingForm.material_source = mat.material_source;
+      pendingForm.material_error = mat.error || null;
+    }
+  }
+
+  document.getElementById('useOppBtn').addEventListener('click', async () => {
+    if (oppPreviewId == null || selectedOppIndex == null) return;
+    skippedOpportunity = false;
+    refreshPendingFormBrief();
+    persistBriefFromInputs();
+    document.getElementById('oppPanel').style.display = 'none';
+    await runGenerate(pendingForm, { preview_id: oppPreviewId, index: selectedOppIndex });
+  });
+
+  document.getElementById('skipOppBtn').addEventListener('click', async () => {
+    selectedOppIndex = null;
+    skippedOpportunity = true;
+    refreshPendingFormBrief();
+    persistBriefFromInputs();
+    document.getElementById('oppPanel').style.display = 'none';
+    await runGenerate(pendingForm, null);
+  });
+
+  function consumeFeedbackRound(op, text) {
+    feedbackRoundsUsed += 1;
+    feedbackHistory.push({
+      op: op,
+      text: text,
+      at: new Date().toISOString(),
+      round: feedbackRoundsUsed,
+    });
+    updateFeedbackBudgetUI();
+    persistBriefFromInputs();
+  }
+
+  const fbOpA = document.getElementById('fbOpA');
+  if (fbOpA) {
+    fbOpA.addEventListener('click', () => {
+      setStatus('error', '旧「重新整理选题」预览已下线。请回选题研究调整方向后再交接写稿。');
+    });
+  }
+
+  const fbOpB = document.getElementById('fbOpB');
+  if (fbOpB) {
+    fbOpB.addEventListener('click', () => {
+      if (!isAssisted || activeHandoffId) return;
+      if (feedbackRoundsUsed >= MAX_FEEDBACK_ROUNDS) {
+        setStatus('error', '已达反馈上限（2 次）。');
+        return;
+      }
+      const text = (document.getElementById('feedbackText').value || '').trim();
+      if (!text) {
+        setStatus('error', '请先填写补充检索要求，再点 B。');
+        return;
+      }
+      if (!crawlIntent || !crawlIntent.items || !crawlIntent.items.length) {
+        setStatus('error', '当前没有可保留的旧材料；请先完成采集。');
+        return;
+      }
+      const angleEl = document.getElementById('briefAngle');
+      if (angleEl) {
+        const cur = angleEl.value.trim();
+        angleEl.value = cur
+          ? cur + '｜补充检索方向：' + text.slice(0, 80)
+          : '补充检索方向：' + text.slice(0, 80);
+      }
+      consumeFeedbackRound('B_supplement_crawl', text);
+      selectedOppIndex = null;
+      skippedOpportunity = false;
+      oppPreviewId = null;
+      lastPreviewPayload = null;
+      const briefNow = readBriefFields();
+      saveDraft({
+        pending_supplement: {
+          feedback: text,
+          round: feedbackRoundsUsed,
+          previous_items: crawlIntent.items,
+          previous_count: crawlIntent.items.length,
+          started_at: new Date().toISOString(),
+          failed: false,
+          completed: false,
+        },
+        opportunity_preview_id: null,
+        selected_opportunity_index: null,
+        skipped_opportunity: false,
+        preview_snapshot: null,
+        research_subject: briefNow.research_subject,
+        task_goal: briefNow.task_goal,
+        content_angle: briefNow.content_angle,
+        writing_constraints: briefNow.writing_constraints,
+      });
+      setStatus('running', '即将进入现有采集流程补充材料…');
+      window.location.href = '/static/crawl.html?mode=research&supplement=1';
+    });
+  }
+
+  const fbOpC = document.getElementById('fbOpC');
+  if (fbOpC) {
+    fbOpC.addEventListener('click', async () => {
+      if (!isAssisted) return;
+      const form = collectForm();
+      pendingForm = form;
+      persistBriefFromInputs();
+      if (selectedOppIndex != null && oppPreviewId) {
+        skippedOpportunity = false;
+        document.getElementById('oppPanel').style.display = 'none';
+        await runGenerate(form, { preview_id: oppPreviewId, index: selectedOppIndex });
+        return;
+      }
+      if (skippedOpportunity || !oppPreviewId) {
+        document.getElementById('oppPanel').style.display = 'none';
+        await runGenerate(form, null);
+        return;
+      }
+      setStatus('error', '请先选中一个候选，或点「跳过推荐」，再确认进入创作。');
+    });
+  }
+
+  if (useStoredEl) useStoredEl.addEventListener('change', refreshDataHint);
+  if (useDemoEl) {
+    useDemoEl.addEventListener('change', function () {
+      if (useDemoEl.checked && useStoredEl) useStoredEl.checked = false;
+      refreshDataHint();
+    });
+  }
+
+  async function loadHandoff(hid) {
+    const banner = document.getElementById('handoffBanner');
+    const bannerText = document.getElementById('handoffBannerText');
+    banner.style.display = 'block';
+    bannerText.textContent = '正在读取 handoff ' + hid + '…';
+    try {
+      const resp = await fetch('/creation-handoffs/' + encodeURIComponent(hid));
+      if (!resp.ok) {
+        const err = await resp.json().catch(function () { return {}; });
+        const detail = err.detail || ('HTTP ' + resp.status);
+        handoffBlocked = true;
+        handoffResolveOk = false;
+        banner.className = 'card info-box error';
+        bannerText.innerHTML =
+          '无法读取 handoff：' + escapeHtml(String(detail)) +
+          '。<a href="/static/topic_research.html">返回选题对齐</a>';
+        refreshDataHint();
+        document.getElementById('submitBtn').disabled = true;
+        return;
+      }
+      const data = await resp.json();
+      handoffRecord = data.handoff || {};
+      handoffItems = data.items || [];
+      handoffResolveOk = !!(data.resolve_ok && handoffRecord.evidence_resolve_ok !== false && handoffItems.length);
+      handoffSessionId = handoffRecord.research_session_id || null;
+      if (handoffSessionId) researchSessionId = handoffSessionId;
+      // 从 handoff 回填虚构授权与真实经历
+      if (typeof handoffRecord.allow_fictional_experience === 'boolean') {
+        var afEl = document.getElementById('allowFictionalExperience');
+        if (afEl) afEl.checked = !!handoffRecord.allow_fictional_experience;
+      }
+      if (handoffRecord.creator_experience) {
+        var ace = document.getElementById('assistedCreatorExperience');
+        if (ace && !ace.value) ace.value = handoffRecord.creator_experience;
+      }
+
+      const brief = handoffRecord.research_brief || {};
+      handoffCreationGoal = String(
+        handoffRecord.creation_goal || brief.creation_goal || ''
+      ).trim();
+      handoffResearchRequest = String(
+        handoffRecord.research_request || brief.research_request || ''
+      ).trim();
+      document.getElementById('briefSubject').value = brief.subject || '';
+      var splitGoal = splitWritingConstraintsFromGoal(brief.task_goal || '');
+      // 展示优先创作目标；兼容 task_goal 仍保留在请求里（见 collectForm）
+      document.getElementById('briefGoal').value =
+        handoffCreationGoal || splitGoal.goal;
+      document.getElementById('briefAngle').value = brief.content_angle || '';
+      var wc = document.getElementById('writingConstraints');
+      if (wc) {
+        wc.value =
+          String(handoffRecord.writing_constraints || '').trim() ||
+          (handoffRecord.constraints || '').trim() ||
+          splitGoal.constraints ||
+          '';
+      }
+      // 兼容总线：若 UI 展示的是 creation_goal，仍把原始 task_goal 存到 data 属性供 collect
+      var goalEl = document.getElementById('briefGoal');
+      if (goalEl) {
+        goalEl.dataset.legacyTaskGoal = splitGoal.goal || (brief.task_goal || '');
+      }
+
+      alignedIntentContext = String(handoffRecord.aligned_intent_context || '').trim();
+      var intentPack = handoffRecord.intent_pack || {};
+      if (intentPack.confirmed_title) {
+        var angleEl0 = document.getElementById('briefAngle');
+        if (angleEl0 && !String(angleEl0.value || '').trim()) {
+          angleEl0.value = String(intentPack.confirmed_title).slice(0, 80);
+        }
+      }
+
+      var sel = handoffRecord.selected_opportunity || {};
+      handoffOppSnapshotStatus =
+        handoffRecord.opportunity_snapshot_status ||
+        (sel.snapshot && sel.snapshot.title ? 'ok' : 'missing');
+      handoffOppSnapshot =
+        sel.snapshot && String(sel.snapshot.title || '').trim()
+          ? sel.snapshot
+          : null;
+      // S7：读取用户选定的研究发现快照（独立于机会快照）。
+      // ⚠️ 只在确有 findings 时保留；否则为 null ⇒ 不注入研究结论块。
+      var rfs = handoffRecord.research_findings_snapshot || null;
+      handoffResearchFindings =
+        rfs && Array.isArray(rfs.findings) && rfs.findings.length
+          ? rfs
+          : null;
+      // 有快照时不绑定 preview_id，避免过期后误查
+      if (handoffOppSnapshot) {
+        oppPreviewId = null;
+        selectedOppIndex = null;
+        skippedOpportunity = false;
+      } else if (sel.preview_id && sel.index != null) {
+        // 旧 handoff 兼容：仅追溯，写稿时不自动传失效 preview（见 runGenerate）
+        oppPreviewId = null;
+        selectedOppIndex = null;
+        skippedOpportunity = true;
+      } else if (sel.title) {
+        skippedOpportunity = true;
+      }
+      if (sel.title) {
+        var angleEl = document.getElementById('briefAngle');
+        if (angleEl && !angleEl.value.trim()) angleEl.value = String(sel.title).slice(0, 80);
+      }
+
+      if (!handoffResolveOk) {
+        handoffBlocked = true;
+        banner.className = 'card info-box error';
+        bannerText.innerHTML =
+          'handoff 已加载，但<strong>证据解析失败</strong>：' +
+          escapeHtml(data.resolve_error || handoffRecord.evidence_resolve_error || 'unknown') +
+          '。已阻止写稿，不会改用其他 run / 旧采集 / 演示样本。' +
+          ' <a href="/static/topic_research.html?session_id=' +
+          encodeURIComponent(handoffSessionId || '') +
+          '">返回研究继续处理</a>';
+        document.getElementById('submitBtn').disabled = true;
+      } else {
+        handoffBlocked = false;
+        banner.className = 'card info-box handoff';
+        var oppNote = '';
+        if (handoffOppSnapshot) {
+          oppNote =
+            ' · 方向「' +
+            escapeHtml(handoffOppSnapshot.title || sel.title || '') +
+            '」（已确认快照，不依赖 preview 有效期）';
+        } else if (sel.title) {
+          oppNote =
+            ' · 方向标题「' +
+            escapeHtml(sel.title) +
+            '」· <strong>机会详情快照缺失</strong>（不会伪装注入机会块，仅 Brief+材料）';
+        } else {
+          oppNote = ' · <strong>未附带已确认机会快照</strong>（写稿不注入机会块）';
+        }
+        if (alignedIntentContext) {
+          oppNote += ' · 已带入对齐意向';
+        }
+        bannerText.innerHTML =
+          '已导入选题对齐成果 · 会话 <code>' +
+          escapeHtml(handoffSessionId || '') +
+          '</code> · 材料 ' +
+          handoffItems.length +
+          ' 条' +
+          oppNote +
+          '。可在写稿前修改创作要求。';
+        document.getElementById('submitBtn').disabled = false;
+      }
+      refreshDataHint();
+    } catch (e) {
+      handoffBlocked = true;
+      banner.className = 'card info-box error';
+      bannerText.textContent = '读取 handoff 失败：' + (e.message || e);
+      refreshDataHint();
+      document.getElementById('submitBtn').disabled = true;
+    }
+  }
+
+  document.getElementById('exitHandoffBtn').addEventListener('click', function () {
+    // 真正退出交接：清除 handoff 依赖，进入直接创作（非仅隐藏横幅）
+    window.location.href = '/static/generate.html?create_mode=direct';
+  });
+
+  if (activeHandoffId && !isChoose) {
+    loadHandoff(activeHandoffId);
+  } else {
+    refreshDataHint();
+  }
+
+  if (isAssisted) {
+    updateFeedbackBudgetUI();
+    const fbText = document.getElementById('feedbackText');
+    if (fbText) {
+      fbText.addEventListener('change', persistBriefFromInputs);
+      fbText.addEventListener('blur', persistBriefFromInputs);
+    }
+  }
+})();
+</script>
+</body>
+</html>

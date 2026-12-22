@@ -1,0 +1,562 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>创作实验建议</title>
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root{--c:#FFF9F0;--m:#fff;--g:#D4722A;--ink:#3B2A1C;--soft:#6B5344;--line:#F0DCC0}
+    body{margin:0;font-family:Nunito,"PingFang SC",sans-serif;background:var(--c);color:var(--ink);padding:28px 16px}
+    .wrap{max-width:960px;margin:0 auto}
+    h1{color:var(--g);font-size:1.4rem;margin:0 0 6px}
+    .sub,.hint{color:var(--soft);font-weight:600;font-size:.9rem;line-height:1.55}
+    a{color:var(--g);font-weight:800}
+    .card{background:var(--m);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin:12px 0}
+    input,textarea,select{width:100%;border:1.5px solid var(--line);border-radius:10px;padding:9px;font:inherit;margin:6px 0 10px}
+    button{border:0;border-radius:999px;padding:8px 16px;font-weight:800;background:linear-gradient(135deg,#E8893A,var(--g));color:#fff;cursor:pointer}
+    button.ghost{background:#6B5344}
+    button.danger{background:#8d6e63}
+    button:disabled{opacity:.45;cursor:not-allowed}
+    .pill{display:inline-block;padding:2px 9px;border-radius:999px;background:#FFF6E8;font-size:11px;font-weight:800;margin-right:6px}
+    .pill.ok{background:#E8F5E9;color:#2E7D32}
+    .pill.warn{background:#FFF3E0;color:#E65100}
+    .pill.bad{background:#FFEBEE;color:#C62828}
+    .err{color:#c62828;font-weight:700}
+    .ext{background:#fff3e0;border:1px solid #ffcc80;padding:9px 11px;border-radius:10px;font-weight:700;font-size:12px;line-height:1.55}
+    .sim{background:#FFEBEE;border:1px solid #ef9a9a;padding:9px 11px;border-radius:10px;font-weight:800;font-size:12px;color:#B71C1C;line-height:1.55}
+    .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+    .sect{margin:14px 0 4px;font-weight:800;color:var(--soft);font-size:.82rem;letter-spacing:.04em}
+    .kv{font-size:.88rem;line-height:1.6;color:var(--ink)}
+    .kv b{color:var(--soft)}
+    .ev{background:#FFF6E8;border-left:3px solid var(--line);padding:5px 9px;border-radius:0 8px 8px 0;margin:4px 0;font-size:.83rem;line-height:1.55}
+    .st_proposed{color:#6B5344}.st_accepted{color:#1565C0}.st_in_progress{color:#E65100}
+    .st_completed{color:#6A1B9A}.st_evaluated{color:#2E7D32}.st_rejected{color:#9E9E9E}
+    .metric{background:#FAFAFA;border:1px solid #eee;border-radius:10px;padding:7px 10px;margin:5px 0;font-size:.83rem;line-height:1.55}
+    .metric.off{opacity:.55}
+    details{margin:8px 0}summary{cursor:pointer;font-weight:800;color:var(--soft);font-size:.85rem}
+    .flexrow{display:flex;gap:8px;flex-wrap:wrap}
+    .flexrow>div{flex:1;min-width:180px}
+    label.hint{display:block;margin:2px 0 0}
+  </style>
+  <script src="/static/js/account_context.js"></script>
+  <script src="/static/js/direction_picker.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <p class="hint"><a href="/static/index.html">← 首页</a> · <a href="/static/module_b_analysis.html">账号内容分析（Agent 用）</a></p>
+  <h1>创作实验建议</h1>
+  <p class="sub">
+    基于账号分析结果，把「读者要什么」转成「下一篇具体改什么、怎么判断有没有用」。
+    建议需人工审核；实验结论由创作者自己记录，系统不自动判断因果。
+  </p>
+
+  <div id="accountContext"></div>
+
+  <div class="card">
+    <b>生成建议</b>
+    <p class="hint">
+      正式模式：只用真实证据，模拟数据不参与表现向结论。
+      模拟模式：允许用模拟后台指标演示表现向分析，<b>基线为模拟，不代表真实经营效果</b>。
+    </p>
+    <div class="flexrow">
+      <div>
+        <label class="hint">分析（从已有分析中选择）</label>
+        <select id="aidSel">
+          <option value="">— 选择分析 —</option>
+        </select>
+        <input id="aid" placeholder="an_…" style="display:none" />
+        <p class="hint" id="aidMeta" style="margin:0 0 8px"></p>
+      </div>
+      <div>
+        <label class="hint">模式</label>
+        <select id="mode">
+          <option value="official">正式模式（official）</option>
+          <option value="simulation">模拟模式（simulation · 演示用）</option>
+        </select>
+        <div class="row" style="margin-top:6px">
+          <button type="button" id="refreshRuns" class="ghost">刷新分析列表</button>
+        </div>
+      </div>
+    </div>
+    <div class="row">
+      <button type="button" id="genBtn">生成实验建议</button>
+      <button type="button" id="reloadBtn" class="ghost">刷新列表</button>
+    </div>
+    <p class="err" id="err"></p>
+    <p class="hint" id="meta"></p>
+  </div>
+
+  <div id="simBanner"></div>
+  <div id="list"></div>
+</div>
+
+<script>
+const $=id=>document.getElementById(id);
+const SCOPE_TXT={direction:'方向级',account:'账号级'};
+const STATE_TXT={
+  proposed:'待审核',accepted:'已采纳',in_progress:'执行中',
+  completed:'已完成',evaluated:'已评估',rejected:'已否决'};
+const METRIC_STATE_TXT={
+  content_only:'仅内容向',public_baseline:'仅公开互动（数量口径）',
+  comparable:'真实后台口径可比',insufficient:'真实指标不达标',
+  not_applicable:'无后台指标',blocked_by_synthetic:'仅模拟指标（正式模式不产出表现向结论）',
+  synthetic_simulation:'模拟基线（演示用）'};
+const CONF_TXT={effective:'有效',no_change:'无明显变化',ineffective:'无效',insufficient_evidence:'证据不足'};
+
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
+
+function metricBlock(m){
+  const off=m.available?'':' off';
+  const ratio=m.caliber&&m.caliber.ratio;
+  let html=`<div class="metric${off}">
+    <b>${esc(m.metric_name)}</b> <span class="pill">${esc(m.kind)}</span> ${ratio?'<span class="pill warn">比率</span>':'<span class="pill">计数</span>'}
+    ${m.baseline_is_synthetic?'<span class="pill bad">模拟基线</span>':''}
+    <div class="kv">口径：分子 ${esc(m.caliber.numerator||'—')} ｜ 分母 ${esc(m.caliber.denominator||'—')}</div>
+    <div class="kv">统计周期：${esc(m.stat_window||'未声明')} ｜ 数据来源：${esc(m.caliber.data_source||'—')}</div>
+    <div class="kv">基线：${m.baseline_value==null?'（无有效基线）':esc(m.baseline_value)} ｜ 对比方式：${esc(m.comparison_rule||'—')}</div>
+    ${m.available?'':`<div class="kv err">不可用：${esc(m.unavailable_reason||'未说明')}</div>`}
+  </div>`;
+  return html;
+}
+
+function expCard(e){
+  const synthetic=e.metric_state==='synthetic_simulation'||(e.observation_metrics||[]).some(m=>m.baseline_is_synthetic);
+  const exec=e.execution||{};
+  let html=`<div class="card" id="exp-${esc(e.experiment_id)}">
+    <div class="row" style="margin-bottom:6px">
+      <span class="pill ${e.scope_level==='account'?'warn':''}">${SCOPE_TXT[e.scope_level]||e.scope_level}</span>
+      <span class="pill st_${esc(e.status)}">${STATE_TXT[e.status]||e.status}</span>
+      <span class="pill">置信 ${esc(e.confidence)}</span>
+      <span class="pill">优先级 ${esc(e.priority_score)}</span>
+      <span class="pill">证据覆盖 ${esc(e.evidence_coverage)} 篇</span>
+      <span class="pill ${e.metric_state==='comparable'?'ok':'warn'}">${METRIC_STATE_TXT[e.metric_state]||e.metric_state}</span>
+    </div>
+    <div style="font-weight:800;font-size:1rem;margin:4px 0">${esc(e.title)}</div>
+    ${e.direction_names&&e.direction_names.length?`<div class="kv"><b>适用方向：</b>${esc(e.direction_names.join('、'))}</div>`:'<div class="kv"><b>适用方向：</b>账号整体（跨方向共同需求）</div>'}
+    ${synthetic?'<div class="sim" style="margin:8px 0">⚠ 模拟基线，不代表真实经营效果。本条建议的表现向观察指标使用模拟数据，仅用于演示链路。</div>':''}
+
+    <div class="sect">实验假设（待验证）</div>
+    <div class="kv">${esc(e.hypothesis)}</div>
+    <div class="sect">具体调整</div>
+    <div class="kv">${esc(e.change_plan)}</div>
+    <div class="sect">观察指标与口径</div>
+    ${(e.observation_metrics||[]).map(metricBlock).join('')||'<div class="hint">（本次无观察指标）</div>'}
+    <div class="sect">判断条件</div>
+    <div class="kv"><b>算有效：</b>${esc(e.pass_condition)}</div>
+    <div class="kv"><b>算不成立：</b>${esc(e.fail_condition)}</div>
+
+    <div class="sect">证据依据（${(e.supporting_evidence||[]).length} 条）</div>
+    ${(e.supporting_evidence||[]).map(v=>`<div class="ev">[${esc(v.note_id)}] ${esc(v.excerpt)}</div>`).join('')||'<div class="hint">（无）</div>'}
+    ${(e.counter_evidence||[]).length?`<div class="sect">反例（${e.counter_evidence.length} 条）</div>${e.counter_evidence.map(v=>`<div class="ev">[${esc(v.note_id)}] ${esc(v.excerpt)}</div>`).join('')}`:''}
+    <div class="hint" style="margin-top:6px">置信判定依据：${esc(e.confidence_reason)} ｜ 优先级依据：${esc(e.priority_reason)}</div>
+    ${(e.limitations||[]).length?`<details><summary>已知限制（${e.limitations.length}）</summary>${e.limitations.map(l=>`<div class="hint">· ${esc(l)}</div>`).join('')}</details>`:''}
+    ${e.synthetic_notice?`<div class="hint" style="color:#B71C1C">${esc(e.synthetic_notice)}</div>`:''}
+
+    <details open><summary>审核与执行记录</summary>
+      <div class="flexrow" style="margin-top:8px">
+        <div><label class="hint">备注</label><input id="note-${esc(e.experiment_id)}" placeholder="审核/执行备注" /></div>
+        <div><label class="hint">实际采用的内容调整</label><input id="chg-${esc(e.experiment_id)}" placeholder="例：下一篇开头改成难度分级清单" value="${esc(exec.adopted_change||'')}" /></div>
+      </div>
+      <div class="flexrow">
+        <div><label class="hint">后续作品 ID（逗号分隔）</label><input id="fn-${esc(e.experiment_id)}" placeholder="note_id, note_id" value="${esc((exec.followup_note_ids||[]).join(', '))}" /></div>
+        <div><label class="hint">观察到的指标（名称:数值，逐行）</label><input id="om-${esc(e.experiment_id)}" placeholder="signal_recurrence_question: 0.5" value="" /></div>
+      </div>
+      <div class="flexrow">
+        <div><label class="hint">实验结论</label>
+          <select id="cc-${esc(e.experiment_id)}">
+            <option value="">— 未评价 —</option>
+            <option value="effective">有效</option>
+            <option value="no_change">无明显变化</option>
+            <option value="ineffective">无效</option>
+            <option value="insufficient_evidence">证据不足</option>
+          </select>
+        </div>
+        <div><label class="hint">结论说明</label><input id="cn-${esc(e.experiment_id)}" placeholder="这次尝试的实际情况" value="${esc(exec.conclusion_note||'')}" /></div>
+      </div>
+      <div class="row" style="margin-top:6px">
+        <button type="button" data-act="accept" data-id="${esc(e.experiment_id)}">采纳</button>
+        <button type="button" class="ghost" data-act="in_progress" data-id="${esc(e.experiment_id)}">开始执行</button>
+        <button type="button" class="ghost" data-act="completed" data-id="${esc(e.experiment_id)}">作品已发布</button>
+        <button type="button" class="ghost" data-act="evaluated" data-id="${esc(e.experiment_id)}">记录结论</button>
+        <button type="button" class="danger" data-act="reject" data-id="${esc(e.experiment_id)}">否决</button>
+      </div>
+      <p class="err" id="eerr-${esc(e.experiment_id)}"></p>
+    </details>
+
+    <div class="sect">经验候选（Stage 4）</div>
+    <div class="row" style="align-items:center">
+      <button type="button" class="ghost" data-act="make_candidate" data-id="${esc(e.experiment_id)}"
+        id="mkc-${esc(e.experiment_id)}">生成经验候选</button>
+      <span class="hint" id="mkcs-${esc(e.experiment_id)}" style="margin:0"></span>
+    </div>
+  </div>`;
+  return html;
+}
+
+async function load(){
+  const aid=$('aid').value.trim();
+  if(!aid){$('list').innerHTML='<div class="card hint">请先填写分析 ID。</div>';return;}
+  const r=await fetch('/api/module-b-experiments?analysis_id='+encodeURIComponent(aid));
+  const d=await r.json().catch(()=>({}));
+  if(!r.ok){$('err').textContent=typeof d.detail==='string'?d.detail:JSON.stringify(d.detail||r.status);return;}
+  $('err').textContent='';
+  const rows=d.experiments||[];
+  $('meta').textContent=`共 ${rows.length} 条建议`;
+  if(!rows.length){$('list').innerHTML='<div class="card hint">该分析下暂无实验建议。填写分析 ID 后点「生成实验建议」。</div>';$('simBanner').innerHTML='';return;}
+  const anySim=rows.some(e=>e.metric_state==='synthetic_simulation'||(e.observation_metrics||[]).some(m=>m.baseline_is_synthetic));
+  $('simBanner').innerHTML=anySim?'<div class="sim">⚠ 本次包含<b>模拟基线</b>的表现向观察指标，不代表真实经营效果，不得作为经营结论使用。</div>':'';
+  $('list').innerHTML=rows.map(expCard).join('');
+  markExistingCandidates(rows);
+}
+
+// --- Stage 5.3：实验卡片「生成经验候选」（原地动作）---
+//
+// 幂等现实（已实测）：
+//   后端 build_candidate_from_experiment 每次调用都 new_memory_id()，
+//   **无幂等保护** → 重复点击会写出重复候选。
+//   因此前端必须自行做「已生成」识别。
+//
+// 「已生成」识别能力取决于账号是否已绑定 CreatorMemory：
+//   - 已绑定：可用 GET /api/creator-memory/entries（按 sources[].source_id
+//     匹配 experiment_id）→ **全局防重，刷新页面后依然有效**
+//   - 未绑定：该接口不返回条目 → **只能会话内防重**，
+//     刷新页面后无法识别历史候选（此时必须如实告知，不得宣称全局防重）
+//
+// 注意：候选归属由后端沿 Experiment → AnalysisRun → Dataset 追溯，
+// **不依赖**页面上的 YAML 账号选择；前端不传 owner_account_key。
+let candidateState = {
+  // experiment_id -> {ok:true, memory_id} | {ok:false, reason}
+  map: {},
+  // 是否具备全局识别能力（账号已绑定）
+  globalDetect: false,
+  // 本次页面会话内已成功生成的 experiment_id（会话内防重兜底）
+  sessionMade: {},
+  busy: {},
+};
+
+async function refreshCandidateState() {
+  const aid = window.AccountContext.getAccountId();
+  if (!aid) {
+    candidateState.globalDetect = false;
+    candidateState.map = {};
+    return;
+  }
+  try {
+    const r = await fetch('/api/creator-memory/entries?limit=500&account_id=' + encodeURIComponent(aid));
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok || !j.bound) {
+      // 未绑定或读取失败 → 无法全局识别
+      candidateState.globalDetect = false;
+      candidateState.map = {};
+      return;
+    }
+    candidateState.globalDetect = true;
+    const map = {};
+    (j.entries || []).forEach((e) => {
+      (e.sources || []).forEach((s) => {
+        if (s.source_kind === 'experiment' && s.source_id) {
+          map[s.source_id] = { ok: true, memory_id: e.memory_id, status: e.status };
+        }
+      });
+    });
+    candidateState.map = map;
+  } catch (e) {
+    candidateState.globalDetect = false;
+    candidateState.map = {};
+  }
+}
+
+function candidateOf(experimentId) {
+  if (candidateState.sessionMade[experimentId]) return candidateState.sessionMade[experimentId];
+  if (candidateState.globalDetect && candidateState.map[experimentId]) return candidateState.map[experimentId];
+  return null;
+}
+
+/** 根据已有候选状态，更新每张卡片的按钮与提示 */
+function markExistingCandidates(rows) {
+  (rows || []).forEach((e) => {
+    const btn = document.getElementById('mkc-' + e.experiment_id);
+    const tip = document.getElementById('mkcs-' + e.experiment_id);
+    if (!btn || !tip) return;
+    const hit = candidateOf(e.experiment_id);
+    if (hit) {
+      btn.disabled = true;
+      btn.textContent = '已生成';
+      tip.innerHTML = '<span class="pill ok">已生成候选</span> ' + esc(hit.memory_id || '')
+        + (hit.status ? '（' + esc(hit.status) + '）' : '')
+        + ' <a href="/static/creator_memory.html">去审核 ›</a>';
+      btn._alreadyDone = true;
+    } else {
+      btn.disabled = false;
+      btn.textContent = '生成经验候选';
+      if (candidateState.globalDetect) {
+        tip.textContent = '';
+      } else {
+        tip.innerHTML = '<span class="hint">当前账号未绑定 CreatorMemory，'
+          + '只能防止本次页面内重复点击；刷新后无法识别历史候选。</span>';
+      }
+      btn._alreadyDone = false;
+    }
+  });
+}
+
+async function makeCandidate(experimentId, btn) {
+  if (candidateState.busy[experimentId]) return;      // 连续点击拦截
+  const tip = document.getElementById('mkcs-' + experimentId);
+  candidateState.busy[experimentId] = true;
+  btn.disabled = true;
+  btn.textContent = '生成中…';
+  if (tip) tip.textContent = '正在生成…';
+
+  const body = { experiment_id: experimentId };
+  const aid = window.AccountContext.getAccountId();
+  // 仅在账号已绑定时才带 account_id —— 后端会校验它与 Dataset 追溯的账号一致。
+  // 未绑定时**不传**，由后端纯靠 Dataset 追溯，避免误拒。
+  if (aid && candidateState.globalDetect) body.account_id = aid;
+
+  let ok = false, memoryId = '', msg = '';
+  try {
+    const r = await fetch('/api/creator-memory/candidates/from-experiment', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+    const j = await r.json().catch(() => ({}));
+    if (r.ok && j.ok) {
+      ok = true;
+      memoryId = j.memory_id || '';
+      msg = '已生成候选 ' + memoryId;
+    } else {
+      msg = typeof j.detail === 'string' ? j.detail : JSON.stringify(j.detail || r.status);
+    }
+  } catch (e) {
+    msg = '请求失败：' + (e && e.message || e);
+  }
+
+  if (ok) {
+    candidateState.sessionMade[experimentId] = { ok: true, memory_id: memoryId };
+    // 生成成功 → 重新拉取权威列表（若账号已绑定）以确认服务端状态
+    if (candidateState.globalDetect) {
+      await refreshCandidateState();
+    }
+    candidateState.busy[experimentId] = false;
+    markExistingCandidates([{ experiment_id: experimentId }]);
+    const t = document.getElementById('mkcs-' + experimentId);
+    if (t) t.innerHTML = '<span class="pill ok">已生成候选</span> ' + esc(memoryId) + ' <a href="/static/creator_memory.html">去审核 ›</a>';
+    return;
+  }
+
+  // 失败或超时：**不能**直接判定为「未生成」。
+  // 服务端可能已写入但前端没收到响应 → 先重新检查是否已生成，再决定是否提示可重试。
+  if (candidateState.globalDetect) {
+    await refreshCandidateState();
+    const hit = candidateOf(experimentId);
+    if (hit) {
+      // 重新检查发现已生成 → 视为成功，禁止再次提交
+      candidateState.busy[experimentId] = false;
+      markExistingCandidates([{ experiment_id: experimentId }]);
+      const t = document.getElementById('mkcs-' + experimentId);
+      if (t) t.innerHTML = '<span class="pill ok">已生成候选</span> ' + esc(hit.memory_id || '') + ' <a href="/static/creator_memory.html">去审核 ›</a>';
+      return;
+    }
+  }
+  candidateState.busy[experimentId] = false;
+  btn.disabled = false;
+  btn.textContent = '生成经验候选';
+  if (msg && tip) tip.innerHTML = '<span class="err">' + esc(msg) + '</span>';
+}
+
+$('genBtn').onclick=async()=>{
+  const aid=$('aid').value.trim();
+  if(!aid){$('err').textContent='请填写分析 ID';return;}
+  $('err').textContent='';$('meta').textContent='生成中…';
+  const r=await fetch('/api/module-b-experiments/generate',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({analysis_id:aid,mode:$('mode').value})});
+  const d=await r.json().catch(()=>({}));
+  if(!r.ok){$('err').textContent=typeof d.detail==='string'?d.detail:JSON.stringify(d.detail||r.status);$('meta').textContent='';return;}
+  $('meta').textContent='生成任务已启动，稍后刷新列表。';
+  setTimeout(load,2500);
+};
+$('reloadBtn').onclick=load;
+
+document.addEventListener('click',async ev=>{
+  const btn=ev.target.closest('button[data-act]');
+  if(!btn)return;
+  const id=btn.dataset.id, act=btn.dataset.act;
+
+  // Stage 5.3：生成经验候选（原地动作，不跳转）
+  if(act==='make_candidate'){
+    if(btn._alreadyDone) return;       // 已生成 → 不再重复提交
+    await makeCandidate(id, btn);
+    return;
+  }
+
+  const errBox=$('eerr-'+id); errBox.textContent='';
+  const body={
+    adopted_change:$('chg-'+id).value.trim(),
+    followup_note_ids:$('fn-'+id).value.split(/[,\s]+/).filter(Boolean),
+    observed_metrics:parseObs($('om-'+id).value),
+    conclusion:$('cc-'+id).value||null,
+    conclusion_note:$('cn-'+id).value.trim(),
+    note:$('note-'+id).value.trim()
+  };
+  let r;
+  if(act==='accept'||act==='reject'){
+    r=await fetch('/api/module-b-experiments/'+id+'/review',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:act,note:body.note})});
+  }else{
+    r=await fetch('/api/module-b-experiments/'+id+'/execution',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.assign({status:act},body))});
+  }
+  const d=await r.json().catch(()=>({}));
+  if(!r.ok){errBox.textContent=typeof d.detail==='string'?d.detail:JSON.stringify(d.detail||r.status);return;}
+  load();
+});
+
+function parseObs(text){
+  const out=[];
+  String(text||'').split(/[\n;；]+/).forEach(line=>{
+    const i=line.indexOf(':')>=0?line.indexOf(':'):line.indexOf('：');
+    if(i<0)return;
+    const name=line.slice(0,i).trim();
+    const raw=line.slice(i+1).trim();
+    const v=parseFloat(raw);
+    if(!name||isNaN(v))return;
+    out.push({metric_name:name,value:v,unit:'',observed_at:new Date().toISOString(),source:'manual',is_synthetic:false});
+  });
+  return out;
+}
+
+const params=new URLSearchParams(location.search);
+if(params.get('analysis_id')) $('aid').value=params.get('analysis_id');
+if(params.get('mode')) $('mode').value=params.get('mode');
+
+// --- Stage 5.2：分析选择器（取代手打分析 ID）---
+// 说明：下拉来自已有只读接口 GET /api/module-b-analysis/runs。
+// 列表按 updated_at 倒序，最新的在最前；不再需要用户手打 an_…。
+let runsCache=[];
+
+function runLabel(r){
+  const ds=r.dataset_id||'（无数据集）';
+  const when=(r.updated_at||r.created_at||'').replace('T',' ').slice(0,16);
+  return `${ds} · ${r.status} · ${when} · ${r.analysis_id}`;
+}
+
+// 已完成的分析排前面（只有 completed 能真正产出实验建议）；
+// 其余按更新时间倒序。status 在标签里明示，不隐藏未完成项。
+function sortRuns(rows){
+  const rank=s=>(s==='completed'?0:s==='running'?1:s==='failed'?3:2);
+  return rows.slice().sort((a,b)=>{
+    const d=rank(a.status)-rank(b.status);
+    if(d) return d;
+    return (b.updated_at||b.created_at||'').localeCompare(a.updated_at||a.created_at||'');
+  });
+}
+
+function setAid(v){
+  $('aid').value=v||'';
+  if(v) $('aidMeta').textContent='已选分析：'+v;
+  else $('aidMeta').textContent='';
+}
+
+async function loadRuns(){
+  const sel=$('aidSel');
+  const cur=$('aid').value;
+  sel.innerHTML='<option value="">加载中…</option>';
+  let rows=[];
+  try{
+    const r=await fetch('/api/module-b-analysis/runs?limit=200');
+    const d=await r.json().catch(()=>({}));
+    if(!r.ok) throw new Error('HTTP '+r.status);
+    rows=d.analyses||[];
+  }catch(e){
+    // 读取失败 ≠ 没有分析：明确告知，并保留手动输入兜底
+    sel.innerHTML='<option value="">分析列表暂不可获取</option>'
+      +'<option value="__manual__">手动输入分析 ID…</option>';
+    if(cur){
+      sel.value='__manual__';
+      $('aid').style.display='block';
+      $('aidMeta').textContent='分析列表读取失败：'+(e&&e.message||e)+'；已填入分析 ID，可直接使用，或手动输入分析 ID。';
+    }else{
+      $('aid').style.display='block';
+      $('aidMeta').textContent='分析列表读取失败：'+(e&&e.message||e)+'；可手动输入分析 ID。';
+    }
+    return;
+  }
+  runsCache=sortRuns(rows);
+  if(!runsCache.length){
+    sel.innerHTML='<option value="">（暂无分析）</option>'
+      +'<option value="__manual__">手动输入分析 ID…</option>';
+    $('aidMeta').textContent='还没有分析记录，请先到「账号内容分析（Agent 用）」完成一次分析。';
+    return;
+  }
+  sel.innerHTML='<option value="">— 选择分析 —</option>'
+    + runsCache.map(r=>`<option value="${esc(r.analysis_id)}">${esc(runLabel(r))}</option>`).join('')
+    + '<option value="__manual__">手动输入分析 ID…</option>';
+  if(cur && runsCache.some(r=>r.analysis_id===cur)){
+    sel.value=cur;
+    $('aid').style.display='none';
+    setAid(cur);
+  }else if(cur) {
+    // URL 带的分析不在列表里（超出 limit 或已被清理）→ 回落手动输入，不丢弃
+    sel.value='__manual__';
+    $('aid').style.display='block';
+    setAid(cur);
+  }else{
+    $('aid').style.display='none';
+    setAid('');
+  }
+}
+
+$('aidSel').addEventListener('change',()=>{
+  const v=$('aidSel').value;
+  if(v==='__manual__'){
+    $('aid').style.display='block';
+    $('aidMeta').textContent='手动输入分析 ID：';
+    $('aid').focus();
+    return;
+  }
+  $('aid').style.display='none';
+  setAid(v);
+  if(typeof renderAccountContext==='function') renderAccountContext();
+  if(v) load();
+});
+
+$('aid').addEventListener('input',()=>{
+  $('aidMeta').textContent='手动输入分析 ID：'+$('aid').value;
+  if(typeof renderAccountContext==='function') renderAccountContext();
+});
+
+$('refreshRuns').addEventListener('click',loadRuns);
+
+// 先载入候选状态，再载入实验列表 —— 保证「已生成」标记在首屏就正确
+refreshCandidateState().then(()=>loadRuns()).then(()=>{ if($('aid').value) load(); });
+
+// --- Stage 5.1：账号上下文条 ---
+// 说明：分析 / 实验属「模块 B 数据」；创作账号属「YAML 身份」。
+// 两者归属关系**未经验证**，因此分列显示，绝不把实验挂到某个 YAML 账号名下。
+function renderAccountContext(){
+  const a=($('aid').value||'').trim();
+  const taskLabel=a?('Analysis '+a):null;
+  // Stage 5.4：方向接力 —— 把 URL 带的方向 id 一起传回 Stage 2，
+  // 便于在那边继续调整方向（方向 id 仍由真实分析结果提供）。
+  const dirIds=window.DirectionPicker
+    ? window.DirectionPicker.parseDirectionIdsFromQuery(location.search)
+    : [];
+  let href='/static/module_b_analysis.html?analysis_id='+encodeURIComponent(a);
+  if(dirIds.length) href+='&current_direction_ids='+encodeURIComponent(dirIds.join(','));
+  const nextAction=a
+    ? {href:href,
+       text:'回看这次分析', hint:'查看本次分析的证据与方向'}
+    : {href:'/static/module_b_analysis.html', text:'去做账号分析', hint:'先完成一次分析'};
+  window.AccountContext.mount('accountContext',{taskLabel, nextAction});
+}
+renderAccountContext();
+// 账号变更 → 重新识别「已生成」候选（绑定状态可能变了）
+window.addEventListener(window.AccountContext.EVENT,()=>{
+  refreshCandidateState().then(()=>{
+    const rows=Array.from(document.querySelectorAll('[id^="exp-"]')).map(x=>({experiment_id:x.id.slice(4)}));
+    markExistingCandidates(rows);
+  });
+});
+</script>
+</body>
+</html>
