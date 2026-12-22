@@ -1,0 +1,9 @@
+{
+  "name": "xhs-content-agent-front-tests",
+  "private": true,
+  "type": "module",
+  "description": "前端行为测试（Node 内置 test runner，无外部依赖）",
+  "scripts": {
+    "test:front": "node --test tests/front/*.test.mjs"
+  }
+}

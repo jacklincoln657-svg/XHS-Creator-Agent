@@ -1,0 +1,138 @@
+# ========================
+# 🔐 环境变量（最重要）
+# ========================
+.env
+.env.*
+*.env
+# ⚠️ 模板文件**不含真实值**，必须进仓库（否则 clone 后无处可查该配什么）
+!.env.example
+
+# ========================
+# 🔐 凭据 / 会话（**绝不能进 Git**）
+# ========================
+# ⚠️ 本地 MCP 的小红书登录态（19 条真实 cookie，含 web_session / id_token）
+tools/xiaohongshu-mcp/cookies.json
+tools/**/cookies.json
+**/cookies.json
+**/*cookies*.json
+*.netrc
+*.pem
+*.key
+secrets/
+*.secret
+
+# ========================
+# 🐍 Python
+# ========================
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+*.so
+
+# 虚拟环境
+.venv/
+venv/
+env/
+
+# ========================
+# 📦 依赖缓存
+# ========================
+pip-log.txt
+pip-delete-this-directory.txt
+
+# ========================
+# 🧪 测试 / 缓存
+# ========================
+.pytest_cache/
+.coverage
+htmlcov/
+
+# ========================
+# 🧠 IDE / 编辑器 / AI 工具
+# ========================
+.vscode/
+.idea/
+# ⚠️ Cursor / CodeGraph 的本地索引与规则（含本机绝对路径，不应进仓库）
+.cursor/
+.codegraph/
+.claude/
+.mcp/
+
+# ========================
+# 📦 本地二进制工具（MCP server；10-25 MB）
+# ========================
+tools/**/xiaohongshu-*-windows-amd64.exe
+tools/**/*.exe
+
+# ========================
+# 📂 本地数据（**含真实采集产物与登录态，不进 Git**）
+# ========================
+# ⚠️ data/ 下绝大多数是**真实采集产物**（真实账号的评论语料、账号身份等），
+#    一律不进 Git。仅放行**不含真实用户信息**的项：
+#      - data/accounts/*.example.yaml  脱敏后的账号档案示例（供了解配置格式）
+#      - data/accounts/sim_*.yaml       内部模拟身份档案（非真实账号）
+#      - data/fixtures/module_b/*.csv   合成演示夹具（synthetic，非真实数据）
+#
+# ⚠️ 真实账号定位档案（含真实 UID / 创作定位 / 账号主体信息）**一律不提交**，
+#    保持在本地。示例文件请用 .example.yaml 后缀。
+#
+# ⚠️ git 的 `!` 规则无法从被排除的父目录里"救回"文件，
+#    所以这里用「排除 data/* + 放行指定项」的方式，而不是「排除 data/」。
+data/*
+# --- 放行：脱敏示例与模拟身份档案 ---
+!data/accounts/
+data/accounts/*
+!data/accounts/*.example.yaml
+!data/accounts/sim_*.yaml
+# --- 放行：合成夹具（仅 module_b；own_account 下是真实采集数据，不得放行）---
+!data/fixtures/
+data/fixtures/*
+!data/fixtures/module_b/
+!data/fixtures/module_b/*.csv
+# --- 放行项内部仍需排除凭据 ---
+data/accounts/**/cookies.json
+data/accounts/**/*.netrc
+data/accounts/**/*.pem
+data/accounts/**/*.key
+data/accounts/**/*secret*
+data/accounts/**/.env
+data/accounts/**/.env.*
+# --- 其余 data/ 子目录（raw / debug / output / data / fixtures）保持排除 ---
+data/raw/
+data/debug/
+data/output/
+data/data/
+data/fixtures/own_account/
+data/fixtures/analysis_records_index.json
+*.db
+*.sqlite3
+
+# ========================
+# 📸 生成内容（比如图片/爬虫结果）
+# ========================
+output/
+images/
+*.png
+*.jpg
+
+# ========================
+# 📜 日志
+# ========================
+*.log
+
+# ========================
+# 🧰 OS 系统文件
+# ========================
+.DS_Store
+Thumbs.db
+# ========================
+# 🧪 实验产物（可再生，只提交脚本）
+# ========================
+# ⚠️ experiments/ 下混着脚本与运行产物。脚本要进仓库，
+#    产物（缓存、中间层、结果 JSON、日志）不进。
+experiments/out/
+experiments/*.prompt.txt
+experiments/*.input.json
+_tmp_*
+*.tmp
