@@ -153,3 +153,5 @@ docs/*
 docs/examples/*
 !docs/examples/insight-report/
 !docs/examples/insight-report/**
+# 本地用浏览器/Playwright 打出来的预览 PDF，不进仓库
+docs/examples/insight-report/*.pdf

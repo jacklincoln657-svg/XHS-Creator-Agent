@@ -55,7 +55,10 @@ const html = `<!DOCTYPE html>
     </div>
     <div class="insight-report-topbar">
       <span class="insight-report-brand">研究报告示例</span>
-      <span class="insight-hint">只读 · 离线快照</span>
+      <div class="insight-report-topbar-actions">
+        <button type="button" class="insight-btn insight-btn-export" id="exportOfflineBtn" title="下载本页为离线 HTML 文件">导出离线 HTML</button>
+        <span class="insight-hint">只读 · 离线快照</span>
+      </div>
     </div>
     <div id="reportRoot">${body}</div>
   </div>
@@ -68,6 +71,24 @@ const html = `<!DOCTYPE html>
         span.className = brand.className;
         span.textContent = brand.textContent;
         brand.replaceWith(span);
+      }
+      const exportOfflineBtn = document.getElementById('exportOfflineBtn');
+      if (exportOfflineBtn) {
+        exportOfflineBtn.addEventListener('click', () => {
+          const subject = ((root.querySelector('.insight-report-subject') || {}).textContent || '研究报告').trim();
+          const name = (subject.replace(/[\\\\/:*?"<>|]+/g, '_') || '研究报告').slice(0, 80) + '.html';
+          const blob = new Blob(['<!DOCTYPE html>\\n' + document.documentElement.outerHTML], {
+            type: 'text/html;charset=utf-8',
+          });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = name;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          setTimeout(() => URL.revokeObjectURL(url), 1000);
+        });
       }
       const links = [...document.querySelectorAll('.insight-toc a')];
       if (!links.length) return;
