@@ -1,0 +1,48 @@
+# 模拟创作者档案：历史/读书书单向（内部模拟身份）
+#
+# ⚠️ 这是**内部模拟身份**，不是用户真实账号。
+#
+# - 本档案对应一个 `account_role=simulated` 的 Dataset
+#   （data/raw/module_b_simulated/datasets/simds_history_creator_001.json），
+#   其内容派生自一个**他人公开创作者**的公开作品与评论。
+# - 该公开原型账号与本档案**不存在**拥有权或绑定关系；
+#   不得对外声称「已绑定」该原型账号，也不得把这里的经验当作
+#   任何真实账号的经营结论。
+# - 界面上一律显示为「模拟身份」，不显示为真实账号绑定成功。
+
+account_id: sim_history_creator
+
+# CreatorMemory 长期记忆空间绑定（Stage 4）。
+#
+# 格式（模拟身份命名空间）：sim_{sim_creator_id}
+#   本账号：sim_creator_id = history_creator_001
+#   → owner_account_key = sim_history_creator_001
+#
+# 语义：
+# - 本文件是「创作定位档案」，owner_account_key 是「长期经验存储空间」的绑定。
+# - 两者是不同主体，不要根据文件名或 account_id 猜测对应关系。
+# - 模拟身份与真实自有账号（own_{24位十六进制}）落在**互不相交**的
+#   键命名空间里，经验**不得**跨命名空间读取。
+# - 未绑定（字段缺失）时：该账号不写入、不读取、不注入任何 CreatorMemory。
+owner_account_key: sim_history_creator_001
+
+profile:
+  niche: 历史类书籍推荐与读书分享
+  target_audience:
+    - 想入门中国史、对历史书籍挑选感到困惑的读者
+    - 关注书单质量与阅读顺序的中文读者
+  content_directions:
+    - 分层书单推荐（兴趣培养 / 入门友好 / 进阶精读）
+    - 单本历史书测评与推荐理由
+    - 历史学习路径与阅读顺序答疑
+  writing_preferences:
+    - 以专业背景给出可核验的书目依据，避免空泛推荐
+    - 结构清晰分层，便于读者按自身水平选书
+    - 结合评论区真实追问回应选书顺序类问题
+  constraints:
+    - 不编造书籍版本、出版信息或未在素材中出现的细节
+    - 不把少数评论写成全体读者共识
+    - 互动量仅作参考，不宣称某特征导致爆款
+    - 本档案为模拟身份，不得对外声称是真实自有账号
+
+version: 1

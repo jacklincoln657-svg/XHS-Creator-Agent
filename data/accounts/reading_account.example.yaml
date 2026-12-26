@@ -1,0 +1,32 @@
+# 示例账号配置（极简）。intent_analyzer 可选读取。
+# 复制为 reading_account.yaml 后按需修改；本轮不做自动画像/自动更新。
+
+account_id: reading_account
+
+# CreatorMemory 长期记忆空间绑定（Stage 4）。
+#
+# 格式：own_{account_user_id}（24 位小写十六进制的小红书 user id）。
+# 未绑定（字段缺失）时：该账号不写入、不读取、不注入任何 CreatorMemory。
+# 不要根据文件名或 account_id 猜测对应关系；绑定需人工确认二者为同一主体。
+#
+# ⚠️ 当前**未绑定**。本档案的「文学阅读/读书分享」领域对应的是
+# Demo 语料（account_role=demo_account），**不得**绑定到自有账号记忆空间。
+# owner_account_key: own_<YOUR_24_HEX_USER_ID>
+
+profile:
+  niche: 文学阅读与读书分享
+  target_audience:
+    - 喜欢文学阅读的读者
+    - 对人物分析和作品解读感兴趣的人
+  content_directions:
+    - 读书笔记
+    - 人物解读
+    - 作品争议与观点讨论
+  writing_preferences:
+    - 有原文或可靠讨论作为依据
+    - 避免空泛的情节复述
+  constraints:
+    - 不编造原文内容
+    - 不把少数评论直接当成普遍读者需求
+
+version: 1

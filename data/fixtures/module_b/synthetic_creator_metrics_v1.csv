@@ -1,0 +1,6 @@
+note_id,title,published_at,public_url,观看,点赞,评论,收藏,涨粉,分享,人均观看时长,统计周期,data_origin
+6ace039c0000000015009e70,t-9e70,2026年10月13日,,1200,0,3,1,2,0,12s,lifetime,synthetic
+,,,https://www.xiaohongshu.com/user/profile/000000000000000000000000/6ac84fb1000000001a02b3d0?xsec_token=T,800,5,,2,0,1,8.5,lifetime,synthetic
+,,,,,,,,,,
+orphan_note_id_00000001,不存在的作品,2026年01月01日,,99,1,1,1,0,0,3s,lifetime,synthetic
+,t-9e70,2026年10月13日,,,50,1,0,0,0,0,5s,lifetime,synthetic

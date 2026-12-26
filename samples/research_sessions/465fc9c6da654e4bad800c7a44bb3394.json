@@ -1,0 +1,845 @@
+{
+  "research_session_id": "465fc9c6da654e4bad800c7a44bb3394",
+  "user_goal_raw": "我想了解《小王子》在小红书上的真实读者讨论，看看有什么值得写的角度",
+  "research_brief": {
+    "status": "ready",
+    "assistant_reply": "好的，我去小红书看看大家真实在聊《小王子》的什么，整理出来给你看。",
+    "subject": "《小王子》在小红书上的真实读者讨论",
+    "domain": "文学阅读",
+    "task_goal": "围绕《小王子》在小红书上的真实读者讨论做选题研究，找出值得创作的内容切入点",
+    "creation_goal": "围绕小红书读者对《小王子》中狐狸角色的不同解读，呈现「狐狸是否构成第三者或介入者」这一讨论及其反对意见。\n\n基于本次采集的笔记与评论，梳理不同读法及其依据，说明分歧所在；不预设哪种解读正确，也不把个别评论概括为普遍态度。",
+    "research_request": "",
+    "content_angle": "",
+    "aliases": [
+      "小王子",
+      "The Little Prince",
+      "Le Petit Prince"
+    ],
+    "search_keywords": [
+      "小王子读后感",
+      "成年人重读小王子",
+      "小王子的玫瑰",
+      "小王子与狐狸",
+      "小王子的驯养",
+      "小王子与孤独",
+      "小王子与爱和责任"
+    ],
+    "relevance_terms": [
+      "小王子",
+      "圣埃克苏佩里",
+      "玫瑰",
+      "狐狸",
+      "驯养"
+    ],
+    "exclude_terms": [],
+    "audience_hint": "",
+    "confidence": "medium",
+    "ambiguity_notes": "",
+    "clarifying_question": "",
+    "need_user_confirm": false,
+    "creator_memory_context": "",
+    "creator_memory_ids": [],
+    "material_mode": null
+  },
+  "stage": "confirmed",
+  "run_ids": [
+    "6d0da71024ed4a2ba69fa51eab8b387f"
+  ],
+  "active_run_id": null,
+  "material_refs": {
+    "run_id": "6d0da71024ed4a2ba69fa51eab8b387f",
+    "run_ids": [
+      "6d0da71024ed4a2ba69fa51eab8b387f"
+    ],
+    "note_ids": [
+      "69eb8e6e0000000023006975",
+      "6a9a41b9000000000b001460",
+      "6756782c000000000402a19e",
+      "691d6dbd000000001e011599",
+      "6756e8cb0000000002034343",
+      "692f09a9000000001e0389f0",
+      "6acc8ab40000000015005f75",
+      "6a5eeb98000000000f029c75",
+      "6a2050610000000008024e1d",
+      "68f0d512000000000703a005",
+      "695f68910000000022033c13",
+      "6a9668f7000000002b0039ef",
+      "6ac3ddec000000001b02ea46",
+      "69f1f888000000001a02d895",
+      "6a43b659000000000f0064b2",
+      "6ac788cb0000000014002e0c",
+      "695d4062000000000a03fdc0",
+      "6a748dfb000000002500a1d5",
+      "6aea910e000000001e016299",
+      "6ab1d96d0000000034029468"
+    ],
+    "notes": [
+      {
+        "note_id": "69eb8e6e0000000023006975",
+        "crawl_phase": "exploratory",
+        "selected_for_writing": true,
+        "run_id": "6d0da71024ed4a2ba69fa51eab8b387f"
+      },
+      {
+        "note_id": "6a9a41b9000000000b001460",
+        "crawl_phase": "exploratory",
+        "selected_for_writing": false,
+        "run_id": "6d0da71024ed4a2ba69fa51eab8b387f"
+      },
+      {
+        "note_id": "6756782c000000000402a19e",
+        "crawl_phase": "exploratory",
+        "selected_for_writing": false,
+        "run_id": "6d0da71024ed4a2ba69fa51eab8b387f"
+      },
+      {
+        "note_id": "691d6dbd000000001e011599",
+        "crawl_phase": "exploratory",
+        "selected_for_writing": true,
+        "run_id": "6d0da71024ed4a2ba69fa51eab8b387f"
+      },
+      {
+        "note_id": "6756e8cb0000000002034343",
+        "crawl_phase": "exploratory",
+        "selected_for_writing": true,
+        "run_id": "6d0da71024ed4a2ba69fa51eab8b387f"
+      },
+      {
+        "note_id": "692f09a9000000001e0389f0",
+        "crawl_phase": "exploratory",
+        "selected_for_writing": true,
+        "run_id": "6d0da71024ed4a2ba69fa51eab8b387f"
+      },
+      {
+        "note_id": "6acc8ab40000000015005f75",
+        "crawl_phase": "exploratory",
+        "selected_for_writing": false,
+        "run_id": "6d0da71024ed4a2ba69fa51eab8b387f"
+      },
+      {
+        "note_id": "6a5eeb98000000000f029c75",
+        "crawl_phase": "exploratory",
+        "selected_for_writing": false,
+        "run_id": "6d0da71024ed4a2ba69fa51eab8b387f"
+      },
+      {
+        "note_id": "6a2050610000000008024e1d",
+        "crawl_phase": "exploratory",
+        "selected_for_writing": false,
+        "run_id": "6d0da71024ed4a2ba69fa51eab8b387f"
+      },
+      {
+        "note_id": "68f0d512000000000703a005",
+        "crawl_phase": "exploratory",
+        "selected_for_writing": false,
+        "run_id": "6d0da71024ed4a2ba69fa51eab8b387f"
+      },
+      {
+        "note_id": "695f68910000000022033c13",
+        "crawl_phase": "exploratory",
+        "selected_for_writing": false,
+        "run_id": "6d0da71024ed4a2ba69fa51eab8b387f"
+      },
+      {
+        "note_id": "6a9668f7000000002b0039ef",
+        "crawl_phase": "exploratory",
+        "selected_for_writing": false,
+        "run_id": "6d0da71024ed4a2ba69fa51eab8b387f"
+      },
+      {
+        "note_id": "6ac3ddec000000001b02ea46",
+        "crawl_phase": "exploratory",
+        "selected_for_writing": false,
+        "run_id": "6d0da71024ed4a2ba69fa51eab8b387f"
+      },
+      {
+        "note_id": "69f1f888000000001a02d895",
+        "crawl_phase": "exploratory",
+        "selected_for_writing": false,
+        "run_id": "6d0da71024ed4a2ba69fa51eab8b387f"
+      },
+      {
+        "note_id": "6a43b659000000000f0064b2",
+        "crawl_phase": "exploratory",
+        "selected_for_writing": false,
+        "run_id": "6d0da71024ed4a2ba69fa51eab8b387f"
+      },
+      {
+        "note_id": "6ac788cb0000000014002e0c",
+        "crawl_phase": "exploratory",
+        "selected_for_writing": false,
+        "run_id": "6d0da71024ed4a2ba69fa51eab8b387f"
+      },
+      {
+        "note_id": "695d4062000000000a03fdc0",
+        "crawl_phase": "exploratory",
+        "selected_for_writing": false,
+        "run_id": "6d0da71024ed4a2ba69fa51eab8b387f"
+      },
+      {
+        "note_id": "6a748dfb000000002500a1d5",
+        "crawl_phase": "exploratory",
+        "selected_for_writing": false,
+        "run_id": "6d0da71024ed4a2ba69fa51eab8b387f"
+      },
+      {
+        "note_id": "6aea910e000000001e016299",
+        "crawl_phase": "exploratory",
+        "selected_for_writing": true,
+        "run_id": "6d0da71024ed4a2ba69fa51eab8b387f"
+      },
+      {
+        "note_id": "6ab1d96d0000000034029468",
+        "crawl_phase": "exploratory",
+        "selected_for_writing": false,
+        "run_id": "6d0da71024ed4a2ba69fa51eab8b387f"
+      }
+    ]
+  },
+  "opportunity_preview_id": null,
+  "selected_opportunity": null,
+  "intent_pack": null,
+  "open_questions": [],
+  "limitations": [],
+  "messages": [
+    {
+      "role": "user",
+      "content": "我想了解《小王子》在小红书上的真实读者讨论，看看有什么值得写的角度",
+      "kind": "chat",
+      "at": "2026-11-26T02:50:50+00:00",
+      "run_id": null,
+      "action": null,
+      "ref_id": null
+    },
+    {
+      "role": "user",
+      "content": "保留 6aea910e000000001e016299、691d6dbd000000001e011599、69eb8e6e0000000023006975、692f09a9000000001e0389f0、6756e8cb0000000002034343",
+      "kind": "chat",
+      "action": "material_chat",
+      "at": "2026-11-26T03:20:46+00:00",
+      "run_id": null,
+      "ref_id": null
+    },
+    {
+      "role": "assistant",
+      "content": "这5条里真正有讨论张力的不是「小王子爱谁」，而是狐狸那条「我爱你与你无关」的自洽，和另一拨人反感把狐狸硬套成婚外情的对立——同一个文本，读者在争的其实是自己怎么理解爱。\n\n「狐狸教会了他爱，他还是选择了玫瑰」那条（69eb8e6e）评论区几乎不纠结「狐狸有没有被选上」，高赞原话是「我爱你，与你无关」「狐狸要的从来不是小王子选择它」——爱本身是完整的，这条线的情绪浓度和自洽度都够撑一个角度。\n\n另一头，「未命名」那条（691d6dbd）的评论区直接吵起来了：有人把狐狸读成情人/婚外情，底下就有人怼「为什么狐狸和小王子这么简单的朋友关系，这么多人就能挣到婚外情，爱情上去。可真是抽象死了。是性压抑吗？」——这不是谁对谁错，是同一本书被两套爱情观拉扯，天然适合写成「读者在争什么」的选题。\n\n「你永远要为你驯养的狐狸负责」（692f09a9）和「未命名」（6756e8cb）这两条，评论里抱图、求头像、礼貌拿图占了大头，能撑起的读者讨论有限，先当背景板用，别指望从里面挖角度。\n\n所以方向可以先收在两个点上：一是「我爱你与你无关」这条狐狸线的自洽为什么让这么多人共鸣；二是「狐狸到底算不算婚外情」这个分歧本身，写读者怎么理解爱，比写「小王子爱谁」有张力。具体选题清单还没落地，想先看哪条的评论原话，或者想按风格摊开，直接说。",
+      "kind": "chat",
+      "action": "material_chat",
+      "at": "2026-11-26T03:20:53+00:00",
+      "run_id": null,
+      "ref_id": null
+    },
+    {
+      "role": "system",
+      "content": "已创建创作交接 handoff_id=828063abb3ef47f7a3760a5275e8ef8b；材料 5 条",
+      "kind": "action",
+      "action": "confirm",
+      "ref_id": "828063abb3ef47f7a3760a5275e8ef8b",
+      "at": "2026-11-26T03:24:47+00:00",
+      "run_id": null
+    },
+    {
+      "role": "system",
+      "content": "已创建创作交接 handoff_id=dccf1ed0e5f840b5acb592582ed44185；材料 5 条",
+      "kind": "action",
+      "action": "confirm",
+      "ref_id": "dccf1ed0e5f840b5acb592582ed44185",
+      "at": "2026-11-26T03:28:49+00:00",
+      "run_id": null
+    },
+    {
+      "role": "system",
+      "content": "已创建创作交接 handoff_id=c6ffede2b62343799d4f72c5190c9c91；材料 5 条",
+      "kind": "action",
+      "action": "confirm",
+      "ref_id": "c6ffede2b62343799d4f72c5190c9c91",
+      "at": "2026-11-26T03:43:29+00:00",
+      "run_id": null
+    },
+    {
+      "role": "system",
+      "content": "已创建创作交接 handoff_id=38b1e69e616f4a3e81ba726908786d2a；材料 5 条",
+      "kind": "action",
+      "action": "confirm",
+      "ref_id": "38b1e69e616f4a3e81ba726908786d2a",
+      "at": "2026-11-26T04:07:56+00:00",
+      "run_id": null
+    },
+    {
+      "role": "system",
+      "content": "已创建创作交接 handoff_id=335e9d628ce049b1a92d20179c52f46c；材料 5 条",
+      "kind": "action",
+      "action": "confirm",
+      "ref_id": "335e9d628ce049b1a92d20179c52f46c",
+      "at": "2026-11-26T04:07:57+00:00",
+      "run_id": null
+    },
+    {
+      "role": "user",
+      "content": "保留 6aea910e000000001e016299、691d6dbd000000001e011599",
+      "kind": "chat",
+      "action": "material_chat",
+      "at": "2026-11-26T04:08:11+00:00",
+      "run_id": null,
+      "ref_id": null
+    },
+    {
+      "role": "assistant",
+      "content": "这两条里真正能立住的是 691d6dbd 那场对撕：一边把狐狸读成情人/婚外情，一边嫌这种读法抽象，争的其实是「狐狸和小王子到底算不算爱情」。6aea910e 我手上还没有正文和评论，先别把它算进证据。\n\n691d6dbd 里反对的声音很直接：「为什么狐狸和小王子这么简单的朋友关系，这么多人就能挣到婚外情，爱情上去。可真是抽象死了。是性压抑吗？」这条本身就是「读者在争什么」的入口。同一条下面还有人从「小王子爱玫瑰、狐狸爱小王子、小王子没认真对待狐狸」出发觉得不公平，说明争议不止于贴标签，还牵到「爱是否必须互相」的读法。所以这个分歧不是谁对谁错，是两套爱情观在同一个文本上拉扯，写「读者怎么理解爱」比写「狐狸是不是小三」有张力。\n\n6aea910e 这条你点名保留了，但我这边没有它的正文和评论，撑不撑得住「第三者」这条线目前说不清，不能替它编内容。想看 691d6dbd 的评论原话，或者要按风格摊开，直接说就行。",
+      "kind": "chat",
+      "action": "material_chat",
+      "at": "2026-11-26T04:08:16+00:00",
+      "run_id": null,
+      "ref_id": null
+    },
+    {
+      "role": "system",
+      "content": "已创建创作交接 handoff_id=89cbf8bebf174e9da54c7f17bef1951c；材料 5 条",
+      "kind": "action",
+      "action": "confirm",
+      "ref_id": "89cbf8bebf174e9da54c7f17bef1951c",
+      "at": "2026-11-26T04:08:52+00:00",
+      "run_id": null
+    },
+    {
+      "role": "system",
+      "content": "已创建创作交接 handoff_id=948a6c8d5c8c4ce99d1e7c0b040c1ccd；材料 5 条",
+      "kind": "action",
+      "action": "confirm",
+      "ref_id": "948a6c8d5c8c4ce99d1e7c0b040c1ccd",
+      "at": "2026-11-26T04:08:52+00:00",
+      "run_id": null
+    },
+    {
+      "role": "system",
+      "content": "已创建创作交接 handoff_id=3ac058e143ca4c57a54ff64d42a57885；材料 5 条",
+      "kind": "action",
+      "action": "confirm",
+      "ref_id": "3ac058e143ca4c57a54ff64d42a57885",
+      "at": "2026-11-26T04:08:52+00:00",
+      "run_id": null
+    }
+  ],
+  "crawl_preview": null,
+  "account_id": null,
+  "allow_fictional_experience": true,
+  "creator_experience": "",
+  "created_at": "2026-11-26T02:50:50+00:00",
+  "updated_at": "2026-11-26T16:22:47+00:00",
+  "research_topics": {
+    "summary": "本次研究未生成总体概括，请直接查看下方各条研究发现。",
+    "findings": [
+      {
+        "finding_id": "rf_01",
+        "title": "狐狸式单向爱的完整性",
+        "finding": "在围绕《小王子》狐狸与玫瑰隐喻的讨论中，出现了「爱是自己的事、给予本身即完整」这一讨论方向：有读者认为狐狸的爱足够完整，可以分给小王子而不以被选择为前提。",
+        "why": "笔记 69eb8e6e0000000023006975 的评论中，有读者明确提出「狐狸的爱足够完整，可以分一些给他」以及「你的爱是你的麦田」，把单向付出表述为自足而非亏损；同篇评论另有「我爱你，与你无关」的表述，共同指向这一讨论方向。",
+        "evidence": [
+          {
+            "note_id": "69eb8e6e0000000023006975",
+            "kind": "comment",
+            "excerpt": "狐狸教会小王子爱，不是因为小王子需要被教，是因为狐狸的爱足够完整，可以分一些给他。后来小王子走了，狐狸的麦田还在。你的爱是你的麦田。别人的爱是别人的麦田。不重叠也没关系。",
+            "comment_id": null,
+            "source": "research_bundle",
+            "verified": true,
+            "evidence_id": "ev_01"
+          },
+          {
+            "note_id": "69eb8e6e0000000023006975",
+            "kind": "comment",
+            "excerpt": "后来我终于明白了，我爱你，与你无关",
+            "comment_id": null,
+            "source": "research_bundle",
+            "verified": true,
+            "evidence_id": "ev_02"
+          }
+        ],
+        "note_count": 1,
+        "evidence_count": 2,
+        "comment_evidence_count": 2,
+        "supporting_evidence": [
+          {
+            "note_id": "69eb8e6e0000000023006975",
+            "kind": "comment",
+            "excerpt": "狐狸教会小王子爱，不是因为小王子需要被教，是因为狐狸的爱足够完整，可以分一些给他。后来小王子走了，狐狸的麦田还在。你的爱是你的麦田。别人的爱是别人的麦田。不重叠也没关系。",
+            "comment_id": null,
+            "source": "research_bundle",
+            "verified": true,
+            "evidence_id": "ev_01"
+          },
+          {
+            "note_id": "69eb8e6e0000000023006975",
+            "kind": "comment",
+            "excerpt": "后来我终于明白了，我爱你，与你无关",
+            "comment_id": null,
+            "source": "research_bundle",
+            "verified": true,
+            "evidence_id": "ev_02"
+          }
+        ],
+        "counter_evidence": [],
+        "supporting_evidence_count": 2,
+        "supporting_note_count": 1,
+        "kind": "observation",
+        "confidence_phrase": "目前证据不足",
+        "limitations": "仅覆盖单篇笔记 69eb8e6e0000000023006975 的 12 条展示评论，无法据此推断该解读在更广读者中的分布或占比；评论为公开留言，无法核实发言者真实经历。 本次发现涉及 1 篇笔记，其中 1 篇有已核验支持证据；材料按互动量排序选取，可能偏向热门笔记，不代表领域全貌。 证据可回溯到具体笔记的具体评论文本，但采集层未保留评论归属校验标记，无法验证评论与笔记的归属关系。",
+        "next_actions": [
+          "该方向材料不足，可选择补充采集后再看"
+        ],
+        "evidence_strength": "weak",
+        "scope_hint": "单篇材料：结论仅限该篇笔记及其评论范围内，不构成跨帖共性或领域趋势。"
+      },
+      {
+        "finding_id": "rf_02",
+        "title": "狐狸角色是否第三者的争议",
+        "finding": "在《小王子》狐狸与玫瑰关系的讨论中，出现了「狐狸是否构成第三者」这一分歧方向：有读者把狐狸读作介入者，也有读者以时间顺序与角色定位反驳。",
+        "why": "笔记 6aea910e000000001e016299 的评论中，有读者直言「我总觉得狐狸是第三者」，同篇另有评论以「小王子離开了玫瑰后才認識狐狸」回应；笔记 691d6dbd000000001e011599 的评论中亦有读者质疑把狐狸与小王子关系往婚外情上套，两篇材料共同呈现该分歧。",
+        "evidence": [
+          {
+            "note_id": "6aea910e000000001e016299",
+            "kind": "comment",
+            "excerpt": "小王子里面狐狸很好教会小王子如何去爱，爱是羁绊，但我还是不是是很喜欢狐狸 我总觉得狐狸是第三者",
+            "comment_id": null,
+            "source": "research_bundle",
+            "verified": true,
+            "evidence_id": "ev_03"
+          },
+          {
+            "note_id": "6aea910e000000001e016299",
+            "kind": "comment",
+            "excerpt": "哈哈，有可能。但是小王子離开了玫瑰后才認識狐狸啊！",
+            "comment_id": null,
+            "source": "research_bundle",
+            "verified": true,
+            "evidence_id": "ev_04"
+          },
+          {
+            "note_id": "691d6dbd000000001e011599",
+            "kind": "comment",
+            "excerpt": "为什么狐狸和小王子这么简单的朋友关系，这么多人就能挣到婚外情，爱情上去。可真是抽象死了。是性压抑吗？",
+            "comment_id": null,
+            "source": "research_bundle",
+            "verified": true,
+            "evidence_id": "ev_05"
+          }
+        ],
+        "note_count": 2,
+        "evidence_count": 3,
+        "comment_evidence_count": 3,
+        "supporting_evidence": [
+          {
+            "note_id": "6aea910e000000001e016299",
+            "kind": "comment",
+            "excerpt": "小王子里面狐狸很好教会小王子如何去爱，爱是羁绊，但我还是不是是很喜欢狐狸 我总觉得狐狸是第三者",
+            "comment_id": null,
+            "source": "research_bundle",
+            "verified": true,
+            "evidence_id": "ev_03"
+          },
+          {
+            "note_id": "6aea910e000000001e016299",
+            "kind": "comment",
+            "excerpt": "哈哈，有可能。但是小王子離开了玫瑰后才認識狐狸啊！",
+            "comment_id": null,
+            "source": "research_bundle",
+            "verified": true,
+            "evidence_id": "ev_04"
+          }
+        ],
+        "counter_evidence": [
+          {
+            "note_id": "691d6dbd000000001e011599",
+            "kind": "comment",
+            "excerpt": "为什么狐狸和小王子这么简单的朋友关系，这么多人就能挣到婚外情，爱情上去。可真是抽象死了。是性压抑吗？",
+            "comment_id": null,
+            "source": "research_bundle",
+            "verified": true,
+            "evidence_id": "ev_05"
+          }
+        ],
+        "supporting_evidence_count": 2,
+        "supporting_note_count": 1,
+        "kind": "observation",
+        "confidence_phrase": "证据有限（存在反例）",
+        "limitations": "仅覆盖两篇笔记的展示评论，双方均只出现少量发言，无法判断该分歧在读者群体中的普遍程度；材料未提供评论点赞或排序信息，无法评估各方声量。 本次发现涉及 2 篇笔记，其中 1 篇有已核验支持证据；材料按互动量排序选取，可能偏向热门笔记，不代表领域全貌。 本方向存在已核验的反例，结论应按有限观察理解。 证据可回溯到具体笔记的具体评论文本，但采集层未保留评论归属校验标记，无法验证评论与笔记的归属关系。",
+        "next_actions": [
+          "该方向存在反例，建议先确认反例所指的具体分歧点，再决定是否采用。"
+        ],
+        "evidence_strength": "medium",
+        "scope_hint": "多篇材料：结论基于 2 篇笔记的公开讨论，不代表领域全貌。"
+      },
+      {
+        "finding_id": "rf_03",
+        "title": "狐狸去留选择的两难",
+        "finding": "在「若自己是狐狸会如何选择」的讨论中，出现了「留下小王子」与「放他回去找玫瑰」之间的两难方向，读者在私心与成全之间表达不同取舍。",
+        "why": "笔记 692f09a9000000001e0389f0 的评论中，有读者说私心会想留下他，也有读者说会一边开玩笑叫他留下、一边认真叫他回去找玫瑰，还有读者表示宁愿自己离开，呈现同一情境下的多种取舍。",
+        "evidence": [
+          {
+            "note_id": "692f09a9000000001e0389f0",
+            "kind": "comment",
+            "excerpt": "好难选择吧，如果我非常喜欢小王子的话，私心总会想留下他",
+            "comment_id": null,
+            "source": "research_bundle",
+            "verified": true,
+            "evidence_id": "ev_06"
+          },
+          {
+            "note_id": "692f09a9000000001e0389f0",
+            "kind": "comment",
+            "excerpt": "如果我是狐狸，我会一边开玩笑地叫小王子永远留下，一边又认真地叫他回去找玫瑰，平心而论，会难过也会后悔，但我更希望小王子能开心快乐",
+            "comment_id": null,
+            "source": "research_bundle",
+            "verified": true,
+            "evidence_id": "ev_07"
+          },
+          {
+            "note_id": "692f09a9000000001e0389f0",
+            "kind": "comment",
+            "excerpt": "如果我是狐狸，我就不管小王子怎么选，自己离开",
+            "comment_id": null,
+            "source": "research_bundle",
+            "verified": true,
+            "evidence_id": "ev_08"
+          }
+        ],
+        "note_count": 1,
+        "evidence_count": 3,
+        "comment_evidence_count": 3,
+        "supporting_evidence": [
+          {
+            "note_id": "692f09a9000000001e0389f0",
+            "kind": "comment",
+            "excerpt": "好难选择吧，如果我非常喜欢小王子的话，私心总会想留下他",
+            "comment_id": null,
+            "source": "research_bundle",
+            "verified": true,
+            "evidence_id": "ev_06"
+          },
+          {
+            "note_id": "692f09a9000000001e0389f0",
+            "kind": "comment",
+            "excerpt": "如果我是狐狸，我会一边开玩笑地叫小王子永远留下，一边又认真地叫他回去找玫瑰，平心而论，会难过也会后悔，但我更希望小王子能开心快乐",
+            "comment_id": null,
+            "source": "research_bundle",
+            "verified": true,
+            "evidence_id": "ev_07"
+          },
+          {
+            "note_id": "692f09a9000000001e0389f0",
+            "kind": "comment",
+            "excerpt": "如果我是狐狸，我就不管小王子怎么选，自己离开",
+            "comment_id": null,
+            "source": "research_bundle",
+            "verified": true,
+            "evidence_id": "ev_08"
+          }
+        ],
+        "counter_evidence": [],
+        "supporting_evidence_count": 3,
+        "supporting_note_count": 1,
+        "kind": "observation",
+        "confidence_phrase": "目前证据不足",
+        "limitations": "仅覆盖单篇笔记 692f09a9000000001e0389f0 的 12 条展示评论，且该篇评论区同时混有大量求图/交作业留言，与主题相关的发言条数有限，无法据此判断各取舍的相对比例。 本次发现涉及 1 篇笔记，其中 1 篇有已核验支持证据；材料按互动量排序选取，可能偏向热门笔记，不代表领域全貌。 证据可回溯到具体笔记的具体评论文本，但采集层未保留评论归属校验标记，无法验证评论与笔记的归属关系。",
+        "next_actions": [
+          "该方向材料不足，可选择补充采集后再看"
+        ],
+        "evidence_strength": "weak",
+        "scope_hint": "单篇材料：结论仅限该篇笔记及其评论范围内，不构成跨帖共性或领域趋势。"
+      },
+      {
+        "finding_id": "rf_04",
+        "title": "驯养译法的语感争议",
+        "finding": "在讨论《小王子》核心概念时，出现了对「驯养/驯服」译法本身的质疑方向：有读者认为该译法读起来奇怪、带有支配意味。",
+        "why": "笔记 6a43b659000000000f0064b2 的评论中，有读者指出所读译本用「驯服」读起来很奇怪、感觉像 pua，同篇另一条评论回应称「驯养/驯服」词不达意，构成对译法语感的讨论。",
+        "evidence": [
+          {
+            "note_id": "6a43b659000000000f0064b2",
+            "kind": "comment",
+            "excerpt": "我看的翻译版本是“驯服”，读起来很奇怪，感觉是pua",
+            "comment_id": null,
+            "source": "research_bundle",
+            "verified": true,
+            "evidence_id": "ev_09"
+          },
+          {
+            "note_id": "6a43b659000000000f0064b2",
+            "kind": "comment",
+            "excerpt": "嗯呢驯养/驯服的意思 词不达意，你的理解是什么意思呀～～",
+            "comment_id": null,
+            "source": "research_bundle",
+            "verified": true,
+            "evidence_id": "ev_10"
+          }
+        ],
+        "note_count": 1,
+        "evidence_count": 2,
+        "comment_evidence_count": 2,
+        "supporting_evidence": [
+          {
+            "note_id": "6a43b659000000000f0064b2",
+            "kind": "comment",
+            "excerpt": "我看的翻译版本是“驯服”，读起来很奇怪，感觉是pua",
+            "comment_id": null,
+            "source": "research_bundle",
+            "verified": true,
+            "evidence_id": "ev_09"
+          },
+          {
+            "note_id": "6a43b659000000000f0064b2",
+            "kind": "comment",
+            "excerpt": "嗯呢驯养/驯服的意思 词不达意，你的理解是什么意思呀～～",
+            "comment_id": null,
+            "source": "research_bundle",
+            "verified": true,
+            "evidence_id": "ev_10"
+          }
+        ],
+        "counter_evidence": [],
+        "supporting_evidence_count": 2,
+        "supporting_note_count": 1,
+        "kind": "observation",
+        "confidence_phrase": "目前证据不足",
+        "limitations": "该篇仅展示 2 条评论，样本极小，只能说明该质疑在该篇评论区出现过，不能代表译本讨论的整体倾向；也未涉及具体译者或版本比较。 本次发现涉及 1 篇笔记，其中 1 篇有已核验支持证据；材料按互动量排序选取，可能偏向热门笔记，不代表领域全貌。 证据可回溯到具体笔记的具体评论文本，但采集层未保留评论归属校验标记，无法验证评论与笔记的归属关系。",
+        "next_actions": [
+          "该方向材料不足，可选择补充采集后再看"
+        ],
+        "evidence_strength": "weak",
+        "scope_hint": "单篇材料：结论仅限该篇笔记及其评论范围内，不构成跨帖共性或领域趋势。"
+      },
+      {
+        "finding_id": "rf_05",
+        "title": "四十四次日落的解读分歧",
+        "finding": "在《小王子》读后感讨论中，出现了对「四十四次日落」应作字面理解还是象征理解的分歧方向。",
+        "why": "笔记 6756782c000000000402a19e 的评论中，有读者依据原文星球很小、挪动椅子就能再看一次日落作字面解释，同篇另有读者明确表示更倾向字面的直接表达，而首条评论则称「现在才看明白四十四次日落是什么意思」，暗示其承载超出字面的含义。",
+        "evidence": [
+          {
+            "note_id": "6756782c000000000402a19e",
+            "kind": "comment",
+            "excerpt": "是因为小王子的星球很小，原文有，他挪动下椅子就能又看一次日落",
+            "comment_id": null,
+            "source": "research_bundle",
+            "verified": true,
+            "evidence_id": "ev_11"
+          },
+          {
+            "note_id": "6756782c000000000402a19e",
+            "kind": "comment",
+            "excerpt": "那个44次日落真的是这个意思吗？我更倾向于字面的直接的表达，感觉就是以前又看了一次太阳，然后再往前挪又能看到的意思。",
+            "comment_id": null,
+            "source": "research_bundle",
+            "verified": true,
+            "evidence_id": "ev_12"
+          },
+          {
+            "note_id": "6756782c000000000402a19e",
+            "kind": "comment",
+            "excerpt": "我竟然现在才看明白四十四次日落是什么意思",
+            "comment_id": null,
+            "source": "research_bundle",
+            "verified": true,
+            "evidence_id": "ev_13"
+          }
+        ],
+        "note_count": 1,
+        "evidence_count": 3,
+        "comment_evidence_count": 3,
+        "supporting_evidence": [
+          {
+            "note_id": "6756782c000000000402a19e",
+            "kind": "comment",
+            "excerpt": "是因为小王子的星球很小，原文有，他挪动下椅子就能又看一次日落",
+            "comment_id": null,
+            "source": "research_bundle",
+            "verified": true,
+            "evidence_id": "ev_11"
+          },
+          {
+            "note_id": "6756782c000000000402a19e",
+            "kind": "comment",
+            "excerpt": "那个44次日落真的是这个意思吗？我更倾向于字面的直接的表达，感觉就是以前又看了一次太阳，然后再往前挪又能看到的意思。",
+            "comment_id": null,
+            "source": "research_bundle",
+            "verified": true,
+            "evidence_id": "ev_12"
+          },
+          {
+            "note_id": "6756782c000000000402a19e",
+            "kind": "comment",
+            "excerpt": "我竟然现在才看明白四十四次日落是什么意思",
+            "comment_id": null,
+            "source": "research_bundle",
+            "verified": true,
+            "evidence_id": "ev_13"
+          }
+        ],
+        "counter_evidence": [],
+        "supporting_evidence_count": 3,
+        "supporting_note_count": 1,
+        "kind": "observation",
+        "confidence_phrase": "目前证据不足",
+        "limitations": "仅覆盖单篇笔记 6756782c000000000402a19e 的 12 条展示评论，且该篇评论区同时混有译本版本询问，主题相关发言有限；材料未给出各方人数或点赞，无法判断分歧规模。 本次发现涉及 1 篇笔记，其中 1 篇有已核验支持证据；材料按互动量排序选取，可能偏向热门笔记，不代表领域全貌。 证据可回溯到具体笔记的具体评论文本，但采集层未保留评论归属校验标记，无法验证评论与笔记的归属关系。",
+        "next_actions": [
+          "该方向材料不足，可选择补充采集后再看"
+        ],
+        "evidence_strength": "weak",
+        "scope_hint": "单篇材料：结论仅限该篇笔记及其评论范围内，不构成跨帖共性或领域趋势。"
+      },
+      {
+        "finding_id": "rf_06",
+        "title": "亲密关系中「作」的归因分歧",
+        "finding": "在借玫瑰与小王子讨论亲密关系的材料中，出现了对「作」与反复推开的归因分歧：一方主张成熟沟通、反对相互消耗，另一方把反复确认理解为缺乏安全感。",
+        "why": "笔记 6756e8cb0000000002034343 的评论中，有读者主张丢掉试探套路、成年人应成熟沟通，同篇另有读者认为反复推开反复确认源于没有安全感、需要一次次确认才相信被爱，两种表述构成对同一行为的对立归因。",
+        "evidence": [
+          {
+            "note_id": "6756e8cb0000000002034343",
+            "kind": "comment",
+            "excerpt": "把试探，套路，作都丢掉，爱本应该简简单单，拿出诚意，用心去感受，感恩，有问题拿出来成熟的沟通。成年人谈恋爱，就应该像一个成年人，为什么非要变成无理取闹的小朋友。生活够累了，没有人需要再供养一个祖宗消耗彼此。",
+            "comment_id": null,
+            "source": "research_bundle",
+            "verified": true,
+            "evidence_id": "ev_14"
+          },
+          {
+            "note_id": "6756e8cb0000000002034343",
+            "kind": "comment",
+            "excerpt": "因为没有安全感所以才会反复推开反复确认吧",
+            "comment_id": null,
+            "source": "research_bundle",
+            "verified": true,
+            "evidence_id": "ev_15"
+          },
+          {
+            "note_id": "6756e8cb0000000002034343",
+            "kind": "comment",
+            "excerpt": "因为只有在一次次的确认他真的爱我才会相信是真的被爱到了",
+            "comment_id": null,
+            "source": "research_bundle",
+            "verified": true,
+            "evidence_id": "ev_16"
+          }
+        ],
+        "note_count": 1,
+        "evidence_count": 3,
+        "comment_evidence_count": 3,
+        "supporting_evidence": [
+          {
+            "note_id": "6756e8cb0000000002034343",
+            "kind": "comment",
+            "excerpt": "把试探，套路，作都丢掉，爱本应该简简单单，拿出诚意，用心去感受，感恩，有问题拿出来成熟的沟通。成年人谈恋爱，就应该像一个成年人，为什么非要变成无理取闹的小朋友。生活够累了，没有人需要再供养一个祖宗消耗彼此。",
+            "comment_id": null,
+            "source": "research_bundle",
+            "verified": true,
+            "evidence_id": "ev_14"
+          },
+          {
+            "note_id": "6756e8cb0000000002034343",
+            "kind": "comment",
+            "excerpt": "因为没有安全感所以才会反复推开反复确认吧",
+            "comment_id": null,
+            "source": "research_bundle",
+            "verified": true,
+            "evidence_id": "ev_15"
+          },
+          {
+            "note_id": "6756e8cb0000000002034343",
+            "kind": "comment",
+            "excerpt": "因为只有在一次次的确认他真的爱我才会相信是真的被爱到了",
+            "comment_id": null,
+            "source": "research_bundle",
+            "verified": true,
+            "evidence_id": "ev_16"
+          }
+        ],
+        "counter_evidence": [],
+        "supporting_evidence_count": 3,
+        "supporting_note_count": 1,
+        "kind": "observation",
+        "confidence_phrase": "目前证据不足",
+        "limitations": "仅覆盖单篇笔记 6756e8cb0000000002034343 的 12 条展示评论，且该篇评论区混有求原图留言；材料未提供发言者身份或互动数据，无法判断两种归因的相对支持度。 本次发现涉及 1 篇笔记，其中 1 篇有已核验支持证据；材料按互动量排序选取，可能偏向热门笔记，不代表领域全貌。 证据可回溯到具体笔记的具体评论文本，但采集层未保留评论归属校验标记，无法验证评论与笔记的归属关系。",
+        "next_actions": [
+          "该方向材料不足，可选择补充采集后再看"
+        ],
+        "evidence_strength": "weak",
+        "scope_hint": "单篇材料：结论仅限该篇笔记及其评论范围内，不构成跨帖共性或领域趋势。"
+      }
+    ],
+    "scope": {
+      "keywords": [
+        "小王子读后感",
+        "成年人重读小王子",
+        "小王子的玫瑰",
+        "小王子与狐狸",
+        "小王子的驯养",
+        "小王子与孤独",
+        "小王子与爱和责任"
+      ],
+      "total_candidates": 20,
+      "notes_used": 20,
+      "comments_analyzed": 165,
+      "comments_reused": 20,
+      "comments_analyzed_lower_bound": 226,
+      "comments_shown": 165,
+      "sampling": "engagement_order",
+      "evidence_attribution_verified": false,
+      "evidence_id_dedup_available": false,
+      "comment_id_available": false
+    },
+    "limitations": [
+      "本次材料按互动量排序选取，可能偏向热门笔记，不代表领域全貌。",
+      "证据可回溯到具体笔记的具体评论文本，但采集层未保留评论归属校验标记，无法验证评论与笔记的归属关系。"
+    ],
+    "degraded": [
+      "summary_missing:综合未产出总体概括"
+    ],
+    "note_ids_used": [
+      "6756782c000000000402a19e",
+      "6756e8cb0000000002034343",
+      "68f0d512000000000703a005",
+      "691d6dbd000000001e011599",
+      "692f09a9000000001e0389f0",
+      "695d4062000000000a03fdc0",
+      "695f68910000000022033c13",
+      "69eb8e6e0000000023006975",
+      "69f1f888000000001a02d895",
+      "6a2050610000000008024e1d",
+      "6a43b659000000000f0064b2",
+      "6a5eeb98000000000f029c75",
+      "6a748dfb000000002500a1d5",
+      "6a9668f7000000002b0039ef",
+      "6a9a41b9000000000b001460",
+      "6ab1d96d0000000034029468",
+      "6ac3ddec000000001b02ea46",
+      "6ac788cb0000000014002e0c",
+      "6acc8ab40000000015005f75",
+      "6aea910e000000001e016299"
+    ],
+    "claims_coverage_state": "passed",
+    "claims_coverage_summary": {
+      "observations_total": 6,
+      "observations_with_claims": 6,
+      "observations_missing_claims": 0,
+      "observations_failed": 0,
+      "claims_total": 16
+    },
+    "created_at": "2026-11-26T03:08:50+00:00"
+  },
+  "research_topics_input_fingerprint": "df1af4d95f42b8ead01d8da3f0420286d4c2d5a99114e9c0df53794633335399",
+  "research_topics_result_version": "MDQ9bXJ0XhOO9fXJ",
+  "research_findings_selection": {
+    "input_fingerprint": "df1af4d95f42b8ead01d8da3f0420286d4c2d5a99114e9c0df53794633335399",
+    "result_version": "MDQ9bXJ0XhOO9fXJ",
+    "selections": [
+      {
+        "finding_id": "rf_02",
+        "status": "accepted",
+        "note": ""
+      },
+      {
+        "finding_id": "rf_05",
+        "status": "accepted",
+        "note": ""
+      }
+    ],
+    "updated_at": "2026-11-26T16:22:47+00:00"
+  }
+}

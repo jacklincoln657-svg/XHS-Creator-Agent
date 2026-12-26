@@ -1,0 +1,154 @@
+{
+  "api_material_refs_notes": [
+    {
+      "crawl_phase": "exploratory",
+      "note_id": "000000000000000000000000",
+      "run_id": "9d5e326050d640c9b89f01ed19ae5669",
+      "selected_for_writing": true
+    },
+    {
+      "crawl_phase": "exploratory",
+      "note_id": "000000000000000000000001",
+      "run_id": "9d5e326050d640c9b89f01ed19ae5669",
+      "selected_for_writing": true
+    },
+    {
+      "crawl_phase": "exploratory",
+      "note_id": "000000000000000000000002",
+      "run_id": "9d5e326050d640c9b89f01ed19ae5669",
+      "selected_for_writing": true
+    },
+    {
+      "crawl_phase": "exploratory",
+      "note_id": "000000000000000000000003",
+      "run_id": "9d5e326050d640c9b89f01ed19ae5669",
+      "selected_for_writing": true
+    },
+    {
+      "crawl_phase": "exploratory",
+      "note_id": "000000000000000000000004",
+      "run_id": "9d5e326050d640c9b89f01ed19ae5669",
+      "selected_for_writing": true
+    },
+    {
+      "crawl_phase": "exploratory",
+      "note_id": "000000000000000000000005",
+      "run_id": "9d5e326050d640c9b89f01ed19ae5669",
+      "selected_for_writing": false
+    },
+    {
+      "crawl_phase": "exploratory",
+      "note_id": "000000000000000000000006",
+      "run_id": "9d5e326050d640c9b89f01ed19ae5669",
+      "selected_for_writing": false
+    },
+    {
+      "crawl_phase": "exploratory",
+      "note_id": "000000000000000000000007",
+      "run_id": "9d5e326050d640c9b89f01ed19ae5669",
+      "selected_for_writing": false
+    },
+    {
+      "crawl_phase": "exploratory",
+      "note_id": "000000000000000000000008",
+      "run_id": "9d5e326050d640c9b89f01ed19ae5669",
+      "selected_for_writing": false
+    },
+    {
+      "crawl_phase": "exploratory",
+      "note_id": "000000000000000000000009",
+      "run_id": "9d5e326050d640c9b89f01ed19ae5669",
+      "selected_for_writing": false
+    },
+    {
+      "crawl_phase": "exploratory",
+      "note_id": "00000000000000000000000a",
+      "run_id": "9d5e326050d640c9b89f01ed19ae5669",
+      "selected_for_writing": false
+    },
+    {
+      "crawl_phase": "exploratory",
+      "note_id": "00000000000000000000000b",
+      "run_id": "9d5e326050d640c9b89f01ed19ae5669",
+      "selected_for_writing": false
+    },
+    {
+      "crawl_phase": "exploratory",
+      "note_id": "00000000000000000000000c",
+      "run_id": "9d5e326050d640c9b89f01ed19ae5669",
+      "selected_for_writing": false
+    },
+    {
+      "crawl_phase": "exploratory",
+      "note_id": "00000000000000000000000d",
+      "run_id": "9d5e326050d640c9b89f01ed19ae5669",
+      "selected_for_writing": false
+    },
+    {
+      "crawl_phase": "exploratory",
+      "note_id": "00000000000000000000000e",
+      "run_id": "9d5e326050d640c9b89f01ed19ae5669",
+      "selected_for_writing": false
+    },
+    {
+      "crawl_phase": "exploratory",
+      "note_id": "00000000000000000000000f",
+      "run_id": "9d5e326050d640c9b89f01ed19ae5669",
+      "selected_for_writing": false
+    },
+    {
+      "crawl_phase": "exploratory",
+      "note_id": "000000000000000000000010",
+      "run_id": "9d5e326050d640c9b89f01ed19ae5669",
+      "selected_for_writing": false
+    },
+    {
+      "crawl_phase": "exploratory",
+      "note_id": "000000000000000000000011",
+      "run_id": "9d5e326050d640c9b89f01ed19ae5669",
+      "selected_for_writing": false
+    },
+    {
+      "crawl_phase": "exploratory",
+      "note_id": "000000000000000000000012",
+      "run_id": "9d5e326050d640c9b89f01ed19ae5669",
+      "selected_for_writing": false
+    },
+    {
+      "crawl_phase": "exploratory",
+      "note_id": "000000000000000000000013",
+      "run_id": "9d5e326050d640c9b89f01ed19ae5669",
+      "selected_for_writing": false
+    }
+  ],
+  "case": "mixed",
+  "expected_selected": [
+    "000000000000000000000000",
+    "000000000000000000000001",
+    "000000000000000000000002",
+    "000000000000000000000003",
+    "000000000000000000000004"
+  ],
+  "note_ids": [
+    "000000000000000000000000",
+    "000000000000000000000001",
+    "000000000000000000000002",
+    "000000000000000000000003",
+    "000000000000000000000004",
+    "000000000000000000000005",
+    "000000000000000000000006",
+    "000000000000000000000007",
+    "000000000000000000000008",
+    "000000000000000000000009",
+    "00000000000000000000000a",
+    "00000000000000000000000b",
+    "00000000000000000000000c",
+    "00000000000000000000000d",
+    "00000000000000000000000e",
+    "00000000000000000000000f",
+    "000000000000000000000010",
+    "000000000000000000000011",
+    "000000000000000000000012",
+    "000000000000000000000013"
+  ]
+}
