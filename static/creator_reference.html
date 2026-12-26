@@ -8,13 +8,129 @@
   <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/static/css/module-base.css" />
   <style>
-    /* 页面专属样式（通用规范见 /static/css/module-base.css） */
+    /* 红白玻璃：与首页奶油白底同族、与雾青创作链路及琥珀研究链路区分；
+       仅作用于本页 body.cr-ref，不改 module-base.css，不波及其他页面。 */
+    body.cr-ref{
+      color:#1C1917;
+      background:
+        radial-gradient(900px 620px at 8% 0%, rgba(255,226,230,.82), transparent 62%),
+        radial-gradient(820px 580px at 94% 6%, rgba(255,240,242,.86), transparent 60%),
+        radial-gradient(1000px 680px at 52% 105%, rgba(255,245,245,.72), transparent 64%),
+        linear-gradient(180deg,#FFFFFF 0%,#FFFBFC 52%,#FFF5F6 100%);
+      background-attachment:fixed;
+    }
+    body.cr-ref .wrap{max-width:1040px}
+    body.cr-ref .mnav a{color:#6E6467}
+    body.cr-ref .mnav a:hover{color:#B01B2E}
+    body.cr-ref h1{color:#B01B2E;letter-spacing:-.01em}
+    body.cr-ref .sub{color:#6E6467}
+    body.cr-ref .card{
+      background:rgba(255,255,255,.70);
+      border:1px solid rgba(255,255,255,.82);
+      border-radius:18px;
+      box-shadow:0 18px 46px rgba(176,27,46,.09), inset 0 1px 0 rgba(255,255,255,.88);
+      backdrop-filter:blur(20px) saturate(120%);-webkit-backdrop-filter:blur(20px) saturate(120%);
+      animation:cr-in .26s cubic-bezier(.22,.8,.28,1) both
+    }
+    @keyframes cr-in{from{opacity:0;transform:translateX(18px)}to{opacity:1;transform:translateX(0)}}
+    body.cr-ref label,body.cr-ref .sub-title,body.cr-ref .view-h{color:#1C1917}
+    body.cr-ref .hint,body.cr-ref .ds-sub{color:#6E6467}
+    body.cr-ref input,body.cr-ref textarea,body.cr-ref select{
+      background:rgba(255,255,255,.94);color:#1C1917;border:1px solid rgba(232,38,63,.18)
+    }
+    body.cr-ref input:focus,body.cr-ref textarea:focus,body.cr-ref select:focus{
+      border-color:#E8263F;box-shadow:0 0 0 3px rgba(232,38,63,.16)
+    }
+    body.cr-ref input::placeholder,body.cr-ref textarea::placeholder{color:#A39A9D}
+    body.cr-ref button{background:#E8263F;box-shadow:0 8px 20px rgba(199,26,49,.20)}
+    body.cr-ref button:hover{background:#B01B2E}
+    body.cr-ref button.ghost{background:rgba(255,255,255,.78);color:#5A4E52;border:1px solid rgba(232,38,63,.22);box-shadow:none}
+    body.cr-ref button.ghost:hover{background:#fff;color:#B01B2E}
+    body.cr-ref button:focus-visible{outline:2px solid #E8263F;outline-offset:2px}
+    /* 顶部只读阶段条：仅表达采集→补样草稿→确认版本，不参与业务判断 */
+    .cr-steps{
+      display:flex;align-items:center;gap:12px;margin:0 0 18px;padding:10px 16px;
+      border-radius:16px;background:rgba(255,255,255,.68);
+      border:1px solid rgba(255,255,255,.82);
+      box-shadow:0 12px 30px rgba(176,27,46,.07), inset 0 1px 0 rgba(255,255,255,.85);
+      backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)
+    }
+    .cr-step{display:flex;align-items:center;gap:10px;flex:0 0 auto;opacity:.55;transition:opacity .2s}
+    .cr-step.is-active{opacity:1}
+    .cr-step.is-done{opacity:.85}
+    .cr-step-num{
+      width:30px;height:30px;border-radius:10px;display:grid;place-items:center;
+      font-size:.74rem;font-weight:800;letter-spacing:.04em;
+      background:rgba(176,27,46,.09);color:#6E6467;border:1px solid rgba(232,38,63,.16)
+    }
+    .cr-step.is-active .cr-step-num{background:#E8263F;color:#fff;border-color:#E8263F}
+    .cr-step.is-done .cr-step-num{background:rgba(232,38,63,.14);color:#B01B2E;border-color:rgba(232,38,63,.30)}
+    .cr-step-txt strong{display:block;font-size:13px;font-weight:800;color:#1C1917;line-height:1.25}
+    .cr-step-txt small{display:block;font-size:11.5px;font-weight:600;color:#7A7073;line-height:1.35}
+    .cr-step-line{flex:1;min-width:16px;height:1px;background:rgba(232,38,63,.20)}
+    /* 采集状态条：轮询数字独立于输入卡 */
+    .cr-run-bar{
+      display:none;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px;padding:10px 13px;
+      border-radius:10px;background:rgba(255,242,244,.92);
+      border:1px solid rgba(232,38,63,.20);font-size:13px;font-weight:700;color:#B01B2E
+    }
+    .cr-run-bar.is-on{display:flex}
+    .cr-form-actions{justify-content:space-between;gap:16px}
+    /* 档案弹窗：与页面同一套红白玻璃，尺寸受控，弹窗内单一滚动区 */
+    dialog.cr-dialog{
+      display:flex;flex-direction:column;
+      width:min(940px,94vw);height:min(86vh,900px);max-width:none;max-height:none;
+      padding:0;border:1px solid rgba(255,255,255,.82);border-radius:20px;
+      background:rgba(255,253,253,.92);color:#1C1917;
+      box-shadow:0 32px 80px rgba(176,27,46,.22), inset 0 1px 0 rgba(255,255,255,.9);
+      backdrop-filter:blur(26px) saturate(120%);-webkit-backdrop-filter:blur(26px) saturate(120%);
+      animation:cr-in .26s cubic-bezier(.22,.8,.28,1) both
+    }
+    dialog.cr-dialog:not([open]){display:none}
+    dialog.cr-dialog::backdrop{
+      background:rgba(120,20,32,.26);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)
+    }
+    .cr-dialog-bar{
+      flex:0 0 auto;
+      display:flex;align-items:center;gap:12px;flex-wrap:wrap;
+      padding:14px 20px;border-bottom:1px solid rgba(232,38,63,.14);
+      background:rgba(255,255,255,.56)
+    }
+    .cr-dialog-title{font-size:16px;font-weight:800;color:#B01B2E;margin:0;margin-right:auto}
+    #editBtn{margin-left:auto}
+    .cr-dialog-close{
+      padding:6px 14px;font-size:13px;background:rgba(255,255,255,.82);
+      color:#5A4E52;border:1px solid rgba(232,38,63,.22);box-shadow:none
+    }
+    .cr-dialog-close:hover{background:#fff;color:#B01B2E}
+    /* 弹窗内容：内部节点不再继承 .card 外框，只留一个滚动容器 */
+    .cr-workspace{
+      flex:1 1 auto;min-height:0;padding:16px 22px 22px;
+      overflow-y:auto;scrollbar-width:thin;scrollbar-color:rgba(232,38,63,.24) transparent
+    }
+    .cr-stage-dock{display:flex;flex-direction:column;gap:16px}
+    .cr-editor-groups{display:flex;flex-direction:column;gap:14px}
+    .cr-group{
+      border:1px solid rgba(232,38,63,.14);border-radius:12px;padding:14px 16px;
+      background:rgba(255,252,247,.72)
+    }
+    .cr-group > .sub-title{margin:0 0 10px;font-size:14.5px}
+    .cr-group .sub-title small{font-size:11.5px;font-weight:600;color:#7A7073;margin-left:6px}
+    .cr-actions{
+      display:flex;gap:8px;flex-wrap:wrap;align-items:center;
+      margin-top:16px;padding-top:14px;border-top:1px solid rgba(232,38,63,.16)
+    }
+    .cr-editor-head{
+      display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px
+    }
+    .cr-editor-head .sub-title{margin:0}
+    /* 文件内原有样式 */
     .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
     .status{font-weight:800;color:var(--cat-ginger-deep)}
     ul{padding-left:18px;margin:8px 0} li{margin:4px 0;font-size:13.5px;font-weight:600}
     .saved{font-size:13.5px;font-weight:700;margin:6px 0;padding:8px 0;border-bottom:1px solid var(--cat-line)}
     .saved button{margin-top:6px;padding:6px 12px;font-size:13px}
-    .meta-box{background:#FFF6E8;border-radius:10px;padding:10px 12px;margin-bottom:12px;font-size:13px;font-weight:600;line-height:1.65}
+    .meta-box{background:#FFF2F4;border-radius:10px;padding:10px 12px;margin-bottom:12px;font-size:13px;font-weight:600;line-height:1.65}
     .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
     @media (max-width:900px){.grid2{grid-template-columns:1fr}}
     textarea.tall{min-height:72px}
@@ -30,120 +146,177 @@
     .view-list{margin:6px 0;padding-left:22px}
     .view-list li{margin:4px 0;font-size:14px;font-weight:600;line-height:1.7}
     /* 档案条目 */
-    .ds-item{border:1px solid var(--cat-line);border-radius:10px;padding:11px 13px;margin:8px 0;background:#FFFDF9}
+    .ds-item{border:1px solid var(--cat-line);border-radius:10px;padding:11px 13px;margin:8px 0;background:#FFFCFC}
     .ds-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:3px}
     .ds-name{font-size:14.5px;font-weight:800;color:var(--cat-ink)}
     .ds-sub{font-size:12.5px;font-weight:600;color:var(--cat-ink-soft)}
-    .ds-id{font-size:11.5px;font-weight:600;color:#A08874;margin-top:3px;word-break:break-all}
+    .ds-id{font-size:11.5px;font-weight:600;color:#958B8E;margin-top:3px;word-break:break-all}
     .ds-act{margin-top:8px;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+    @media (max-width:900px){
+      .cr-steps{gap:6px;padding:10px 12px;flex-wrap:wrap}
+      .cr-step-line{min-width:8px}
+      .cr-step-txt small{display:none}
+      .cr-dialog-title{font-size:14px}
+      .cr-workspace{padding:12px 16px 18px}
+    }
+    @media (prefers-reduced-motion:reduce){
+      body.cr-ref .card,dialog.cr-dialog{animation:none}
+    }
   </style>
 </head>
-<body>
+<body class="cr-ref">
 <div class="wrap">
   <nav class="mnav"><a href="/static/index.html">← 首页</a></nav>
   <h1>博主创作风格参考</h1>
   <p class="sub">研究其他博主的公开作品，了解其创作风格和写法，形成可选择、可复用的参考档案。粘贴小红书账号主页 URL，抽出公开笔记样例后生成参考卡；确认前可改关键字段，已确认卡可打开修改并另存新版本，旧版本保留。</p>
 
-  <div class="card">
-    <label>主页 URL（/user/profile/…）</label>
+  <div class="cr-steps" id="crSteps" aria-label="参考档案流程">
+    <div class="cr-step" id="crStep1" data-cr-step="1">
+      <span class="cr-step-num">01</span>
+      <span class="cr-step-txt"><strong>采集样本</strong><small>主页 · 正文</small></span>
+    </div>
+    <div class="cr-step-line" aria-hidden="true"></div>
+    <div class="cr-step" id="crStep2" data-cr-step="2">
+      <span class="cr-step-num">02</span>
+      <span class="cr-step-txt"><strong>补样与草稿</strong><small>口径 · 待确认</small></span>
+    </div>
+    <div class="cr-step-line" aria-hidden="true"></div>
+    <div class="cr-step" id="crStep3" data-cr-step="3">
+      <span class="cr-step-num">03</span>
+      <span class="cr-step-txt"><strong>确认与版本</strong><small>阅读 · 修改</small></span>
+    </div>
+  </div>
+
+  <div class="cr-stage-dock">
+  <div class="card" id="collectCard">
+    <label for="homeUrl">主页 URL（/user/profile/…）</label>
     <input id="homeUrl" placeholder="https://www.xiaohongshu.com/user/profile/…" />
-    <div class="row">
+    <div class="row cr-form-actions">
       <label style="margin:0">最少正文本数
         <input id="minBody" type="number" min="1" max="20" value="5" style="width:72px;margin:0 0 0 6px" />
       </label>
       <button type="button" id="startBtn">开始采集</button>
     </div>
-    <p class="hint" id="jobMeta"></p>
+    <div class="cr-run-bar" id="runBar"><span id="jobMeta"></span></div>
     <p class="err" id="jobErr"></p>
   </div>
 
   <div class="card" id="supCard" style="display:none">
-    <label>补笔记 URL（每行一条 explore / discovery/item 链接）</label>
+    <label for="noteUrls">补笔记 URL（每行一条 explore / discovery/item 链接）</label>
     <textarea id="noteUrls" placeholder="https://www.xiaohongshu.com/explore/…"></textarea>
     <div class="row">
       <button type="button" id="supBtn">提交补样</button>
       <button type="button" class="ghost" id="forceBtn">样本不足也生成低置信草稿</button>
     </div>
+    <div class="cr-run-bar" id="supRunBar"><span>补样后会自动重新分析，请稍候…</span></div>
+    <p class="err" id="supErr"></p>
   </div>
 
-  <div class="card" id="viewCard" style="display:none">
-    <p class="sub-title" id="viewTitle">参考档案</p>
-    <div id="viewBody"></div>
-    <div class="row" style="margin-top:14px">
-      <button type="button" id="editBtn">修改档案</button>
-    </div>
-  </div>
-
-  <div class="card" id="editorCard" style="display:none">
-    <p class="sub-title" id="editorTitle">修改档案</p>
-    <p class="hint" style="margin-bottom:12px">下面按语义分组，可直接改。改完按「确认落盘」或「保存为新版本」。</p>
-    <div class="meta-box" id="coverageBox"></div>
-
-    <p class="sub-title">基本信息</p>
-    <label>参考卡名称（你用的名字，可与博主昵称不同）</label>
-    <input id="profileName" placeholder="例如：龙族研究参考" />
-    <div class="grid2">
-      <div><label>领域</label><input id="fDomain" /></div>
-      <div><label>细分方向</label><input id="fNiche" /></div>
-    </div>
-    <label>受众</label>
-    <textarea id="fAudience" class="tall"></textarea>
-
-    <p class="sub-title">内容方向</p>
-    <label>内容类型（每行一条）</label>
-    <textarea id="fTypes" class="tall"></textarea>
-    <label>常驻选题（每行一条）</label>
-    <textarea id="fTopics" class="tall"></textarea>
-
-    <p class="sub-title">研究视角</p>
-    <p class="hint" style="margin-bottom:8px">可改正文判断。改这里会影响以后检索怎么取材，请对照上方样本与未知项。</p>
-    <div id="lensBox"></div>
-
-    <p class="sub-title">检索偏好</p>
-    <label>检索扩词（每行一个）</label>
-    <textarea id="fKeywords" class="tall"></textarea>
-    <label>偏好材料（每行一条）</label>
-    <textarea id="fMaterials" class="tall"></textarea>
-    <label>应降权的情况（每行一条）</label>
-    <textarea id="fDemote" class="tall"></textarea>
-
-    <p class="sub-title">叙事结构</p>
-    <div class="grid2">
-      <div><label>叙事组织</label><textarea id="fOrg" class="tall"></textarea></div>
-      <div><label>论证推进</label><textarea id="fFlow" class="tall"></textarea></div>
-    </div>
-    <label>信息顺序</label>
-    <textarea id="fOrder" class="tall"></textarea>
-
-    <p class="sub-title">语气风格</p>
-    <div class="grid2">
-      <div><label>语气</label><input id="fTone" /></div>
-      <div><label>信息密度</label><input id="fDensity" /></div>
-    </div>
-    <label>风格特征（每行一条）</label>
-    <textarea id="fTraits" class="tall"></textarea>
-    <label>禁忌（每行一条）</label>
-    <textarea id="fTaboos" class="tall"></textarea>
-
-    <p class="sub-title">尚不确定的部分</p>
-    <label>未知项（每行一条，请保留真实缺口）</label>
-    <textarea id="fUnknowns" class="tall"></textarea>
-
-    <p class="err" id="editErr"></p>
-    <div class="row">
-      <button type="button" id="confirmBtn">确认落盘（v1）</button>
-      <button type="button" id="saveVerBtn" class="ghost" style="display:none">保存为新版本</button>
-      <button type="button" class="ghost" id="cancelEditBtn">收起编辑</button>
-    </div>
-  </div>
-
-  <div class="card">
+  <div class="card" id="libraryCard">
     <details class="fold" id="profFold" open>
       <summary id="profFoldTitle">已确认档案</summary>
-      <div id="profileList" class="hint">加载中…</div>
+      <div id="profileList" class="hint scroll-box">加载中…</div>
     </details>
-  </div>
+  </div><!-- /cr-stage-dock -->
 </div>
+
+<dialog class="cr-dialog" id="crDialog" aria-label="参考档案详情">
+  <div class="cr-dialog-bar">
+    <p class="cr-dialog-title" id="crDialogTitle">参考档案</p>
+    <button type="button" id="editBtn">修改档案</button>
+    <button type="button" class="cr-dialog-close" id="crDialogClose">关闭</button>
+  </div>
+
+  <div class="cr-workspace" id="workspace" style="display:none">
+    <div class="cr-read-pane" id="viewCard" style="display:none">
+      <div class="cr-editor-head">
+        <p class="sub-title" id="viewTitle">参考档案</p>
+      </div>
+      <div id="viewBody"></div>
+    </div>
+
+    <div id="editorCard" style="display:none">
+      <div class="cr-editor-head">
+        <p class="sub-title" id="editorTitle">修改档案</p>
+        <button type="button" class="ghost" id="cancelEditBtn">取消编辑</button>
+      </div>
+      <p class="hint" style="margin-bottom:12px">按语义分组可直接改，上方保留样本口径与未知项供对照。改完按「确认落盘」或「保存为新版本」。</p>
+      <div class="meta-box" id="coverageBox"></div>
+
+      <div class="cr-editor-groups">
+      <section class="cr-group">
+        <p class="sub-title">基本信息 <small>身份与定位</small></p>
+        <label for="profileName">参考卡名称（你用的名字，可与博主昵称不同）</label>
+        <input id="profileName" placeholder="例如：龙族研究参考" />
+        <div class="grid2">
+          <div><label for="fDomain">领域</label><input id="fDomain" /></div>
+          <div><label for="fNiche">细分方向</label><input id="fNiche" /></div>
+        </div>
+        <label for="fAudience">受众</label>
+        <textarea id="fAudience" class="tall"></textarea>
+      </section>
+
+      <section class="cr-group">
+        <p class="sub-title">内容方向 <small>类型与选题</small></p>
+        <label for="fTypes">内容类型（每行一条）</label>
+        <textarea id="fTypes" class="tall"></textarea>
+        <label for="fTopics">常驻选题（每行一条）</label>
+        <textarea id="fTopics" class="tall"></textarea>
+      </section>
+
+      <section class="cr-group">
+        <p class="sub-title">研究视角 <small>影响取材</small></p>
+        <p class="hint" style="margin-bottom:8px">可改正文判断。改这里会影响以后检索怎么取材，请对照左侧样本与未知项。</p>
+        <div id="lensBox"></div>
+      </section>
+
+      <section class="cr-group">
+        <p class="sub-title">检索偏好 <small>扩词与降权</small></p>
+        <label for="fKeywords">检索扩词（每行一个）</label>
+        <textarea id="fKeywords" class="tall"></textarea>
+        <label for="fMaterials">偏好材料（每行一条）</label>
+        <textarea id="fMaterials" class="tall"></textarea>
+        <label for="fDemote">应降权的情况（每行一条）</label>
+        <textarea id="fDemote" class="tall"></textarea>
+      </section>
+
+      <section class="cr-group">
+        <p class="sub-title">叙事结构 <small>组织与推进</small></p>
+        <div class="grid2">
+          <div><label for="fOrg">叙事组织</label><textarea id="fOrg" class="tall"></textarea></div>
+          <div><label for="fFlow">论证推进</label><textarea id="fFlow" class="tall"></textarea></div>
+        </div>
+        <label for="fOrder">信息顺序</label>
+        <textarea id="fOrder" class="tall"></textarea>
+      </section>
+
+      <section class="cr-group">
+        <p class="sub-title">语气风格 <small>调性与边界</small></p>
+        <div class="grid2">
+          <div><label for="fTone">语气</label><input id="fTone" /></div>
+          <div><label for="fDensity">信息密度</label><input id="fDensity" /></div>
+        </div>
+        <label for="fTraits">风格特征（每行一条）</label>
+        <textarea id="fTraits" class="tall"></textarea>
+        <label for="fTaboos">禁忌（每行一条）</label>
+        <textarea id="fTaboos" class="tall"></textarea>
+      </section>
+
+      <section class="cr-group">
+        <p class="sub-title">尚不确定的部分 <small>真实缺口</small></p>
+        <label for="fUnknowns">未知项（每行一条，请保留真实缺口）</label>
+        <textarea id="fUnknowns" class="tall"></textarea>
+      </section>
+      </div>
+
+      <p class="err" id="editErr"></p>
+      <div class="row cr-actions">
+        <button type="button" id="confirmBtn">确认落盘（v1）</button>
+        <button type="button" id="saveVerBtn" class="ghost" style="display:none">保存为新版本</button>
+      </div>
+    </div>
+  </div><!-- /workspace -->
+</dialog>
 <script>
 const $ = (id) => document.getElementById(id);
 let jobId = null;
@@ -281,13 +454,54 @@ function readLenses() {
   }));
 }
 
+function setCrStep(step) {
+  const tabs = document.querySelectorAll("#crSteps .cr-step");
+  Array.prototype.forEach.call(tabs, (el) => {
+    const n = Number(el.getAttribute("data-cr-step"));
+    el.classList.toggle("is-active", n === step);
+    el.classList.toggle("is-done", n < step);
+    if (n === step) el.setAttribute("aria-current", "step"); else el.removeAttribute("aria-current");
+  });
+}
+
+let crStageSig = "";
+function openCrDialog(title) {
+  const dlg = $("crDialog");
+  $("crDialogTitle").textContent = title || "参考档案";
+  if (dlg && !dlg.open) dlg.showModal();
+}
+function closeCrDialog() {
+  const dlg = $("crDialog");
+  if (dlg && dlg.open) dlg.close();
+}
+function setCrStage(step, showRead, showEditor, isRunning) {
+  const workspace = $("workspace");
+  const viewCard = $("viewCard");
+  const editorCard = $("editorCard");
+  const sig = [step, showRead, showEditor].join(":");
+  workspace.style.display = (showRead || showEditor) ? "block" : "none";
+  viewCard.style.display = showRead ? "block" : "none";
+  editorCard.style.display = showEditor ? "block" : "none";
+  $("supRunBar").classList.toggle("is-on", !!isRunning);
+  $("runBar").classList.toggle("is-on", !!isRunning && step === 1);
+  setCrStep(step);
+  // 同一阶段刷新不重播滑入动画
+  if (sig !== crStageSig) {
+    crStageSig = sig;
+    const cards = [viewCard, editorCard];
+    cards.forEach((c) => {
+      c.style.animation = "none";
+      void c.offsetWidth;
+      c.style.animation = "";
+    });
+  }
+}
+
 function fillEditor(p, opts) {
   const mode = (opts && opts.mode) || "draft";
   sourceProfile = p;
-  // 先给阅读视图：用户先看懂档案，再决定要不要改
+  // 阅读与编辑共用弹窗内的同一个内容区，按「修改档案」切换；样本口径放在编辑表单顶部
   renderReadView(p);
-  $("viewCard").style.display = "block";
-  $("editorCard").style.display = "none";
   $("coverageBox").innerHTML = coverageHtml(p);
   $("profileName").value = p.profile_name || "";
   $("fDomain").value = p.domain || "";
@@ -315,11 +529,15 @@ function fillEditor(p, opts) {
     $("editorTitle").textContent = "修改草稿：确认前可改关键字段";
     $("confirmBtn").style.display = "";
     $("saveVerBtn").style.display = "none";
+    setCrStage(2, true, false, false);
+    openCrDialog(`${p.profile_name || "(未命名)"} · 草稿待确认`);
   } else {
     editingProfileId = p.profile_id;
     $("editorTitle").textContent = `修改已确认卡 v${p.version || 1} · 保存将新增版本，不覆盖旧档`;
     $("confirmBtn").style.display = "none";
     $("saveVerBtn").style.display = "";
+    setCrStage(3, true, false, false);
+    openCrDialog(`${p.profile_name || "(未命名)"} · v${p.version || 1}`);
   }
 }
 
@@ -360,7 +578,6 @@ async function loadProfiles() {
   const list = data.profiles || [];
   if (!list.length) { $("profileList").innerHTML = `<div class="empty">还没有确认过的参考档案。</div>`; $("profFoldTitle").textContent = "已确认档案（0）"; return; }
   $("profFoldTitle").textContent = `已确认档案（${list.length}）`;
-  $("profileList").className = "hint scroll-box";
   $("profileList").innerHTML = list.map((p) => {
     const latest = p.latest_version || 1;
     // 后端已有按版本读取的能力，这里把历史版本号列出来供查阅
@@ -376,6 +593,7 @@ async function loadProfiles() {
       </div>
     </div>`;
   }).join("");
+  $("profileList").className = "hint scroll-box";
   $("profileList").querySelectorAll(".open-card").forEach((btn) => {
     btn.onclick = () => openConfirmed(btn.getAttribute("data-id"));
   });
@@ -391,12 +609,12 @@ async function openVersion(pid, ver) {
   if (!r.ok) { showErr($("editErr"), "打不开这个版本"); return; }
   const p = await r.json();
   renderReadView(p);
-  $("viewCard").style.display = "block";
-  $("editorCard").style.display = "none";
   $("viewTitle").textContent = `${p.profile_name || "(未命名)"}　·　${p.creator_name || "未知博主"}　·　历史版本 v${ver}`;
   $("viewBody").insertAdjacentHTML("beforeend",
     `<div class="note-box info" style="margin-top:12px">你正在查看历史版本 v${ver}（只读）。当前最新版本是 v${p.version}。</div>`);
-  $("viewCard").scrollIntoView({ behavior: "smooth", block: "start" });
+  $("editBtn").style.display = "none";
+  setCrStage(3, true, false, false);
+  openCrDialog(`${p.profile_name || "(未命名)"} · 历史版本 v${ver}（只读）`);
 }
 
 async function openConfirmed(pid) {
@@ -405,8 +623,8 @@ async function openConfirmed(pid) {
   if (!r.ok) { showErr($("editErr"), "打不开这张卡"); return; }
   const p = await r.json();
   loadedKey = "p:" + pid + ":" + p.version;
+  $("editBtn").style.display = "";
   fillEditor(p, { mode: "confirmed" });
-  $("viewCard").scrollIntoView({ behavior: "smooth", block: "start" });
 }
 
 function renderJob(job) {
@@ -415,7 +633,15 @@ function renderJob(job) {
   $("jobMeta").innerHTML = `状态 <span class="status">${job.status}</span> · 主页 ${job.homepage_visit} · 列表 ${job.list_extract}`
     + ` · 抽出 ${c.urls_extracted||0} · 正文 ${c.body_ok||0} 成 / ${c.body_fail||0} 败 · 评论文本 ${c.comments_ok||0}`;
   showErr($("jobErr"), job.error);
-  $("supCard").style.display = job.status === "awaiting_url_supplement" ? "block" : "none";
+  const running = ["queued","running"].includes(job.status);
+  const needSup = job.status === "awaiting_url_supplement";
+  $("supCard").style.display = needSup ? "block" : "none";
+  if (needSup) showErr($("supErr"), $("jobErr").textContent);
+  if (running) {
+    setCrStage(job.status === "queued" ? 1 : needSup ? 2 : 1, false, false, true);
+  } else if (needSup) {
+    setCrStage(2, false, false, false);
+  }
   if (job.status === "awaiting_confirmation" && job.draft_profile) {
     const key = "j:" + job.job_id;
     if (loadedKey !== key) {
@@ -423,6 +649,7 @@ function renderJob(job) {
       fillEditor(job.draft_profile, { mode: "draft" });
     } else {
       $("coverageBox").innerHTML = coverageHtml(job.draft_profile);
+      setCrStage(2, true, false, false);
     }
   }
 }
@@ -459,7 +686,7 @@ async function supplement(force) {
     body: JSON.stringify({ note_urls, force_analyze: !!force })
   });
   const data = await r.json();
-  if (!r.ok) { showErr($("jobErr"), data.detail || "补样失败"); return; }
+  if (!r.ok) { showErr($("supErr"), data.detail || "补样失败"); return; }
   renderJob(data);
   if (pollTimer) clearInterval(pollTimer);
   pollTimer = setInterval(poll, 1500);
@@ -506,17 +733,20 @@ $("saveVerBtn").onclick = async () => {
   loadProfiles();
 };
 
-// --- 阅读视图 ↔ 编辑表单 ---
+$("crDialogClose").onclick = closeCrDialog;
+$("crDialog").addEventListener("close", () => { crStageSig = ""; });
+// --- 阅读 ↔ 编辑：弹窗内只显示一个内容区 ---
 $("editBtn").onclick = () => {
-  $("editorCard").style.display = "block";
-  $("viewCard").style.display = "none";
-  $("editorCard").scrollIntoView({ behavior: "smooth", block: "start" });
+  setCrStage($("confirmBtn").style.display === "none" ? 3 : 2, false, true, false);
+  const base = $("crDialogTitle").textContent.replace(/ · 编辑$/, "");
+  $("crDialogTitle").textContent = `${base} · 编辑`;
 };
 $("cancelEditBtn").onclick = () => {
-  $("editorCard").style.display = "none";
-  $("viewCard").style.display = "block";
+  setCrStage($("confirmBtn").style.display === "none" ? 3 : 2, true, false, false);
+  $("crDialogTitle").textContent = $("crDialogTitle").textContent.replace(/ · 编辑$/, "");
 };
 
+setCrStage(1, false, false, false);
 loadProfiles();
 </script>
 </body>

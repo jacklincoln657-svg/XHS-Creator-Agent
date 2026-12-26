@@ -77,10 +77,6 @@ from app.services.module_b_single_cache import (
 from app.services.own_account_csv_import import refresh_dataset_capability
 from app.services.own_account_opencli import utc_now_iso
 from app.services.own_account_store import load_dataset, save_dataset
-from app.services.research.material_limits import (
-    MATERIAL_BODY_MAX_CHARS,
-    MATERIAL_COMMENTS_SHOWN_MAX,
-)
 
 KNOWN = [
     "分析结果不写入 CreatorMemory / CreatorReferenceProfile。",
@@ -509,31 +505,11 @@ def _attach_single_semantics(
         result.semantic_notes = (result.semantic_notes or "") + f"评论信号分类失败：{e}"
 
 
-def _materials_block(
-    works: List[OwnWorkRecord], singles: List[SingleNoteCommentAnalysis]
-) -> str:
-    by_id = {s.note_id: s for s in singles}
-    parts: List[str] = []
-    for w in works:
-        s = by_id.get(w.note_id)
-        comments = []
-        for c in (w.comments or []):
-            if not c.attribution_ok or not c.text:
-                continue
-            cid = c.comment_id or ""
-            comments.append(f"comment_id={cid} | {(c.text or '')[:120]}")
-            if len(comments) >= MATERIAL_COMMENTS_SHOWN_MAX:
-                break
-        parts.append(
-            f"### note_id={w.note_id}\n"
-            f"title={w.title or ''}\n"
-            f"body={(w.content or '')[:MATERIAL_BODY_MAX_CHARS]}\n"
-            f"single_topic={(s.discussion_topic if s else '')}\n"
-            f"agreement={(s.agreement if s else '')}\n"
-            f"disagreement={(s.disagreement if s else '')}\n"
-            f"comments:\n- " + "\n- ".join(comments)
-        )
-    return "\n\n".join(parts)
+#: ⚠️ 材料块已移至 `app.services.material.module_b_materials_block`。
+#: 此处重新导出，保持既有调用方（本文件第 571 行、`tests/`）的引用不变。
+from app.services.material.module_b_materials_block import (  # noqa: E402,F401
+    _materials_block,
+)
 
 
 def _run_cross_work_llm(

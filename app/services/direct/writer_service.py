@@ -37,12 +37,12 @@ from app.services.direct_expression_strategy import (
     decision_to_trace_dict,
     format_strategy_constraint_block,
 )
-from app.services.direct_insights_service import (
+from app.services.direct.insights_service import (
     DirectTaskInsightsError,
     items_to_note_items,
     load_task_bound_items,
 )
-from app.services.direct_task_store import _utc_now, load_task, save_task
+from app.services.direct.task_store import _utc_now, load_task, save_task
 from app.services.evidence_scope import build_evidence_scope, format_evidence_scope
 from app.services.experience_confirmation import (
     DIRECT_AUTHENTICITY_BLOCK,
@@ -84,7 +84,7 @@ class DirectWriterError(Exception):
 
 
 def _public_from_rec(rec: Dict[str, Any]) -> Dict[str, Any]:
-    from app.services.direct_task_service import _public_task
+    from app.services.direct.task_service import _public_task
 
     return _public_task(rec)
 

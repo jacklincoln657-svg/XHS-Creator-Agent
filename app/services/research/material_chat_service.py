@@ -35,7 +35,6 @@ from app.services.research.material_turn import (
 from app.services.research.material_turn import infer_material_turn_kind
 from app.services.research.sample_cards import (
     enrich_comment_snapshots_for_items,
-    format_sample_card,
     mentioned_sample_indices,
     normalize_kept_sample_note_ids,
     resolve_bundle_id,
@@ -193,45 +192,11 @@ def _next_move_hint(session: Dict[str, Any], kind: str = "discuss") -> str:
     return "想看某几条的评论，或要按风格摊开，直接说就行。不要写成菜单。"
 
 
-def build_materials_block(
-    session: Dict[str, Any],
-    *,
-    max_notes: int = 12,
-) -> Tuple[str, List[str]]:
-    """从 session.material_refs 解析笔记摘要。返回 (block, note_ids)。"""
-    refs = session.get("material_refs") or {}
-    note_ids = [str(x).strip() for x in (refs.get("note_ids") or []) if str(x).strip()]
-    run_ids = [str(x).strip() for x in (refs.get("run_ids") or []) if str(x).strip()]
-    rid = str(refs.get("run_id") or "").strip()
-    if rid and rid not in run_ids:
-        run_ids.append(rid)
-
-    # note_id -> row
-    by_id: Dict[str, Dict[str, Any]] = {}
-    for run_id in run_ids:
-        items, err = handoff_store._load_run_items_indexed(run_id)
-        if err:
-            continue
-        for row in items:
-            nid = str(row.get("_note_id") or "").strip()
-            if nid:
-                by_id[nid] = row
-
-    # 若只有 note_ids 顺序，按该序；否则按 run 出现序
-    ordered_ids = note_ids[:] if note_ids else list(by_id.keys())
-    lines: List[str] = []
-    used: List[str] = []
-    for i, nid in enumerate(ordered_ids[:max_notes], start=1):
-        row = by_id.get(nid) or {}
-        bundle_id = resolve_bundle_id(row, nid)
-        bundle = load_bundle(bundle_id) if bundle_id else None
-        used.append(bundle.note_id if bundle else nid)
-        lines.append(
-            format_sample_card(index=i, note_id=nid, item=row, bundle=bundle)
-        )
-    if not lines:
-        return "（当前会话尚无可解析的笔记正文）", []
-    return "\n".join(lines), used
+#: ⚠️ 材料问答块已移至 `app.services.material.creation_chat_materials_block`。
+#: 此处重新导出，保持既有调用方（本文件第 489 行）的引用不变。
+from app.services.material.creation_chat_materials_block import (  # noqa: E402,F401
+    build_materials_block,
+)
 
 
 def merge_intent_pack(

@@ -220,7 +220,8 @@ async def _execute_run(
     *,
     crawl_fn: Optional[CrawlFn] = None,
 ) -> None:
-    update_run(
+    await asyncio.to_thread(
+        update_run,
         run_id,
         status="running",
         stage="recall",
@@ -231,8 +232,13 @@ async def _execute_run(
     comment_fail = 0
     note_ids: list[str] = []
 
-    def on_progress(stage: str, **kwargs: Any) -> None:
-        nonlocal comment_ok, comment_fail
+    def _offload_status_write() -> None:
+        """status.json 写入是同步磁盘 I/O（含 fsync + Windows 占用重试），
+        放到工作线程执行，避免阻塞 FastAPI 事件循环导致 HTTP 假死。"""
+        return None
+
+    def on_progress(*args: Any, **kwargs: Any) -> None:
+        stage = args[0] if args else kwargs.pop("stage", "")
         patch: Dict[str, Any] = {}
         if "recalled" in kwargs:
             patch["recalled"] = int(kwargs["recalled"] or 0)
@@ -277,6 +283,7 @@ async def _execute_run(
                 gated_req,
                 run_id=run_id,
                 on_progress=on_progress,
+                on_blocking_io=_offload_status_write,
             )
             resp = await crawler.crawl()
 
@@ -294,13 +301,14 @@ async def _execute_run(
             deep_fetched=resp.deep_fetched,
         )
         if note_ids:
-            update_run(run_id, progress={"note_ids": list(note_ids)})
+            await asyncio.to_thread(update_run, run_id, progress={"note_ids": list(note_ids)})
 
         payload = resp.model_dump(mode="json")
-        save_result(run_id, payload)
+        await asyncio.to_thread(save_result, run_id, payload)
 
         final_status = _map_final_status(resp)
-        update_run(
+        await asyncio.to_thread(
+            update_run,
             run_id,
             status=final_status,
             stage="done",
@@ -323,7 +331,8 @@ async def _execute_run(
             },
         )
     except asyncio.CancelledError:
-        update_run(
+        await asyncio.to_thread(
+            update_run,
             run_id,
             status="interrupted",
             stage="interrupted",
@@ -333,7 +342,8 @@ async def _execute_run(
         raise
     except Exception as e:
         traceback.print_exc()
-        update_run(
+        await asyncio.to_thread(
+            update_run,
             run_id,
             status="failed",
             stage="failed",

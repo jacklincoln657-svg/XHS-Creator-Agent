@@ -914,7 +914,7 @@
     /**
      * 删除历史会话。
      *
-     * ⚠️ 与创作路径（`topic_research.html` 的 `deleteHistorySession`）同一套做法：
+     * ⚠️ 与创作路径的 `deleteHistorySession` 同一套做法：
      *    二次确认 → 调同一个 DELETE 端点 → 成功/失败都用页面内提示（不用 alert）
      *    → 删除后**重新拉取**列表（而不是本地移除一行，避免与服务端不一致）。
      */

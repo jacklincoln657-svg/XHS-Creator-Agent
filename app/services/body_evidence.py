@@ -28,9 +28,16 @@ from pathlib import Path
 from typing import Any, Dict, Iterable, List, Optional, Sequence, Tuple
 
 from app.models.schemas import BodyEvidence
+from app.services.evidence_text import (
+    MAX_EXCERPT_CHARS,
+    canon_body_excerpt as _canon_body_excerpt,
+    excerpt_in_text as _excerpt_in_text,
+    normalize_text,
+)
 
 # 单条证据摘录的最大长度（与 Module B `_MAX_SIGNAL_EXCERPT` 对齐）
-MAX_EXCERPT_CHARS = 220
+# ⚠️ 常量本体在 `evidence_text`（与 Module B 同口径），此处保留导出入口兼容旧调用方。
+
 
 # 分析逻辑版本：语义规则变化时手动 +1
 BODY_ANALYSIS_LOGIC_VERSION = "v1"
@@ -43,67 +50,8 @@ BODY_PROMPT_PATHS = (Path("app/prompts/body_analysis_prompt.txt"),)
 
 
 # ── 文本归一 ────────────────────────────────────────────────────────────────
-
-def normalize_text(text: str) -> str:
-    """归一化：去空白、全角空格、转小写。用于片段定位比对。"""
-    s = (text or "").replace("\u3000", " ").replace("\xa0", " ")
-    s = re.sub(r"\s+", "", s)
-    return s.strip().lower()
-
-
-def _excerpt_in_text(excerpt: str, full: str) -> bool:
-    """片段是否出现在原文中（归一化后包含即可）。"""
-    ne = normalize_text(excerpt)
-    nf = normalize_text(full)
-    if len(ne) < 2 or not nf:
-        return False
-    return ne in nf
-
-
-def _canon_body_excerpt(body: str, excerpt: str) -> Optional[str]:
-    """把 LLM 给出的摘录映射回原文中的**真实**连续片段。
-
-    返回原文中实际存在的片段；无法可靠还原时返回 None
-    （禁止用正文开头冒充，禁止改写概括）。
-    """
-    body = body or ""
-    excerpt = (excerpt or "").strip()
-    if not body or not excerpt:
-        return None
-
-    # 情形 1：原文直接子串（最常见）
-    if excerpt in body:
-        return excerpt if len(excerpt) <= MAX_EXCERPT_CHARS else excerpt[:MAX_EXCERPT_CHARS]
-
-    # 情形 2：空白归一化后匹配 → 映射回原文起止下标
-    ne = normalize_text(excerpt)
-    if len(ne) < 2:
-        return None
-    orig_index_for_norm: List[int] = []
-    norm_chars: List[str] = []
-    for i, ch in enumerate(body):
-        if ch in ("\u3000", "\xa0") or ch.isspace():
-            continue
-        norm_chars.append(ch.lower())
-        orig_index_for_norm.append(i)
-    nb = "".join(norm_chars)
-    idx = nb.find(ne)
-    if idx < 0 or idx >= len(orig_index_for_norm):
-        return None
-    end_norm = idx + len(ne) - 1
-    if end_norm >= len(orig_index_for_norm):
-        return None
-    start_orig = orig_index_for_norm[idx]
-    end_orig = orig_index_for_norm[end_norm] + 1
-    slice_ = body[start_orig:end_orig]
-    if not slice_ or ne not in normalize_text(slice_):
-        return None
-    if len(slice_) > MAX_EXCERPT_CHARS:
-        # 截断时仍须保留匹配内容：从匹配起点起取
-        slice_ = body[start_orig : start_orig + MAX_EXCERPT_CHARS]
-        if ne not in normalize_text(slice_):
-            return None
-    return slice_
+# ⚠️ 实现在 `app/services/evidence_text.py`（与 Module B、研究阅读共用同一份）。
+# 此处仅保留同名别名，保证既有 import（含 `__all__` 中的 `normalize_text`）不失效。
 
 
 def locate_excerpt(body: str, excerpt: str) -> Optional[str]:

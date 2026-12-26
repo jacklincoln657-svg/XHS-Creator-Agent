@@ -95,7 +95,10 @@ from app.models.schemas import (
     UserScope,
     UserSelection,
 )
-from app.services.module_b_evidence import normalize_text
+from app.services.evidence_text import (
+    excerpt_in_text as _excerpt_in_text,
+    normalize_text,
+)
 from app.services.note_bundle_store import load_bundle
 from app.services.research import session_store
 from app.services.research.run_store import (
@@ -431,9 +434,20 @@ def _resolve_status(session: Dict[str, Any]) -> Dict[str, str]:
     brief = _as_dict(session.get("research_brief"))
     brief_status = str(brief.get("status") or "").strip()
 
-    # ① 有结果 → done / degraded
+    # ① 有结果 → synthesis_failed / degraded / done
     if topics:
         degraded = _as_dict(topics).get("degraded") or []
+        # 综合调用/解析失败：可重试；与「结果不完整但仍有发现」的 degraded 区分开。
+        if any(
+            str(x).startswith("synthesis_parse_error") or str(x) == "synthesis_no_llm"
+            for x in degraded
+        ):
+            return {
+                "status": "synthesis_failed",
+                "status_source": "session.research_topics.degraded",
+                "status_confidence": "certain",
+                "capability_note": "",
+            }
         if degraded:
             return {
                 "status": "degraded",
@@ -688,15 +702,6 @@ def _match_in_body(bundle, excerpt: str) -> Optional[Tuple[int, str]]:
     if not _excerpt_in_text(excerpt, body):
         return None
     return (0, body)
-
-
-def _excerpt_in_text(excerpt: str, full: str) -> bool:
-    """摘录是否命中全文（复用 Module B 的匹配语义，**不跨类型**）。"""
-    ne = normalize_text(excerpt)
-    nf = normalize_text(full)
-    if len(ne) < 2 or not nf:
-        return False
-    return ne in nf
 
 
 def _allowed_note_ids(session: Dict[str, Any], topics: Dict[str, Any]) -> set:

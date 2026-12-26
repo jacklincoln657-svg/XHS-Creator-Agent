@@ -60,7 +60,8 @@ from app.models.module_b_analysis import SingleNoteCommentAnalysis
 # ⚠️ 评论原文条数上限与创作路径**同口径**。
 # ⚠️ 复用 `research_synthesis._extract_shown_comment_texts` ⇒ 不会漂移。
 from app.services.research.material_limits import MATERIAL_BODY_MAX_CHARS
-from app.services.research.research_synthesis import _extract_shown_comment_texts
+from app.services.material.material_comment_count import build_comments_count_lines
+from app.services.material.material_comment_text import _extract_shown_comment_texts
 
 # ⚠️ 「无信息」占位语 —— 采集层用它表示「该维度无内容」。
 # ⇒ 洞察材料块**直接省略**这些字段（不写占位语），避免模型误当成真实内容。
@@ -154,20 +155,7 @@ def build_insight_materials_block(
             if _is_meaningful(dislikes):
                 lines.append(f"audience_dislikes={dislikes}")
             # ── 两个计数必须分开呈现（与创作路径同口径）──
-            lines.append(
-                f"comments_analyzed_lower_bound={analyzed} "
-                f"comments_available={available} "
-                f"comments_shown={len(comments)}"
-            )
-            lines.append(
-                "comments_count_note="
-                f"comments_analyzed_lower_bound 是**历史评论分析快照**的分析范围下界"
-                f"（该快照由另一轮分析生成，本轮未重跑）；"
-                f"comments_shown 是本次实际提供给你的评论原文条数"
-                f"（上限 12 条）。"
-                "**不得**将 comments_shown 视为 comments_analyzed_lower_bound 的代表样本，"
-                "**不得**据此推断这些评论的代表性或占比。"
-            )
+            lines.extend(build_comments_count_lines(analyzed, available, len(comments)))
             # ⚠️ 纪律 ③：显式说明「摘要 vs 原文」的关系
             lines.append(
                 "summary_vs_raw_note="

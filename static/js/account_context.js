@@ -183,7 +183,7 @@
     }
   }
 
-  /** 左侧点选轨：默认无 YAML + 各账号一项，点击即选。 */
+  /** 平铺卡片选账号：默认无 YAML + 各账号一项，点击即选；列表过长时容器内滚动。 */
   function renderRail(host, opts) {
     var curId = state.current || getAccountId() || '';
     var items = [
@@ -207,7 +207,7 @@
       var active = it.id === curId;
       return (
         '<button type="button" class="ac-rail-item' + (active ? ' is-active' : '') + '" ' +
-        'data-account-id="' + esc(it.id) + '">' +
+        'data-account-id="' + esc(it.id) + '"' + (active ? ' aria-pressed="true"' : ' aria-pressed="false"') + '>' +
         '<span class="ac-rail-label">' + esc(it.label) + '</span>' +
         '<span class="ac-rail-hint">' + esc(it.hint) + '</span>' +
         '</button>'
@@ -225,10 +225,8 @@
 
     host.className = 'ac-rail';
     host.innerHTML =
-      '<div class="ac-rail-title">账号 YAML</div>' +
-      '<p class="ac-rail-sub">可选。默认不选；选中后仅作风格与方向参考，不代表你本人身份。</p>' +
       (state.accountsOk
-        ? '<div class="ac-rail-list">' + listHtml + '</div>'
+        ? '<div class="ac-rail-list" role="group" aria-label="账号 YAML 列表">' + listHtml + '</div>'
         : '<p class="ac-rail-sub">' + esc(status) + '</p>') +
       '<p class="ac-rail-status">' + esc(status) + '</p>';
 
@@ -288,18 +286,19 @@
       '.ac-v{font-weight:700}' +
       '.ac-next{color:#D4722A;font-weight:800}' +
       '.ac-hint{color:#6B5344;font-weight:600;font-size:.78rem}' +
-      '.ac-rail{background:#fff;border:1px solid #F0DCC0;border-radius:16px;' +
-      'padding:14px 12px;font-size:.82rem;color:#3B2A1C;height:100%}' +
-      '.ac-rail-title{font-size:.78rem;font-weight:800;color:#D4722A;margin-bottom:4px}' +
-      '.ac-rail-sub{font-size:.72rem;color:#6B5344;line-height:1.45;font-weight:600;margin-bottom:10px}' +
-      '.ac-rail-list{display:flex;flex-direction:column;gap:6px}' +
-      '.ac-rail-item{display:block;width:100%;text-align:left;border:1.5px solid #F0DCC0;' +
-      'border-radius:10px;background:#FFF9F0;padding:8px 10px;cursor:pointer;font:inherit;color:#3B2A1C}' +
+      '.ac-rail{background:#fff;border:1px solid #F0DCC0;' +
+      'padding:12px;font-size:.82rem;color:#3B2A1C;height:100%;min-width:0;border-radius:16px}' +
+      '.ac-rail-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px}' +
+      '.ac-rail-item{display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;' +
+      'text-align:left;border:1.5px solid #F0DCC0;border-radius:10px;background:#FFF9F0;' +
+      'padding:9px 11px;cursor:pointer;font:inherit;color:#3B2A1C;transition:border-color .15s,background .15s}' +
       '.ac-rail-item:hover{border-color:#E8893A}' +
       '.ac-rail-item.is-active{border-color:#D4722A;background:#FFE2C4;box-shadow:0 0 0 2px rgba(232,137,58,.2)}' +
-      '.ac-rail-label{display:block;font-weight:800;font-size:.8rem;line-height:1.3}' +
+      '.ac-rail-label{display:block;font-weight:800;font-size:.8rem;line-height:1.3;max-width:100%;' +
+      'overflow:hidden;text-overflow:ellipsis;white-space:nowrap}' +
       '.ac-rail-hint{display:block;font-size:.68rem;color:#6B5344;margin-top:2px;font-weight:600}' +
-      '.ac-rail-status{margin-top:10px;font-size:.7rem;color:#6B5344;font-weight:700;line-height:1.4}';
+      '.ac-rail-status{margin-top:10px;font-size:.72rem;color:#6B5344;font-weight:700;line-height:1.4}' +
+      '@media (max-width:640px){.ac-rail-list{grid-template-columns:1fr}}';
     var el = document.createElement('style');
     el.id = 'acBarStyles';
     el.textContent = css;

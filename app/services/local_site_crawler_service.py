@@ -1,4 +1,5 @@
 import asyncio
+import inspect
 import json
 import os
 import random
@@ -126,6 +127,7 @@ class XHSCrawler:
         *,
         run_id: Optional[str] = None,
         on_progress: Optional[Callable[..., None]] = None,
+        on_blocking_io: Optional[Callable[[], None]] = None,
     ):
         self.request = request
         self.collected: List[NoteItem] = []
@@ -148,6 +150,7 @@ class XHSCrawler:
         self.deep_fetched_notes: List[NoteItem] = []
         self.run_id = run_id or datetime.now().strftime("%Y%m%d_%H%M%S")
         self._on_progress = on_progress
+        self._on_blocking_io = on_blocking_io
         self._research_brief: Optional[ResearchBrief] = request.research_brief
         self._last_opencli_deep_stats: dict = {}
         # 阶段三：Hybrid 专属 Playwright body-only 采集统计
@@ -246,7 +249,7 @@ class XHSCrawler:
             return True
         return bool(raw)
 
-    def _apply_v7_filter(
+    async def _apply_v7_filter(
         self,
         raw_notes: List[NoteItem],
         *,
@@ -320,21 +323,25 @@ class XHSCrawler:
                 select_by_v7,
             )
 
-            sel = select_by_v7(
-                raw_notes,
-                brief=brief_for_gate,
-                ranked_order=ranked_order,
-                target_count=gate_kwargs["target_count"],
-                min_likes=gate_kwargs["min_likes"],
-                min_favorites=gate_kwargs["min_favorites"],
-                min_comments=gate_kwargs["min_comments"],
-                enable_downstream=self._downstream_salvage_enabled(),
-                # ⚠️ 模块 C · P2 · 2.4：洞察路径 ⇒ 换用洞察筛选 prompt。
-                # ⚠️ 创作路径 ⇒ 缺省 None ⇒ **行为逐字节不变**。
-                research_path=str(
-                    getattr(self.request, "research_path", "") or ""
-                ).strip().lower() or None,
-            )
+            # select_by_v7 内部逐篇同步调用 LLM，放到工作线程以免阻塞事件循环
+            def _run_v7():
+                return select_by_v7(
+                    raw_notes,
+                    brief=brief_for_gate,
+                    ranked_order=ranked_order,
+                    target_count=gate_kwargs["target_count"],
+                    min_likes=gate_kwargs["min_likes"],
+                    min_favorites=gate_kwargs["min_favorites"],
+                    min_comments=gate_kwargs["min_comments"],
+                    enable_downstream=self._downstream_salvage_enabled(),
+                    # ⚠️ 模块 C · P2 · 2.4：洞察路径 ⇒ 换用洞察筛选 prompt。
+                    # ⚠️ 创作路径 ⇒ 缺省 None ⇒ **行为逐字节不变**。
+                    research_path=str(
+                        getattr(self.request, "research_path", "") or ""
+                    ).strip().lower() or None,
+                )
+
+            sel = await asyncio.to_thread(_run_v7)
             accepted = sel.notes
             self._material_gate_obs = sel.observation.to_dict()
             # 阶段六 A6-11：下游打捞观测挂在 material_gate.downstream 下，
@@ -519,7 +526,7 @@ class XHSCrawler:
                 _console_print(
                     f"[Timing] browser_setup_ms={self._stage_timings_ms['browser_setup_ms']}"
                 )
-                self._emit_progress(
+                await self._aemit_progress(
                     "recall",
                     stage_timings_ms=dict(self._stage_timings_ms),
                 )
@@ -638,11 +645,11 @@ class XHSCrawler:
                                 f"重复跳过 {dup}，过滤 {invalid}），池内 {len(self.pool)}"
                             )
                             t_ck = time.monotonic()
-                            self._ckpt("recall")
+                            await self._ackpt("recall")
                             self._stage_timings_ms["checkpoint_ms"] += int(
                                 (time.monotonic() - t_ck) * 1000
                             )
-                            self._emit_progress(
+                            await self._aemit_progress(
                                 "recall",
                                 recalled=len(self.pool),
                                 stage_timings_ms=dict(self._stage_timings_ms),
@@ -741,7 +748,7 @@ class XHSCrawler:
                         f"池内 {len(self.pool)}"
                     )
                     t_ck = time.monotonic()
-                    self._ckpt("recall")
+                    await self._ackpt("recall")
                     self._stage_timings_ms["checkpoint_ms"] += int(
                         (time.monotonic() - t_ck) * 1000
                     )
@@ -801,7 +808,7 @@ class XHSCrawler:
                     f"失败 {_body_failed + _unprocessed}，复用 {_body_reused}，"
                     f"elapsed={self._stage_timings_ms['body_prefetch_ms']}ms"
                 )
-                self._emit_progress(
+                await self._aemit_progress(
                     "body_prefetch",
                     recalled=len(self.pool),
                     stage_timings_ms=dict(self._stage_timings_ms),
@@ -816,7 +823,7 @@ class XHSCrawler:
                 f"teardown_ms={self._stage_timings_ms.get('browser_teardown_ms')} "
                 f"keywords={len(self._stage_timings_ms['recall_keywords_ms'])}"
             )
-            self._emit_progress(
+            await self._aemit_progress(
                 "recall",
                 recalled=len(self.pool),
                 stage_timings_ms=dict(self._stage_timings_ms),
@@ -854,8 +861,8 @@ class XHSCrawler:
                         "    [WARN] 零名额查询："
                         + ", ".join(alloc["zero_quota_queries"])
                     )
-            self._ckpt("prerank", extra_urls=[c.url for c in ranked])
-            self._emit_progress(
+            await self._ackpt("prerank", extra_urls=[c.url for c in ranked])
+            await self._aemit_progress(
                 "prerank",
                 preranked=len(ranked),
                 recalled=len(self.pool),
@@ -867,7 +874,7 @@ class XHSCrawler:
                 return self._build_response(status)
 
             _console_print("[DeepFetch/playwright-body-only] …")
-            self._emit_progress("deep_fetch", preranked=len(ranked), recalled=len(self.pool))
+            await self._aemit_progress("deep_fetch", preranked=len(ranked), recalled=len(self.pool))
             t_deep = time.monotonic()
 
             # ── 阶段三：纯 Playwright body-only 串行正文采集 ──
@@ -1006,7 +1013,7 @@ class XHSCrawler:
                 v7_succeeded=0,
                 v7_eval_failed=0,
             )
-            self._emit_progress(
+            await self._aemit_progress(
                 "deep_fetch",
                 deep_fetched=len(raw_notes),
                 body_only_stats=self._body_fetch_stats,
@@ -1025,8 +1032,8 @@ class XHSCrawler:
                 f"[Timing] deep_fetch_ms={self._stage_timings_ms['deep_fetch_ms']} "
                 f"opencli_ms={self._stage_timings_ms.get('opencli_deep_fetch_ms')}"
             )
-            self._ckpt("deep_fetch")
-            self._emit_progress(
+            await self._ackpt("deep_fetch")
+            await self._aemit_progress(
                 "deep_fetch",
                 deep_fetched=len(raw_notes),
                 stage_timings_ms=dict(self._stage_timings_ms),
@@ -1049,7 +1056,7 @@ class XHSCrawler:
             # stage_a_order 显式依据 Round-robin 后的 ranked 顺序（G2）
             ranked_urls = [c.url for c in ranked]
 
-            accepted = self._apply_v7_filter(
+            accepted = await self._apply_v7_filter(
                 raw_notes,
                 ranked_order=ranked_urls,
                 unknown_notes=unknown_notes,
@@ -1157,7 +1164,7 @@ class XHSCrawler:
             f"\n[完成] backend=hybrid status={status.code} "
             f"evidence={status.evidence_level} 接受 {len(self.collected)}"
         )
-        self._ckpt("done", accepted=[n.url or "" for n in self.collected])
+        await self._ackpt("done", accepted=[n.url or "" for n in self.collected])
         return self._build_response(status)
 
     async def _crawl_opencli(self) -> SearchCrawlResponse:
@@ -1246,7 +1253,7 @@ class XHSCrawler:
                     f"列表赞字段覆盖="
                     f"{sum(1 for h in result.hits if h.likes is not None)}/{len(result.hits)}"
                 )
-                self._ckpt("recall")
+                await self._ackpt("recall")
                 await asyncio.sleep(2.0)
 
             status.recalled = len(self.pool)
@@ -1263,7 +1270,7 @@ class XHSCrawler:
             ranked = self._prerank_with_coverage(deep_quota, mode="round_robin")
             status.preranked = len(ranked)
             _console_print(f"[PreRank] 选出 {len(ranked)} / 池 {len(self.pool)}")
-            self._ckpt("prerank", extra_urls=[c.url for c in ranked])
+            await self._ackpt("prerank", extra_urls=[c.url for c in ranked])
             if not ranked:
                 status.code = "insufficient_candidates"
                 status.message = "PreRank 后无候选"
@@ -1273,7 +1280,7 @@ class XHSCrawler:
             status.deep_fetched = len(raw_notes)
             self.budget.deep_reads_used = len(ranked)
             _console_print(f"[DeepFetch/opencli] 解析 {len(raw_notes)} / 请求 {len(ranked)}")
-            self._ckpt("deep_fetch")
+            await self._ackpt("deep_fetch")
 
             # 阶段六 A6-4：漏斗改为 **8 个独立计数**（取代 A5 的六级漏斗）
             _oc_stats = getattr(self, "_last_opencli_deep_stats", {}) or {}
@@ -1303,7 +1310,7 @@ class XHSCrawler:
             unknown_urls = {u for u in self._note_metrics_unknown if u}
             unknown_notes = [n for n in raw_notes if (n.url or "") in unknown_urls]
             t_gate = time.monotonic()
-            accepted = self._apply_v7_filter(
+            accepted = await self._apply_v7_filter(
                 raw_notes,
                 ranked_order=[c.url for c in ranked],
                 unknown_notes=unknown_notes,
@@ -1353,7 +1360,7 @@ class XHSCrawler:
             f"\n[完成] backend=opencli status={status.code} "
             f"evidence={status.evidence_level} 接受 {len(self.collected)}"
         )
-        self._ckpt("done", accepted=[n.url or "" for n in self.collected])
+        await self._ackpt("done", accepted=[n.url or "" for n in self.collected])
         return self._build_response(status)
 
     async def _deep_fetch_opencli(
@@ -1426,7 +1433,7 @@ class XHSCrawler:
             f"[DeepFetch/opencli] start cards={len(cards)} "
             f"wall={wall:.0f}s note/comment timeouts via adapter"
         )
-        self._emit_progress(
+        await self._aemit_progress(
             "deep_fetch",
             opencli_phase="start",
             opencli_wall_sec=wall,
@@ -1481,7 +1488,7 @@ class XHSCrawler:
                     stats["detail_timeout"] += 1
                     per["timeout"] = True
                 _console_print(f"  [FAIL] detail fail ({kind}): {detail.error}")
-                self._emit_progress(
+                await self._aemit_progress(
                     "deep_fetch",
                     detail_fail=1,
                     detail_kind=kind,
@@ -1540,7 +1547,7 @@ class XHSCrawler:
                 want_comments = False
                 stats["comment_skipped"] += 1
                 _console_print("  -> comments skipped: wall budget too low")
-                self._emit_progress("deep_fetch", comment_skipped=1, reason="wall_budget")
+                await self._aemit_progress("deep_fetch", comment_skipped=1, reason="wall_budget")
             elif (
                 not skip_comments
                 and skip_remaining_comments
@@ -1548,7 +1555,7 @@ class XHSCrawler:
             ):
                 stats["comment_skipped"] += 1
                 _console_print("  -> comments skipped: session guard")
-                self._emit_progress("deep_fetch", comment_skipped=1, reason="session_guard")
+                await self._aemit_progress("deep_fetch", comment_skipped=1, reason="session_guard")
             elif want_comments:
                 cresult = await adapter.fetch_comments(card.url, limit=50)
                 self.budget.comment_reads_used += 1
@@ -1557,14 +1564,14 @@ class XHSCrawler:
                     comment_rows = [c for c in cresult.comments if isinstance(c, dict)]
                     stats["comment_ok"] += 1
                     _console_print(f"  -> comments ok: {len(comment_rows)} raw")
-                    self._emit_progress("deep_fetch", comment_ok=1)
+                    await self._aemit_progress("deep_fetch", comment_ok=1)
                 else:
                     kind = _classify(cresult.error)
                     stats["comment_fail"] += 1
                     if kind == "outer_timeout":
                         stats["comment_timeout"] += 1
                     _console_print(f"  -> comments skip/fail ({kind}): {cresult.error or 'empty'}")
-                    self._emit_progress(
+                    await self._aemit_progress(
                         "deep_fetch", comment_fail=1, comment_kind=kind
                     )
                     if kind == "session" or is_session_failure(cresult.error):
@@ -1578,7 +1585,8 @@ class XHSCrawler:
             bundle_nid = ""
             try:
                 upsert_t0 = _time.monotonic()
-                bundle = upsert_from_fetch(
+                bundle = await self._offload_io(
+                    upsert_from_fetch,
                     url=url,
                     title=title,
                     raw_content=real_body,
@@ -1604,7 +1612,7 @@ class XHSCrawler:
                     and (not bundle_nid or bundle_nid == expected_nid)
                 )
                 _console_print(f"  -> NoteBundle saved: {bundle.note_id}")
-                self._emit_progress(
+                await self._aemit_progress(
                     "deep_fetch",
                     deep_fetched=len(notes) + 1,
                     note_id=bundle.note_id,
@@ -1653,7 +1661,7 @@ class XHSCrawler:
         )
         # 汇总字段用 opencli_* 前缀：run_executor 会把 comment_ok/comment_fail 当增量累加，
         # 若此处再传累计值会导致双计（真实联调曾出现 2→4）。
-        self._emit_progress(
+        await self._aemit_progress(
             "deep_fetch",
             opencli_phase="end",
             opencli_elapsed_sec=stats["elapsed_sec"],
@@ -1792,7 +1800,7 @@ class XHSCrawler:
                         f"  -> 本词新增 {added}（有效 {_eff}/{_target}，重复跳过 {dup}，"
                         f"过滤 {invalid}），池内合计 {len(self.pool)}"
                     )
-                    self._ckpt("recall")
+                    await self._ackpt("recall")
 
                 status.recalled = len(self.pool)
                 if len(self.pool) == 0:
@@ -1849,7 +1857,7 @@ class XHSCrawler:
                     f"失败 {_body_failed}，复用 {_body_reused}，"
                     f"elapsed={self._stage_timings_ms['body_prefetch_ms']}ms"
                 )
-                self._emit_progress(
+                await self._aemit_progress(
                     "body_prefetch",
                     recalled=len(self.pool),
                     stage_timings_ms=dict(self._stage_timings_ms),
@@ -1864,7 +1872,7 @@ class XHSCrawler:
                 ranked = self._prerank_with_coverage(deep_quota, mode="round_robin")
                 status.preranked = len(ranked)
                 _console_print(f"[PreRank] 选出 {len(ranked)} / 池 {len(self.pool)} 进入 DeepFetch")
-                self._ckpt("prerank", extra_urls=[c.url for c in ranked])
+                await self._ackpt("prerank", extra_urls=[c.url for c in ranked])
 
                 if not ranked:
                     status.code = "insufficient_candidates"
@@ -1906,7 +1914,7 @@ class XHSCrawler:
                 status.deep_fetched = len(raw_notes)
                 self.budget.deep_reads_used = len(ranked)
                 _console_print(f"[DeepFetch] 成功解析 {len(raw_notes)} / 请求 {len(ranked)}")
-                self._ckpt("deep_fetch")
+                await self._ackpt("deep_fetch")
 
                 # 阶段六 A6-4：漏斗改为 **8 个独立计数**（取代 A5 的六级漏斗）
                 _pf = self._body_prefetch_stats or {}
@@ -1933,7 +1941,7 @@ class XHSCrawler:
                 unknown_urls = {u for u in self._note_metrics_unknown if u}
                 unknown_notes = [n for n in raw_notes if (n.url or "") in unknown_urls]
                 t_gate = time.monotonic()
-                accepted = self._apply_v7_filter(
+                accepted = await self._apply_v7_filter(
                     raw_notes,
                     ranked_order=[c.url for c in ranked],
                     unknown_notes=unknown_notes,
@@ -1989,7 +1997,7 @@ class XHSCrawler:
             f"\n[完成] status={status.code} evidence={status.evidence_level} "
             f"接受 {len(self.collected)} / 目标 {self.request.target_count}"
         )
-        self._ckpt("done", accepted=[n.url or "" for n in self.collected])
+        await self._ackpt("done", accepted=[n.url or "" for n in self.collected])
         return self._build_response(status)
 
     def _hybrid_existing_metrics(self, url: str) -> Optional[Dict[str, int]]:
@@ -2619,7 +2627,7 @@ class XHSCrawler:
         )
         if stats.session_guard:
             _console_print("  [Comments] 会话失效，剩余评论读取已停止（入选材料不受影响）")
-        self._emit_progress("deep_fetch", comment_fetch=d)
+        await self._aemit_progress("deep_fetch", comment_fetch=d)
         return stats
 
     async def _analyze_comments_for_selected(
@@ -2684,7 +2692,7 @@ class XHSCrawler:
                     f"[Comments/analyze] 生成快照 {obs['analyzed']} 篇"
                     f"（有评论 {obs['with_comments_raw']}，失败 {obs['failed']}）"
                 )
-            self._emit_progress("deep_fetch", comment_analysis=obs)
+            await self._aemit_progress("deep_fetch", comment_analysis=obs)
         except Exception as e:
             # 极端情况：分析模块整体异常 → 保留全部入选笔记
             obs["error"] = f"{type(e).__name__}: {e}"[:200]
@@ -2922,6 +2930,12 @@ class XHSCrawler:
         except Exception:
             pass
 
+    async def _offload_io(self, fn: Callable[..., Any], *args: Any, **kwargs: Any) -> Any:
+        """将阻塞磁盘 I/O 放到工作线程，避免阻塞事件循环（HTTP 假死）。"""
+        if self._on_blocking_io is not None:
+            self._on_blocking_io()
+        return await asyncio.to_thread(fn, *args, **kwargs)
+
     def _ckpt(self, stage: str, extra_urls: Optional[List[str]] = None, accepted: Optional[List[str]] = None) -> None:
         try:
             save_checkpoint(
@@ -2944,6 +2958,41 @@ class XHSCrawler:
         }
         clean = {k: v for k, v in payload.items() if v is not None}
         self._emit_progress(stage, **clean)
+
+    async def _ackpt(self, stage: str, extra_urls: Optional[List[str]] = None, accepted: Optional[List[str]] = None) -> None:
+        """_ckpt 的异步版：文件写入/进度落盘放到工作线程，不阻塞事件循环。"""
+        try:
+            state = CheckpointState(
+                run_id=self.run_id,
+                stage=stage,
+                used_keywords=list(self.used_keywords),
+                candidate_urls=extra_urls or list(self.pool.urls()),
+                accepted_urls=accepted or [],
+                budget=self.budget.snapshot(),
+            )
+            await self._offload_io(save_checkpoint, state)
+        except Exception:
+            pass
+        payload = {
+            "recalled": len(self.pool),
+            "preranked": len(extra_urls) if extra_urls is not None else None,
+            "deep_accepted": len(accepted) if accepted is not None else None,
+        }
+        clean = {k: v for k, v in payload.items() if v is not None}
+        await self._aemit_progress(stage, **clean)
+
+    async def _aemit_progress(self, stage: str, **kwargs) -> None:
+        if not self._on_progress:
+            return
+        try:
+            if self._on_blocking_io is not None:
+                self._on_blocking_io()
+            if inspect.iscoroutinefunction(self._on_progress):
+                await self._on_progress(stage, **kwargs)
+            else:
+                await asyncio.to_thread(self._on_progress, stage, **kwargs)
+        except Exception:
+            pass
 
     async def _deep_fetch_parallel(
         self, context: BrowserContext, cards: List[CandidateCard]
@@ -3390,7 +3439,8 @@ class XHSCrawler:
             try:
                 from app.services.note_bundle_store import upsert_from_fetch
 
-                upsert_from_fetch(
+                await self._offload_io(
+                    upsert_from_fetch,
                     url=url,
                     title=title,
                     raw_content=real_body,

@@ -9,349 +9,356 @@
   <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800&display=swap" rel="stylesheet" />
   <style>
     :root {
-      --cat-cream: #FFF9F0;
-      --cat-butter: #FFF1D6;
+      /* ---- 品牌色：红白体系（借小红书式的红白识别，不复制其 UI） ---- */
+      --cat-cream: #FFFFFF;      /* 页面底 */
+      --cat-butter: #FFF2F4;     /* 浅红底（原奶油底） */
       --cat-milk: #FFFFFF;
-      --cat-peach: #FFE2C4;
-      --cat-ginger: #E8893A;
-      --cat-ginger-deep: #D4722A;
-      --cat-ink: #3B2A1C;
-      --cat-ink-soft: #6B5344;
-      --cat-line: #F0DCC0;
-      --cat-shadow: rgba(212, 114, 42, 0.12);
+      --cat-peach: #FFE4E8;      /* 强调填充 */
+      --cat-ginger: #E8263F;     /* 品牌红：标记、圆点、序号 */
+      --cat-ginger-deep: #C71A31;/* 深一档：hover / 主按钮 */
+      --ginger-text: #B01B2E;    /* 红色文字：白底对比 ≈ 5.9:1 */
+      --cat-ink: #1C1917;
+      --cat-ink-soft: #6E6467;
+      --cat-line: #EFDFE2;
+      --cat-shadow: rgba(176, 27, 46, 0.10);
+      --r-control: 10px;
+      --r-card: 14px;
+      --r-panel: 22px;
+      --r-pill: 999px;
+      /* 状态色刻意与品牌红分开：错误态更暗更沉，避免与强调色混淆 */
+      --st-ok-bg: #ECFDF3;   --st-ok-fg: #067647;
+      --st-warn-bg: #FFFAEB; --st-warn-fg: #B54708;
+      --st-err-bg: #FEF3F2;  --st-err-fg: #B42318;
+      --glass-bg: rgba(255, 253, 253, 0.72);
+      --glass-strong: rgba(255, 254, 254, 0.88);
+      --glass-line: rgba(232, 38, 63, 0.08);
+      --glass-shadow: 0 14px 38px rgba(176, 27, 46, 0.07), 0 1px 2px rgba(176, 27, 46, 0.05);
     }
     *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
     body{
       font-family:"Nunito","PingFang SC","Microsoft YaHei",sans-serif;
+      color:var(--cat-ink);
+      min-height:100vh;
+      padding:44px 24px 64px;
       background:
-        radial-gradient(1200px 600px at 10% -10%, #FFE8C8 0%, transparent 55%),
-        radial-gradient(900px 500px at 100% 0%, #FFF6E8 0%, transparent 50%),
-        var(--cat-cream);
-      color:var(--cat-ink);padding:40px 20px;min-height:100vh;
+        radial-gradient(900px 520px at 8% -6%, rgba(255, 226, 230, .80) 0%, transparent 62%),
+        radial-gradient(760px 480px at 96% 2%, rgba(255, 240, 242, .90) 0%, transparent 58%),
+        radial-gradient(620px 460px at 62% 96%, rgba(255, 245, 245, .70) 0%, transparent 60%),
+        linear-gradient(180deg, #FFFFFF 0%, #FFFBFC 52%, #FFF5F6 100%);
+      background-attachment: fixed;
+      position: relative;
     }
-    .container{max-width:760px;margin:0 auto}
-    h1{font-size:1.65rem;font-weight:800;color:var(--cat-ginger-deep);margin-bottom:6px;letter-spacing:.02em}
-    .subtitle{font-size:0.92rem;color:var(--cat-ink-soft);margin-bottom:28px;line-height:1.55;font-weight:600}
+    /* 柔和光斑：只作背景层，不叠加到内容之上 */
+    body::before{
+      content:"";position:fixed;inset:0;pointer-events:none;z-index:0;
+      background:
+        radial-gradient(320px 320px at 18% 28%, rgba(255,255,255,.62), transparent 70%),
+        radial-gradient(380px 380px at 84% 62%, rgba(232,38,63,.05), transparent 72%);
+    }
+    .container{max-width:1000px;margin:0 auto;position:relative;z-index:1}
 
-    .mcp-card{background:var(--cat-milk);border:1px solid var(--cat-line);border-radius:16px;padding:20px 24px;margin-bottom:16px;box-shadow:0 1px 4px var(--cat-shadow)}
-    .mcp-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
-    .mcp-title{font-size:15px;font-weight:700}
-    .status-badge{display:inline-flex;align-items:center;gap:6px;padding:4px 12px;border-radius:20px;font-size:13px;font-weight:700}
-    .status-badge.running{background:#e9f9ee;color:#1a7f3c}
-    .status-badge.stopped{background:#fdecea;color:#c62828}
-    .status-badge.checking{background:var(--cat-butter);color:var(--cat-ink-soft)}
-    .dot{width:8px;height:8px;border-radius:50%;background:currentColor}
-    .mcp-btns{display:flex;gap:10px;flex-wrap:wrap}
-    .btn{padding:9px 20px;border:none;border-radius:999px;font-size:13px;font-weight:700;cursor:pointer;transition:opacity .2s;font-family:inherit}
-    .btn:hover{opacity:.85}
-    .btn:disabled{opacity:.4;cursor:not-allowed}
-    .btn-green{background:#34c759;color:#fff}
-    .btn-red{background:#ff3b30;color:#fff}
-    .btn-outline{background:#fff;color:var(--cat-ink);border:1.5px solid var(--cat-line)}
-    .mcp-hint{font-size:12px;color:var(--cat-ink-soft);margin-top:10px;line-height:1.45;font-weight:600}
+    /* ---------- 顶部：产品定位 ---------- */
+    .hero{
+      background:var(--glass-bg);
+      -webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);
+      border:1px solid var(--glass-line);
+      border-radius:var(--r-panel);
+      box-shadow:var(--glass-shadow);
+      padding:32px 36px 30px;
+      margin-bottom:22px;
+    }
+    .brand-line{display:flex;align-items:center;gap:10px;margin-bottom:16px}
+    .brand-mark{
+      width:30px;height:30px;border-radius:9px;flex-shrink:0;
+      background:var(--ginger-text);
+      box-shadow:0 4px 12px rgba(176,27,46,.20);
+      display:flex;align-items:center;justify-content:center;
+      color:#fff;font-size:14px;font-weight:800;
+    }
+    .brand-name{font-size:12px;font-weight:800;letter-spacing:.1em;color:var(--ginger-text)}
+    .brand-tag{
+      margin-left:auto;font-size:11.5px;font-weight:700;color:var(--cat-ink-soft);
+      background:rgba(255,255,255,.62);border:1px solid var(--cat-line);
+      border-radius:var(--r-pill);padding:4px 12px;
+    }
+    h1{font-size:1.7rem;font-weight:800;color:var(--cat-ink);margin-bottom:8px;letter-spacing:.01em;line-height:1.35}
+    .subtitle{font-size:0.94rem;color:var(--cat-ink-soft);line-height:1.7;font-weight:600;max-width:68ch}
+    .capability-strip{
+      display:flex;flex-wrap:wrap;gap:8px;margin-top:20px;
+      padding-top:18px;border-top:1px solid rgba(239,223,226,.85);
+    }
+    .cap-item{
+      font-size:12px;font-weight:700;color:var(--ginger-text);
+      background:rgba(255,242,244,.78);border:1px solid var(--cat-line);
+      border-radius:var(--r-pill);padding:5px 12px;
+    }
 
-    /* ⚠️ 旧版 auto-card 样式已于 2026-12-06 随旧版全流程入口废弃一并移除。 */
+    /* ---------- 分区标题 ---------- */
+    .section-label{
+      font-size:12px;font-weight:800;color:var(--ginger-text);
+      letter-spacing:.08em;margin:24px 0 12px 4px;
+      display:flex;align-items:center;gap:10px;
+    }
+    .section-label::after{content:"";height:1px;flex:1;background:rgba(239,223,226,.9)}
+    .section-note{font-size:12px;color:var(--cat-ink-soft);font-weight:600;margin:-6px 0 12px 4px}
 
-    /* 账号与创作参考：一行一个入口（复用 .step 的行式样式，不带序号） */
-    .tool-list{display:grid;gap:12px}
-    .tool-row{background:var(--cat-milk);border:1.5px solid var(--cat-line);border-radius:14px;padding:16px 20px;box-shadow:0 1px 4px var(--cat-shadow);display:flex;align-items:center;gap:14px;text-decoration:none;color:inherit;transition:box-shadow .2s,border-color .2s}
-    .tool-row:hover{box-shadow:0 4px 16px var(--cat-shadow);border-color:var(--cat-ginger)}
-    .tool-row-mark{width:10px;height:10px;border-radius:3px;background:var(--cat-ginger);flex-shrink:0}
+    /* ---------- 主工作入口：两张大卡 ---------- */
+    .primary-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+    .step{
+      background:var(--glass-strong);
+      -webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);
+      border:1px solid var(--glass-line);
+      border-radius:var(--r-panel);
+      box-shadow:var(--glass-shadow);
+      padding:24px 24px 22px;
+      display:flex;flex-direction:column;gap:14px;
+      text-decoration:none;color:inherit;
+      transition:transform .2s,box-shadow .2s,border-color .2s;
+    }
+    .step:hover{transform:translateY(-3px);box-shadow:0 18px 40px rgba(176,27,46,.12);border-color:var(--cat-ginger)}
+    .step-head{display:flex;align-items:center;gap:12px}
+    .step-num{
+      width:36px;height:36px;border-radius:11px;flex-shrink:0;
+      background:var(--ginger-text);color:#fff;
+      display:flex;align-items:center;justify-content:center;
+      font-size:15px;font-weight:800;
+    }
+    .step-title{font-size:1.08rem;font-weight:800;color:var(--cat-ink)}
+    .step-kicker{font-size:11px;font-weight:800;letter-spacing:.06em;color:var(--ginger-text);margin-top:2px}
+    .step-desc{font-size:13px;color:var(--cat-ink-soft);line-height:1.65;font-weight:600}
+    .step-foot{
+      margin-top:auto;padding-top:14px;border-top:1px solid rgba(239,223,226,.8);
+      font-size:12px;font-weight:800;color:var(--ginger-text);
+      display:flex;align-items:center;justify-content:space-between;
+    }
+    .step-arrow{font-size:18px;transition:transform .2s}
+    .step:hover .step-arrow{transform:translateX(4px)}
+
+    /* ---------- 辅助能力：同材质整合面板 + 细线分栏 ---------- */
+    .capability-panel{
+      background:var(--glass-strong);
+      -webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);
+      border:1px solid var(--glass-line);
+      border-radius:var(--r-panel);
+      box-shadow:var(--glass-shadow);
+      padding:24px 26px;
+    }
+    .capability-strip-list{
+      display:grid;grid-template-columns:1fr 1fr 1fr;
+      border-top:1px solid rgba(239,223,226,.85);
+    }
+    .cap-col{
+      padding:20px 20px 18px;
+      display:flex;flex-direction:column;gap:10px;
+    }
+    .cap-col:first-child{padding-left:0}
+    .cap-col + .cap-col{border-left:1px solid rgba(239,223,226,.85)}
+    .cap-col:last-child{padding-right:0}
+    .cap-title{font-size:1rem;font-weight:800;color:var(--cat-ink)}
+    .cap-kicker{font-size:11px;font-weight:800;letter-spacing:.06em;color:var(--ginger-text);margin-top:2px}
+    .cap-desc{font-size:12.5px;color:var(--cat-ink-soft);line-height:1.65;font-weight:600}
+    .cap-link{
+      padding-top:12px;
+      font-size:12px;font-weight:800;color:var(--ginger-text);
+      display:flex;align-items:center;justify-content:space-between;
+      text-decoration:none;
+    }
+    .cap-arrow{font-size:18px;transition:transform .2s}
+    .cap-link:hover .cap-arrow{transform:translateX(4px)}
+    .cap-sub{display:grid;gap:10px;padding-top:12px;border-top:1px solid rgba(239,223,226,.8)}
+    .cap-sub-item{
+      display:flex;align-items:center;gap:10px;
+      text-decoration:none;color:inherit;
+      padding:4px 2px;
+      transition:opacity .2s;
+    }
+    .cap-sub-item:hover{opacity:.75}
+    .cap-sub-dot{width:7px;height:7px;border-radius:2px;background:var(--cat-ginger);flex-shrink:0}
+    .cap-sub-info{flex:1;min-width:0}
+    .cap-sub-title{font-size:13px;font-weight:800;color:var(--cat-ink);margin-bottom:2px}
+    .cap-sub-desc{font-size:11.5px;color:var(--cat-ink-soft);line-height:1.45;font-weight:600}
+    .cap-sub-arrow{font-size:16px;color:var(--ginger-text);flex-shrink:0}
+
+    .tool-list{display:grid;gap:9px}
+    .tool-row{
+      background:rgba(255,254,254,.94);
+      border:1px solid var(--cat-line);border-radius:var(--r-card);
+      padding:14px 18px;
+      display:flex;align-items:center;gap:14px;
+      text-decoration:none;color:inherit;
+      transition:background .2s,border-color .2s,transform .2s;
+    }
+    .tool-row:hover{background:rgba(255,255,255,.92);border-color:var(--cat-ginger);transform:translateY(-1px)}
+    .tool-row-mark{width:9px;height:9px;border-radius:3px;background:var(--cat-ginger);flex-shrink:0}
     .tool-row-info{flex:1;min-width:0}
-    .tool-row-title{font-size:15px;font-weight:800;margin-bottom:3px;color:var(--cat-ink)}
-    .tool-row-desc{font-size:12px;color:var(--cat-ink-soft);line-height:1.45;font-weight:600}
-    .tool-row-arrow{font-size:18px;color:var(--cat-ginger);flex-shrink:0}
+    .tool-row-title{font-size:14.5px;font-weight:800;margin-bottom:3px;color:var(--cat-ink)}
+    .tool-row-desc{font-size:12px;color:var(--cat-ink-soft);line-height:1.5;font-weight:600}
+    .tool-row-arrow{font-size:18px;color:var(--ginger-text);flex-shrink:0}
 
-    /* 分组小标题（账号内容分析）：与「选择起点」同级的分区标签 */
-    .tool-group-title{font-size:12px;font-weight:800;color:var(--cat-ginger-deep);letter-spacing:.06em;text-transform:uppercase;margin:8px 0 -2px 2px}
+    .hint{font-size:12px;color:var(--cat-ink-soft);line-height:1.6;margin:14px 2px 0;font-weight:600}
+    .hint a{color:var(--ginger-text);font-weight:800}
 
-    /* 子入口：与一级入口同款白卡，仅靠缩进表达层级 */
-    .tool-sub-list{display:grid;gap:10px;margin-left:22px}
-    .tool-sub-row .tool-row-title{font-size:14px}
-    .tool-sub-row .tool-row-mark{background:var(--cat-line)}
-    .tool-sub-row:hover .tool-row-mark{background:var(--cat-ginger)}
-
-    .section-label{font-size:12px;font-weight:800;color:var(--cat-ginger-deep);letter-spacing:.06em;text-transform:uppercase;margin:8px 0 10px}
-    .hint{font-size:12px;color:var(--cat-ink-soft);line-height:1.5;margin:0 0 20px;font-weight:600}
-
-    .steps{display:grid;gap:12px}
-    .step{background:var(--cat-milk);border:1px solid var(--cat-line);border-radius:14px;padding:18px 20px;box-shadow:0 1px 4px var(--cat-shadow);display:flex;align-items:center;gap:16px;text-decoration:none;color:inherit;transition:box-shadow .2s,border-color .2s}
-    .step:hover{box-shadow:0 4px 16px var(--cat-shadow);border-color:var(--cat-ginger)}
-    .step-num{width:38px;height:38px;border-radius:50%;background:linear-gradient(135deg,var(--cat-ginger),var(--cat-ginger-deep));color:#fff;font-size:16px;font-weight:800;display:flex;align-items:center;justify-content:center;flex-shrink:0}
-    .step-info{flex:1}
-    .step-title{font-size:15px;font-weight:800;margin-bottom:3px;color:var(--cat-ink)}
-    .step-desc{font-size:12px;color:var(--cat-ink-soft);line-height:1.45;font-weight:600}
-    .step-arrow{font-size:18px;color:var(--cat-ginger)}
-
-    details.advanced{margin-top:28px;background:rgba(255,255,255,.72);border:1px solid var(--cat-line);border-radius:14px;padding:14px 18px}
-    details.advanced > summary{cursor:pointer;font-size:14px;font-weight:700;color:var(--cat-ink-soft);list-style:none}
+    /* ---------- 运维折叠区 ---------- */
+    details.advanced{
+      margin-top:26px;background:var(--glass-bg);
+      -webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);
+      border:1px solid var(--glass-line);border-radius:var(--r-panel);
+      box-shadow:var(--glass-shadow);padding:16px 20px;
+    }
+    details.advanced > summary{cursor:pointer;font-size:13.5px;font-weight:800;color:var(--cat-ink-soft);list-style:none}
     details.advanced > summary::-webkit-details-marker{display:none}
-    details.advanced > summary::after{content:' ›';color:var(--cat-ginger)}
+    details.advanced > summary::after{content:' ›';color:var(--ginger-text)}
     details.advanced[open] > summary::after{content:' ˅'}
     .adv-body{margin-top:16px}
-    .adv-note{font-size:12px;color:var(--cat-ink-soft);margin-bottom:14px;line-height:1.5;font-weight:600}
+    .adv-note{font-size:12px;color:var(--cat-ink-soft);margin-bottom:14px;line-height:1.6;font-weight:600}
 
-    #toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:var(--cat-ink);color:#fff;padding:10px 22px;border-radius:10px;font-size:14px;display:none;z-index:999;font-weight:700}
 
-    /* Stage 5.3：首页轻量待办提示（不是仪表盘 —— 只在有事项时出现） */
-    #todoBar:not(:empty){background:var(--cat-milk);border:1.5px solid var(--cat-line);border-left:4px solid var(--cat-ginger);border-radius:12px;padding:12px 16px;margin:0 0 14px}
-    .todo-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:13px;font-weight:600;color:var(--cat-ink)}
-    .todo-row+.todo-row{margin-top:7px}
-    .todo-label{font-weight:800;color:var(--cat-ink-soft);min-width:84px}
-    .todo-n{font-weight:800;color:var(--cat-ginger-deep);font-size:15px}
-    .todo-n.zero{color:var(--cat-ink-soft);opacity:.6}
-    .todo-na{color:#b26a00;font-weight:800}
-    .todo-go{color:var(--cat-ginger-deep);font-weight:800;font-size:12px}
+    @media (max-width: 900px) {
+      .capability-strip-list{grid-template-columns:1fr 1fr}
+      .cap-col:nth-child(3){grid-column:1 / -1;padding:16px 0 0;border-left:none;border-top:1px solid rgba(239,223,226,.85)}
+    }
+    @media (max-width: 720px) {
+      body{padding:24px 14px 48px}
+      .hero{padding:24px 20px}
+      .primary-grid{grid-template-columns:1fr}
+      .capability-strip-list{grid-template-columns:1fr}
+      .cap-col{padding:16px 0}
+      .cap-col + .cap-col{border-left:none;border-top:1px solid rgba(239,223,226,.85)}
+      .capability-panel{padding:20px 22px}
+    }
   </style>
   <script src="/static/js/account_context.js"></script>
   <script src="/static/js/todo_bar.js"></script>
 </head>
 <body>
 <div class="container">
-  <h1>小红书内容研究与创作</h1>
-  <p class="subtitle">两条路都能出帖：一条已有选题直接写，一条先对齐方向再写。配图与发布仍是可选。</p>
 
-  <p class="section-label">选择起点</p>
-  <div class="steps" style="margin-bottom:12px">
+  <header class="hero">
+    <div class="brand-line">
+      <span class="brand-mark">C</span>
+      <span class="brand-name">XHS CREATOR AGENT</span>
+      <span class="brand-tag">创作者工作台</span>
+    </div>
+    <h1>小红书创作者的研究与创作工作台</h1>
+    <p class="subtitle">从领域研究、同行参考、受众洞察，到经验沉淀与写稿发布 —— 把分散的创作环节收在一处，让下一轮创作建立在真实反馈之上。</p>
+    <div class="capability-strip">
+      <span class="cap-item">领域与选题研究</span>
+      <span class="cap-item">同行风格参考</span>
+      <span class="cap-item">粉丝与受众洞察</span>
+      <span class="cap-item">可审核的创作经验</span>
+      <span class="cap-item">写稿 · 审稿 · 发布</span>
+    </div>
+  </header>
+
+  <p class="section-label">开始创作</p>
+  <p class="section-note">从内容撰写到领域研究，为创作提供不同方式的 AI 协助。</p>
+  <div class="primary-grid">
     <a class="step" href="/static/generate.html?create_mode=direct" id="homeQuickCreate" onclick="localStorage.setItem('xhs_create_mode','direct')">
-      <div class="step-num">1</div>
-      <div class="step-info">
-        <div class="step-title">开始创作</div>
-        <div class="step-desc">已有选题或材料，直接写稿；不经过研究流程（需要参考素材时可在页内补采集）</div>
+      <div class="step-head">
+        <div class="step-num">1</div>
+        <div>
+          <div class="step-title">自动化写稿</div>
+          <div class="step-kicker">已有选题 · 直接写稿</div>
+        </div>
       </div>
-      <span class="step-arrow">›</span>
+      <div class="step-desc">基于已有选题与素材，协助完成内容撰写、审稿与优化。</div>
+      <div class="step-foot"><span>进入写稿页</span><span class="step-arrow">›</span></div>
     </a>
     <a class="step" href="/static/module_c_mode.html" id="homeAlignCreate" onclick="localStorage.setItem('xhs_create_mode','topic_align')">
-      <div class="step-num">2</div>
-      <div class="step-info">
-        <div class="step-title">选题对齐</div>
-        <div class="step-desc">先和助手把主题、角度聊清楚，再顺着去写；补材料和写稿是同一个流程</div>
+      <div class="step-head">
+        <div class="step-num">2</div>
+        <div>
+          <div class="step-title">创作者内容研究与社区洞察</div>
+          <div class="step-kicker">先研究 · 再创作</div>
+        </div>
       </div>
-      <span class="step-arrow">›</span>
+      <div class="step-desc">研究领域话题、创作方向与真实用户讨论，为内容决策提供依据。</div>
+      <div class="step-foot"><span>选择研究路径</span><span class="step-arrow">›</span></div>
     </a>
   </div>
 
-  <p class="section-label">账号与创作参考</p>
-  <div id="todoBar"></div>
-  <div class="tool-list">
-    <a class="tool-row" href="/static/creator_reference.html" id="toolCreatorReference">
-      <span class="tool-row-mark"></span>
-      <div class="tool-row-info">
-        <div class="tool-row-title">博主创作风格参考</div>
-        <div class="tool-row-desc">研究其他博主的公开作品，了解其创作风格和写法，形成可选择、可复用的参考档案</div>
+  <p class="section-label">账号经营与创作参考</p>
+  <div class="capability-panel">
+    <div id="todoBar"></div>
+    <div class="capability-strip-list">
+      <div class="cap-col">
+        <div>
+          <div class="cap-title">博主创作风格参考</div>
+          <div class="cap-kicker">外部参考</div>
+        </div>
+        <div class="cap-desc">研究其他博主的公开作品，了解其创作风格和写法，形成可选择、可复用的参考档案</div>
+        <a class="cap-link" href="/static/creator_reference.html" id="toolCreatorReference"><span>进入风格参考</span><span class="cap-arrow">›</span></a>
       </div>
-      <span class="tool-row-arrow">›</span>
-    </a>
-    <p class="tool-group-title">账号内容分析 · 同一份数据，两种用法</p>
-    <div class="tool-sub-list">
-      <a class="tool-row tool-sub-row" href="/static/own_account.html" id="toolOwnAccount">
-        <span class="tool-row-mark"></span>
-        <div class="tool-row-info">
-          <div class="tool-row-title">个人用</div>
-          <div class="tool-row-desc">分析自己的账号作品与评论，生成供自己阅读的分析报告</div>
+      <div class="cap-col">
+        <div>
+          <div class="cap-title">账号内容分析</div>
+          <div class="cap-kicker">同一份数据 · 两种用法</div>
         </div>
-        <span class="tool-row-arrow">›</span>
-      </a>
-      <a class="tool-row tool-sub-row" href="/static/module_b_analysis.html" id="toolAccountAnalysis">
-        <span class="tool-row-mark"></span>
-        <div class="tool-row-info">
-          <div class="tool-row-title">Agent 用</div>
-          <div class="tool-row-desc">提炼读者需求与内容方向，为后续 Agent 选题与创作提供依据</div>
+        <div class="cap-desc">分析自己的账号作品与评论，既生成供自己阅读的报告，也提炼供 Agent 使用的创作信号</div>
+        <div class="cap-sub">
+          <a class="cap-sub-item" href="/static/own_account.html" id="toolOwnAccount">
+            <span class="cap-sub-dot"></span>
+            <div class="cap-sub-info">
+              <div class="cap-sub-title">个人用</div>
+              <div class="cap-sub-desc">生成供自己阅读的分析报告</div>
+            </div>
+            <span class="cap-sub-arrow">›</span>
+          </a>
+          <a class="cap-sub-item" href="/static/module_b_analysis.html" id="toolAccountAnalysis">
+            <span class="cap-sub-dot"></span>
+            <div class="cap-sub-info">
+              <div class="cap-sub-title">Agent 用</div>
+              <div class="cap-sub-desc">提炼读者需求与内容方向</div>
+            </div>
+            <span class="cap-sub-arrow">›</span>
+          </a>
         </div>
-        <span class="tool-row-arrow">›</span>
-      </a>
+      </div>
+      <div class="cap-col">
+        <div>
+          <div class="cap-title">创作经验</div>
+          <div class="cap-kicker">长期积累</div>
+        </div>
+        <div class="cap-desc">管理经人工审核的长期创作经验，在你允许时用于后续选题和写作</div>
+        <a class="cap-link" href="/static/creator_memory.html" id="toolCreatorMemory"><span>进入经验库</span><span class="cap-arrow">›</span></a>
+      </div>
     </div>
-    <a class="tool-row" href="/static/creator_memory.html" id="toolCreatorMemory">
-      <span class="tool-row-mark"></span>
-      <div class="tool-row-info">
-        <div class="tool-row-title">创作经验</div>
-        <div class="tool-row-desc">管理经人工审核的长期创作经验，在你允许时用于后续选题和写作</div>
-      </div>
-      <span class="tool-row-arrow">›</span>
-    </a>
+    <p class="hint">已有写稿结果时，可直接打开<a href="/static/generate_results.html">写稿结果</a>继续。</p>
   </div>
-
-  <p class="hint" style="margin-top:12px">已有采集结果或写稿结果时，可直接打开<a href="/static/crawl_results.html" style="color:#D4722A;font-weight:800">采集结果</a>或<a href="/static/generate_results.html" style="color:#D4722A;font-weight:800">写稿结果</a>继续。</p>
 
   <details class="advanced">
-    <summary>高级 / 旧版工具（发布运维 · 调试用）</summary>
+    <summary>高级 / 旧版工具（分步调试入口）</summary>
     <div class="adv-body">
-      <p class="adv-note">以下用于 MCP 发布登录、一键旧流程或分步调试。研究采集登录一般使用 Playwright 配置文件；不必为纯写稿启动 MCP。</p>
+      <p class="adv-note">旧版分步研究与写稿调试入口；日常使用上方主工作入口即可，不必展开此处。</p>
 
-      <div class="mcp-card">
-        <div class="mcp-header">
-          <span class="mcp-title">小红书 MCP 服务（发布用）</span>
-          <span class="status-badge checking" id="statusBadge">
-            <span class="dot"></span>
-            <span id="statusText">检测中…</span>
-          </span>
-        </div>
-        <div class="mcp-btns">
-          <button class="btn btn-green" id="startBtn" disabled onclick="startService(false)">启动（显示浏览器）</button>
-          <button class="btn btn-outline" id="startHeadlessBtn" disabled onclick="startService(true)">启动（无界面）</button>
-          <button class="btn btn-red" id="stopBtn" disabled onclick="stopService()">停止</button>
-          <button class="btn" style="background:#ff9500;color:#fff" id="loginBtn" onclick="runLogin()">登录小红书</button>
-        </div>
-        <p class="mcp-hint" id="mcpHint">正在检测服务状态…</p>
-      </div>
-
-      <!-- ⚠️ 旧版「自动化全流程」已于 2026-12-06 废弃并删除：
-           绕过选题对齐、只传 keywords（泛化 brief）、target_count 可填 200 被静默截断。
-           页面与它专属的同步采集端点 /local-crawl/search 一并删除；
-           正式采集走 /local-crawl/previews → /local-crawl/runs。 -->
+      <!-- ⚠️ 旧版「自动化全流程」及分步采集工作台（crawl.html / crawl_results.html）已于 2026-12-25 删除：
+           采集能力由选题对齐与社区洞察链路承载，写稿统一为 Direct 与选题研究 Handoff 两条路径。 -->
 
       <p class="section-label">旧版分步入口</p>
-      <div class="steps">
-        <a class="step" href="/static/generate.html?mode=direct" onclick="localStorage.setItem('xhs_create_mode','direct')">
-          <div class="step-num">D</div>
-          <div class="step-info">
-            <div class="step-title">直接写稿</div>
-            <div class="step-desc">跳过采集，仅主题/本地材料写稿（旧入口）</div>
+      <div class="tool-list">
+        <a class="tool-row" href="/static/generate.html?mode=direct" onclick="localStorage.setItem('xhs_create_mode','direct')">
+          <span class="tool-row-mark"></span>
+          <div class="tool-row-info">
+            <div class="tool-row-title">直接写稿</div>
+            <div class="tool-row-desc">跳过采集，仅主题/本地材料写稿（旧入口）</div>
           </div>
-          <span class="step-arrow">›</span>
+          <span class="tool-row-arrow">›</span>
         </a>
-        <a class="step" href="/static/crawl.html?mode=research" onclick="localStorage.setItem('xhs_create_mode','research')">
-          <div class="step-num">1</div>
-          <div class="step-info">
-            <div class="step-title">采集工作台</div>
-            <div class="step-desc">分步采集调试入口（核心「开始创作」已直达写稿页）</div>
+        <a class="tool-row" href="/static/generate_results.html">
+          <span class="tool-row-mark"></span>
+          <div class="tool-row-info">
+            <div class="tool-row-title">生成结果</div>
+            <div class="tool-row-desc">查看最近一次写稿结果</div>
           </div>
-          <span class="step-arrow">›</span>
-        </a>
-        <a class="step" href="/static/crawl_results.html">
-          <div class="step-num">2</div>
-          <div class="step-info">
-            <div class="step-title">采集结果</div>
-            <div class="step-desc">浏览材料 / 合并补充检索</div>
-          </div>
-          <span class="step-arrow">›</span>
-        </a>
-        <a class="step" href="/static/generate.html?mode=research" onclick="localStorage.setItem('xhs_create_mode','research')">
-          <div class="step-num">3</div>
-          <div class="step-info">
-            <div class="step-title">写稿页</div>
-            <div class="step-desc">研究模式写稿</div>
-          </div>
-          <span class="step-arrow">›</span>
-        </a>
-        <a class="step" href="/static/generate_results.html">
-          <div class="step-num">4</div>
-          <div class="step-info">
-            <div class="step-title">生成结果</div>
-            <div class="step-desc">查看最近一次写稿结果</div>
-          </div>
-          <span class="step-arrow">›</span>
+          <span class="tool-row-arrow">›</span>
         </a>
       </div>
     </div>
   </details>
 </div>
 
-<div id="toast"></div>
 
 <script>
-  function toast(msg, ms) {
-    ms = ms || 2800;
-    const t = document.getElementById('toast');
-    t.textContent = msg;
-    t.style.display = 'block';
-    setTimeout(function () { t.style.display = 'none'; }, ms);
-  }
-
-  function setStatus(running, msg) {
-    msg = msg || '';
-    const badge = document.getElementById('statusBadge');
-    const text = document.getElementById('statusText');
-    const hint = document.getElementById('mcpHint');
-    const startBtn = document.getElementById('startBtn');
-    const startHBtn = document.getElementById('startHeadlessBtn');
-    const stopBtn = document.getElementById('stopBtn');
-
-    if (running) {
-      badge.className = 'status-badge running';
-      text.textContent = '运行中';
-      hint.textContent = msg || 'MCP 服务正常，可用于发布相关能力';
-      startBtn.disabled = true;
-      startHBtn.disabled = true;
-      stopBtn.disabled = false;
-    } else {
-      badge.className = 'status-badge stopped';
-      text.textContent = '未运行';
-      hint.textContent = msg || '纯写稿无需启动 MCP；发布到小红书前再启动即可';
-      startBtn.disabled = false;
-      startHBtn.disabled = false;
-      stopBtn.disabled = true;
-    }
-  }
-
-  async function checkStatus() {
-    try {
-      const resp = await fetch('/xhs-service/status');
-      const data = await resp.json();
-      setStatus(data.running);
-    } catch (e) {
-      setStatus(false, '无法检测状态，请确认后端已启动');
-    }
-  }
-
-  async function startService(headless) {
-    const startBtn = document.getElementById('startBtn');
-    const startHBtn = document.getElementById('startHeadlessBtn');
-    startBtn.disabled = true;
-    startHBtn.disabled = true;
-    document.getElementById('mcpHint').textContent = '正在启动，请稍候…';
-
-    try {
-      const resp = await fetch('/xhs-service/start?headless=' + headless, { method: 'POST' });
-      const data = await resp.json();
-      if (data.success && data.running) {
-        setStatus(true);
-        toast('MCP 服务已启动');
-      } else {
-        setStatus(false, data.message || '启动失败');
-        toast(data.message || '启动失败', 4000);
-      }
-    } catch (e) {
-      setStatus(false, '请求失败：' + e.message);
-    }
-  }
-
-  async function stopService() {
-    document.getElementById('stopBtn').disabled = true;
-    try {
-      const resp = await fetch('/xhs-service/stop', { method: 'POST' });
-      const data = await resp.json();
-      setStatus(false, data.message);
-      toast('已停止 MCP 服务');
-    } catch (e) {
-      toast('请求失败：' + e.message, 4000);
-      checkStatus();
-    }
-  }
-
-  async function runLogin() {
-    const btn = document.getElementById('loginBtn');
-    btn.disabled = true;
-    btn.textContent = '启动中…';
-    try {
-      const resp = await fetch('/xhs-service/login', { method: 'POST' });
-      const data = await resp.json();
-      if (data.success) {
-        toast('登录工具已启动，请在弹出的浏览器中扫码', 4000);
-        document.getElementById('mcpHint').textContent = '请在弹出的窗口中扫码登录（发布相关）';
-      } else {
-        toast(data.message || '失败', 4000);
-      }
-    } catch (e) {
-      toast('请求失败：' + e.message, 4000);
-    }
-    btn.disabled = false;
-    btn.textContent = '登录小红书';
-  }
-
-  checkStatus();
-  setInterval(checkStatus, 10000);
-
   // --- Stage 5.3：首页轻量待办提示 ---
   // 四类待办由前端聚合已有只读 API；某项读取失败显示「暂不可获取」而非 0。
   // 无事项时首页不出现空的待办模块。

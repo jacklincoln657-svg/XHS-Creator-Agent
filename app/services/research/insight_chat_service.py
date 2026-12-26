@@ -1,4 +1,4 @@
-"""
+﻿"""
 洞察聊天服务（模块 C · P4）。
 
 ## 定位
@@ -113,7 +113,7 @@ def _materials_block(session: Dict[str, Any], max_notes: int = 12) -> str:
     ⚠️ 用 `insight_materials_block.build_insight_materials_block`（洞察专属块，
     含 `author`）⇒ 与洞察综合 Prompt 的材料口径**完全一致**。
     """
-    from app.services.research.insight_materials_block import (
+    from app.services.material.insight_materials_block import (
         build_insight_materials_block,
     )
     from app.services.research.research_topics_service import (

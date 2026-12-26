@@ -289,6 +289,21 @@ class HybridCommentFetcher:
                             if not cres.success:
                                 row["scrolled_error"] = str(cres.error or "")[:160]
                                 cres = None
+                            elif not any(
+                                _comment_text_of(r)
+                                for r in (getattr(cres, "comments", None) or [])
+                            ):
+                                # 页面已打开且调用成功但 0 条：可能是懒加载尚未完成。
+                                # 换新临时 session 重开页面，最多再采一次（仅一次）。
+                                row["scrolled_empty_retry"] = True
+                                cres = await _scrolled(
+                                    url,
+                                    limit=self.limit_per_note,
+                                    max_scrolls=self.max_scrolls,
+                                )
+                                if not cres.success:
+                                    row["scrolled_error"] = str(cres.error or "")[:160]
+                                    cres = None
                         else:
                             row["mode"] = "oneshot_no_scrolled_support"
                     if cres is None:

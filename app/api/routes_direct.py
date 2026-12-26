@@ -34,21 +34,21 @@ from app.models.schemas import (
     DirectWriteResponse,
     ResearchBrief,
 )
-from app.services.direct_critic_service import (
+from app.services.direct.critic_service import (
     DirectCriticError,
     adopt_direct_critic_draft,
     get_direct_critic_result,
     keep_direct_critic_draft,
     run_direct_critic_on_task,
 )
-from app.services.direct_insights_service import (
+from app.services.direct.insights_service import (
     DirectTaskInsightsError,
     adjust_direct_angles,
     confirm_direct_angle,
     get_direct_insights,
     prepare_direct_insights,
 )
-from app.services.direct_task_service import (
+from app.services.direct.task_service import (
     DirectTaskError,
     analyze_direct_task,
     confirm_plan_and_start_crawl,
@@ -58,7 +58,7 @@ from app.services.direct_task_service import (
     get_direct_research_status,
     get_direct_task,
 )
-from app.services.direct_writer_service import (
+from app.services.direct.writer_service import (
     DirectWriterError,
     apply_experience_actions,
     get_direct_writer_result,

@@ -56,8 +56,8 @@ MAX_WRITING_MATERIALS = 20
 MATERIAL_BODY_MAX_CHARS = 400
 
 #: 材料块里**单篇评论原文**的条数上限（送进 LLM 的输入形态，不是采集限制）。
-#: ⚠️ 语义：**Prompt 输入**。见 `research_synthesis._extract_shown_comment_texts`
-#:    （唯一实现）与 `module_b_analysis_service._materials_block`。
+#: ⚠️ 语义：**Prompt 输入**。见 `material_comment_text._extract_shown_comment_texts`
+#:    （唯一实现，`research_synthesis` 只是导入）与 `module_b_analysis_service._materials_block`。
 MATERIAL_COMMENTS_SHOWN_MAX = 12
 
 #: 采集档位 → 单轮入选条数上限（`SearchCrawlRequest.target_count`）。

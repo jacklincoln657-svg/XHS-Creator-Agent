@@ -905,10 +905,17 @@ async def run_research(
     #    ⇒ 幂等键 = `research_topics_task_id`（**产出该结果的任务**）。
     existing_result = session.get("research_topics")
     stored_result_task_id = str(session.get("research_topics_task_id") or "").strip()
+    # ⚠️ 综合失败（如 LLM 连接错误）的结果**不是**一次成功产出：
+    #    即使它记录了归属任务，也不能被「同任务幂等」复用，
+    #    否则用户点「重试综合」永远拿回旧的空 Findings。
+    result_synthesis_failed = any(
+        str(x).startswith("synthesis_parse_error") or str(x) == "synthesis_no_llm"
+        for x in (_as_dict(existing_result).get("degraded") or [])
+    )
     # ⚠️ **S8 批次 3**：补采确认**不走**这条幂等短路 ——
     #    补采是**同一任务内的新动作**（用户确认后要真正补采 + 重新综合），
     #    若在这里返回旧结果，补采**永远不会发生**。
-    if requested_task_id and existing_result and not supplement_confirmed:
+    if requested_task_id and existing_result and not supplement_confirmed and not result_synthesis_failed:
         if stored_result_task_id:
             # 已知产出任务 ⇒ 必须是**同一个**任务才复用
             is_same_task = stored_result_task_id == requested_task_id
@@ -1553,10 +1560,15 @@ async def run_research(
     )
 
     degraded: List[str] = []
+    # ⚠️ 只有「综合调用/解析失败」才算 synthesis_failed（可重试）。
+    #    普通降级（如 summary_missing）不算失败，仍走正常完成写回。
+    synthesis_failed = False
     if not obs.get("llm_called"):
         degraded.append("synthesis_no_llm")
+        synthesis_failed = True
     if obs.get("parse_error"):
-        degraded.append(f"synthesis_parse_error:{obs.get('parse_error')}")
+        degraded.append("synthesis_parse_error:" + str(obs.get("parse_error")))
+        synthesis_failed = True
 
     # ⚠️ **2026-12-02（E3 修复）**：`summary` 不再硬编码空串。
     # ⚠️ 此前 LLM 明明产出了总体概括（`ResearchSynthesisOut.summary`），
@@ -1592,41 +1604,52 @@ async def run_research(
     # ⚠️ **S8 批次 3（M6）**：本次结果的版本标识**先算出来** ——
     #    补采建议要**关联**这个版本（P1：用户确认的是「当时那份结果」）。
     new_result_version = secrets.token_urlsafe(12)
+    if synthesis_failed:
+        # ⚠️ 综合调用 / 解析失败（如 LLM 连接错误）⇒ **不写**产出任务与指纹，
+        #    也不标 deep_dive_done：这次只是「没综合出来」，不是「已完成这轮研究」。
+        #    ⇒ 用户点「重试综合」时同一任务能真正重跑，而不是被幂等短路。
+        patch = {
+            "research_topics": result_dict,
+            "research_topics_result_version": new_result_version,
+        }
+        # ⚠️ 旧会话若存有上一次成功的 deep_dive 标记，综合失败时**不**保留
+        #    （否则会拿旧的成功标记允许写稿，掩盖这次失败）。
+        if creation_commit.direction_of(session):
+            patch[creation_commit.DEEP_DIVE_FIELD] = {}
+    else:
+        patch = {
+            "research_topics": result_dict,
+            "research_topics_input_fingerprint": current_fp,
+            # S8 批次 2：记录**产出该结果的任务身份**。
+            # ⚠️ 用途：区分「同一任务的重复提交」（可复用）
+            #         与「用户重新授权相同主题」（必须真正重新研究）。
+            # ⚠️ 与结果、指纹在**同一次** Session 更新中写入（原子）。
+            "research_topics_task_id": effective_task_id,
+            # S6：本次研究结果的**版本标识**（随机、不透明）。
+            # ⚠️ 与结果、指纹在**同一次** Session 更新中写入（原子）。
+            #    每次真正产生新结果都换新版本 —— 即使输入指纹完全相同，
+            #    因为它标识的是「这一份研究结果」而非「这组输入」。
+            #    复用旧结果的路径在更早处 return，不会走到这里 → 版本不变。
+            "research_topics_result_version": new_result_version,
+            # ── S8 批次 4.5 · M2-a：写稿就绪标记 ──────────────────────
+            # ⚠️ **只在本轮真的产生了新结果时写**（本分支 = 刚综合完）。
+            # ⚠️ **绑定当前任务 + 当前方向** ⇒ 换方向 / 换任务 ⇒ 标记失效。
+            # ⚠️ **无方向时不写** —— 第一轮不该有写稿资格。
+            **(
+                {
+                    creation_commit.DEEP_DIVE_FIELD: creation_commit.mark_deep_dive_done(
+                        task_id=effective_task_id,
+                        direction=creation_commit.direction_of(session),
+                        result_version=new_result_version,
+                        completed_at=created_at,
+                    )
+                }
+                if creation_commit.direction_of(session)
+                else {}
+            ),
+        }
     try:
-        session_store.patch_session(
-            session_id,
-            {
-                "research_topics": result_dict,
-                "research_topics_input_fingerprint": current_fp,
-                # S8 批次 2：记录**产出该结果的任务身份**。
-                # ⚠️ 用途：区分「同一任务的重复提交」（可复用）
-                #         与「用户重新授权相同主题」（必须真正重新研究）。
-                # ⚠️ 与结果、指纹在**同一次** Session 更新中写入（原子）。
-                "research_topics_task_id": effective_task_id,
-                # S6：本次研究结果的**版本标识**（随机、不透明）。
-                # ⚠️ 与结果、指纹在**同一次** Session 更新中写入（原子）。
-                #    每次真正产生新结果都换新版本 —— 即使输入指纹完全相同，
-                #    因为它标识的是「这一份研究结果」而非「这组输入」。
-                #    复用旧结果的路径在更早处 return，不会走到这里 → 版本不变。
-                "research_topics_result_version": new_result_version,
-                # ── S8 批次 4.5 · M2-a：写稿就绪标记 ──────────────────────
-                # ⚠️ **只在本轮真的产生了新结果时写**（本分支 = 刚综合完）。
-                # ⚠️ **绑定当前任务 + 当前方向** ⇒ 换方向 / 换任务 ⇒ 标记失效。
-                # ⚠️ **无方向时不写** —— 第一轮不该有写稿资格。
-                **(
-                    {
-                        creation_commit.DEEP_DIVE_FIELD: creation_commit.mark_deep_dive_done(
-                            task_id=effective_task_id,
-                            direction=creation_commit.direction_of(session),
-                            result_version=new_result_version,
-                            completed_at=created_at,
-                        )
-                    }
-                    if creation_commit.direction_of(session)
-                    else {}
-                ),
-            },
-        )
+        session_store.patch_session(session_id, patch)
         session = session_store.load_session(session_id) or session
     except Exception as exc:  # noqa: BLE001
         logger.warning("[research_topics] 研究结果写回失败: %s", exc)
@@ -1642,7 +1665,7 @@ async def run_research(
     supplement_suggested = False
     supplement_payload: Optional[Dict[str, Any]] = None
     propose_keywords = sup_mod.resolve_supplement_keywords(session)
-    if not findings:
+    if not synthesis_failed and not findings:
         supplement_suggested = mode in ("new_crawl", "reuse_then_supplement")
     if supplement_suggested and propose_keywords:
         if not sup_mod.supplement_round_limit_reached(session):

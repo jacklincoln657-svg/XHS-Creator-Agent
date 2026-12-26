@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import logging
 import os
 import re
 import shutil
@@ -29,6 +30,8 @@ from app.services.research.opencli_limits import (
     OPENCLI_RISK_CONTROL_ERROR_MARKERS,
     OPENCLI_SESSION_ERROR_MARKERS,
 )
+
+logger = logging.getLogger(__name__)
 
 
 class OpenCLITimeoutError(RuntimeError):
@@ -688,10 +691,10 @@ class OpenCLIRecallAdapter:
         limit: int = 100,
         max_scrolls: int = 30,
         session: Optional[str] = None,
-        per_scroll_wait_sec: float = 1.0,
+        per_scroll_wait_sec: float = 3.0,
         skip_open: bool = False,
-        stall_rounds: int = 2,
-        window_mode: str = "background",
+        stall_rounds: int = 3,
+        window_mode: str = "foreground",
     ) -> AdapterCommentsResult:
         """滚动加载评论（拿到远超首屏的评论量）。
 
@@ -725,6 +728,10 @@ class OpenCLIRecallAdapter:
         失败时 ``success=False`` 且 ``error`` 有值（不抛异常）。
         """
         t0 = time.perf_counter()
+        # ⚠️ 自建临时 session 必须在本函数所有出口释放（成功/失败/取消），
+        # 否则标签页租约泄漏累积会导致后续 browser open 超时。
+        # 调用方传入的显式 session（洞察路径）由调用方管理，这里不关。
+        owns_session = not session and not skip_open
         sid = session or f"xhs_cmt_{int(t0 * 1000) % 100000000}"
         try:
             if not skip_open:
@@ -821,6 +828,11 @@ class OpenCLIRecallAdapter:
                 success=False,
                 error=str(e),
             )
+        finally:
+            # 只释放本函数自建的临时 session；调用方传入的显式
+            # session（洞察路径）由调用方在单篇生命周期结束时释放。
+            if owns_session:
+                await self.close_session(sid)
 
     async def aclose(self) -> None:
         return None

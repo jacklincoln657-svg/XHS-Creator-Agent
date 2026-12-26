@@ -15,15 +15,24 @@
       --cat-peach: #FFE2C4;
       --cat-ginger: #E8893A;
       --cat-ginger-deep: #D4722A;
+      --ginger-text: #8A4A16;
       --cat-ink: #3B2A1C;
       --cat-ink-soft: #6B5344;
       --cat-line: #F0DCC0;
       --cat-shadow: rgba(212, 114, 42, 0.12);
+      --glass-bg: rgba(255, 253, 248, 0.72);
+      --glass-strong: rgba(255, 253, 248, 0.86);
+      --glass-line: rgba(255, 255, 255, 0.72);
+      --glass-shadow: 0 12px 36px rgba(138, 74, 22, 0.10), 0 1px 2px rgba(138, 74, 22, 0.06);
       --ok: #15803d;
-      --warn: #b45309;
+      --warn: #9a5b00;
       --err: #b91c1c;
       --run: #0369a1;
       --drawer-w: 300px;
+      --sidebar-w: 248px;
+      /* 对话车道：骨干宽度 / 纯文字行长 / 宽内容车道 */
+      --backbone: min(1120px, 100%);
+      --lane-text: 72ch;
       --font: "Nunito", "PingFang SC", "Microsoft YaHei", "Segoe UI", sans-serif;
     }
     * { box-sizing: border-box; }
@@ -31,35 +40,134 @@
     body {
       font-family: var(--font); color: var(--cat-ink);
       background:
-        radial-gradient(1200px 600px at 10% -10%, #FFE8C8 0%, transparent 55%),
-        radial-gradient(900px 500px at 100% 0%, #FFF6E8 0%, transparent 50%),
-        var(--cat-cream);
+        radial-gradient(900px 520px at 8% -6%, rgba(255, 226, 196, .92) 0%, transparent 62%),
+        radial-gradient(760px 480px at 96% 2%, rgba(255, 241, 214, .88) 0%, transparent 58%),
+        radial-gradient(620px 460px at 62% 96%, rgba(255, 236, 214, .72) 0%, transparent 60%),
+        linear-gradient(135deg, #FFF9F0 0%, #FFF4E6 52%, #FBEBD8 100%);
+      background-attachment: fixed;
     }
-    a { color: var(--cat-ginger-deep); }
+    a { color: var(--ginger-text); }
     .app {
       height: 100vh; display: flex; flex-direction: column; min-height: 100vh;
     }
+    /* ── 左侧常驻侧栏（Claude / ChatGPT 双栏框架）────────────────── */
+    .app { flex-direction: row; height: 100vh; overflow: hidden; }
+    .app-sidebar {
+      width: var(--sidebar-w); flex-shrink: 0; display: flex; flex-direction: column;
+      min-height: 0; border-right: 1px solid rgba(240,220,192,.9);
+      background: rgba(255,253,248,.84);
+      backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+      z-index: 40; overflow: hidden;
+    }
+    .sidebar-brand {
+      flex-shrink: 0;
+      padding: 16px 16px 13px; border-bottom: 1px solid rgba(240,220,192,.7);
+    }
+    .sidebar-brand h1 { margin: 0; font-size: 1.08rem; font-weight: 800; color: var(--cat-ink); }
+    .sidebar-brand .sub { margin: 3px 0 0; font-size: 0.76rem; color: var(--cat-ink-soft); font-weight: 600; }
+    .sidebar-nav { flex-shrink: 0; padding: 12px 10px; display: grid; gap: 6px; }
+    .nav-btn {
+      display: flex; align-items: center; gap: 10px; width: 100%;
+      text-align: left; font-size: 0.86rem;
+    }
+    .nav-btn.is-active,
+    .nav-btn[aria-expanded="true"].nav-btn {
+      background: var(--cat-butter); border-color: var(--cat-ginger); color: var(--ginger-text);
+    }
+    .nav-btn.primary-nav {
+      background: var(--ginger-text);
+      color: #fff; border-color: var(--ginger-text); box-shadow: 0 2px 8px var(--cat-shadow);
+    }
+    .nav-btn.primary-nav:hover:not(:disabled) { background: #6f3a10; border-color: #6f3a10; }
+    /* ── 会话上下文条（账号 + 创作经验）：状态条下方一行，不随对话滚动 ── */
+    .ctx-bar {
+      flex-shrink: 0; display: flex; flex-wrap: wrap; align-items: center;
+      gap: 6px 14px; padding: 7px 24px 8px;
+      border-bottom: 1px solid rgba(240,220,192,.7);
+      background: rgba(255,253,248,.42);
+      font-size: 0.78rem; color: var(--cat-ink-soft);
+    }
+    .ctx-acct { min-width: 0; max-width: 100%; }
+    .ctx-bar .ac-bar {
+      background: transparent; border: 0; border-radius: 0; padding: 0; margin: 0;
+      font-size: inherit; color: inherit;
+    }
+    .ctx-bar .ac-line { flex-wrap: wrap; gap: 6px; min-height: 22px; }
+    .ctx-bar .ac-line + .ac-line { margin-top: 2px; }
+    .ctx-bar .ac-k { min-width: 0; font-size: 0.74rem; color: var(--cat-ink-soft); }
+    .ctx-bar .ac-sel {
+      box-sizing: border-box; min-width: 0; max-width: min(240px, 46vw);
+      font: inherit; font-size: 0.76rem; padding: 2px 8px;
+      border: 1px solid var(--cat-line); border-radius: 999px;
+      background: rgba(255,255,255,.82); color: var(--cat-ink);
+      cursor: pointer; text-overflow: ellipsis;
+    }
+    .ctx-bar .ac-sel:hover:not(:disabled) { border-color: var(--cat-ginger); }
+    .ctx-bar .ac-sel:focus-visible { outline: 2px solid var(--ginger-text); outline-offset: 1px; }
+    .ctx-bar .ac-pill {
+      border-radius: 999px; padding: 1px 8px; font-size: 0.7rem; font-weight: 800;
+      background: rgba(246,239,230,.9); color: var(--cat-ink-soft);
+      white-space: nowrap;
+    }
+    .ctx-bar .ac-pill.ok { background: #E8F5E9; color: var(--ok); }
+    .ctx-bar .ac-pill.sim { background: #FFF3E0; color: var(--warn); }
+    .ctx-bar .ac-v { font-weight: 700; }
+    .ctx-bar .ac-next { color: var(--ginger-text); font-weight: 800; }
+    .ctx-bar .ac-hint { color: var(--cat-ink-soft); font-weight: 600; font-size: 0.72rem; }
+    .ctx-bar .cm-toggle {
+      display: inline-flex; align-items: center; gap: 6px; cursor: pointer;
+      font-size: 0.76rem; font-weight: 700; color: var(--cat-ink-soft); line-height: 1.4;
+      white-space: nowrap;
+    }
+    .ctx-bar .cm-toggle input { margin: 0; flex-shrink: 0; accent-color: var(--cat-ginger); }
+    .ctx-bar .cm-manage { color: var(--ginger-text); font-weight: 800; text-decoration: none; }
+    .ctx-bar .cm-manage:hover { text-decoration: underline; }
+    /* 说明默认收起（长说明只进 title），只有需要用户看见的状态才展开 */
+    .ctx-bar .cm-state { display: none; margin: 0; flex-basis: 100%; font-size: 0.74rem; line-height: 1.45; font-weight: 600; }
+    .ctx-bar .cm-state.is-visible { display: block; }
+    .ctx-bar .cm-badge {
+      border-radius: 999px; padding: 1px 7px; font-size: 0.68rem; font-weight: 800;
+      background: #E8F5E9; color: var(--ok); white-space: nowrap;
+    }
+    .sidebar-hist {
+      flex: 1; min-height: 0; display: flex; flex-direction: column;
+      padding: 6px 10px 10px; overflow: hidden;
+    }
+    .sidebar-hist-label {
+      flex-shrink: 0; padding: 6px 6px; font-size: 0.72rem; font-weight: 800; letter-spacing: .06em;
+      color: var(--cat-ink-soft); text-transform: uppercase;
+    }
+    .sidebar-hist .hist-wrap { flex: 1; min-height: 0; display: flex; overflow: hidden; }
+    .sidebar-hist .hist-menu {
+      display: block; position: static; z-index: auto;
+      flex: 1; min-height: 0;
+      min-width: 0; max-width: none; max-height: none;
+      overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain;
+      background: transparent; border: 0; box-shadow: none; padding: 0 2px 4px 0;
+      scrollbar-width: thin; scrollbar-color: var(--cat-line) transparent;
+      scroll-padding-block: 6px;
+      mask-image: linear-gradient(to bottom, #000 0, #000 calc(100% - 18px), transparent 100%);
+      -webkit-mask-image: linear-gradient(to bottom, #000 0, #000 calc(100% - 18px), transparent 100%);
+    }
+    .sidebar-hist .hist-menu::-webkit-scrollbar { width: 6px; }
+    .sidebar-hist .hist-menu::-webkit-scrollbar-thumb { background: var(--cat-line); border-radius: 999px; }
+    .sidebar-hist .hist-menu::-webkit-scrollbar-track { background: transparent; }
+    .app-main { flex: 1; min-width: 0; display: flex; flex-direction: column; min-height: 0; }
+    .workspace { flex: 1; min-height: 0; display: flex; position: relative; }
     .topbar {
       flex-shrink: 0; display: flex; align-items: center; justify-content: space-between; gap: 12px;
-      padding: 12px 18px; border-bottom: 1px solid var(--cat-line);
-      background: rgba(255,255,255,0.72); backdrop-filter: blur(6px);
+      padding: 10px 24px; border-bottom: 1px solid rgba(240,220,192,.7);
+      background: rgba(255,253,248,.6); backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
       position: relative; z-index: 50; overflow: visible;
     }
-    .topbar h1 { margin: 0; font-size: 1.15rem; font-weight: 800; color: var(--cat-ginger-deep); letter-spacing: .02em; }
-    .topbar .sub { margin: 2px 0 0; font-size: 0.8rem; color: var(--cat-ink-soft); font-weight: 600; }
+    .topbar-title { font-size: 0.9rem; font-weight: 800; color: var(--cat-ink); }
     .topbar .actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; overflow: visible; }
     .link-quiet {
-      font-size: 0.85rem; font-weight: 700; color: var(--cat-ink-soft); text-decoration: none;
+      font-size: 0.85rem; font-weight: 700; color: var(--ginger-text); text-decoration: none;
     }
-    .link-quiet:hover { color: var(--cat-ginger-deep); }
-    .hist-wrap { position: relative; z-index: 51; overflow: visible; }
-    .hist-menu {
-      display: none; position: absolute; right: 0; top: calc(100% + 6px); z-index: 60;
-      min-width: 240px; max-width: 320px; max-height: min(360px, 55vh); overflow-y: auto; overflow-x: hidden;
-      background: #fff; border: 1px solid var(--cat-line); border-radius: 12px;
-      box-shadow: 0 10px 28px rgba(59, 42, 28, 0.16); padding: 6px;
-    }
-    .hist-wrap.is-open .hist-menu { display: block; }
+    .link-quiet:hover { color: var(--cat-ink); }
+    .link-quiet:focus-visible, .topbar button:focus-visible, .app-sidebar button:focus-visible { outline: 2px solid var(--ginger-text); outline-offset: 2px; }
     .hist-menu .hist-empty {
       padding: 10px 12px; font-size: 0.8rem; color: var(--cat-ink-soft); font-weight: 600;
     }
@@ -73,7 +181,7 @@
       border-radius: 8px; padding: 8px 6px 8px 10px; cursor: pointer; font: inherit;
       color: var(--cat-ink); font-weight: 700; font-size: 0.85rem;
     }
-    .hist-row.current .hist-item { color: var(--cat-ginger-deep); }
+    .hist-row.current .hist-item { color: var(--ginger-text); }
     .hist-item .sub {
       display: block; margin-top: 2px; font-size: 0.72rem; font-weight: 600;
       color: var(--cat-ink-soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
@@ -86,55 +194,68 @@
     .hist-del:hover { background: #fee2e2; color: var(--err); }
     .hist-del:disabled { opacity: .45; cursor: not-allowed; }
     .hist-del svg { width: 14px; height: 14px; pointer-events: none; }
-    .workspace {
-      flex: 1; min-height: 0; display: flex; position: relative;
-    }
     .chat-pane {
       flex: 1; min-width: 0; display: flex; flex-direction: column;
-      background: linear-gradient(180deg, var(--cat-milk) 0%, var(--cat-cream) 100%);
+      background: linear-gradient(180deg, rgba(255,253,248,.42) 0%, rgba(255,249,240,.28) 100%);
     }
     .status-bar {
       flex-shrink: 0; display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
-      padding: 8px 18px; border-bottom: 1px solid var(--cat-line); font-size: 0.85rem;
-      background: rgba(255,249,240,0.9);
+      padding: 8px 24px; border-bottom: 1px solid rgba(240,220,192,.7); font-size: 0.85rem;
+      background: rgba(255,253,248,.56);
     }
     .pill {
       display: inline-flex; align-items: center; gap: 6px;
       padding: 3px 10px; border-radius: 999px; background: var(--cat-butter);
-      font-weight: 700; color: var(--cat-ginger-deep); border: 1px solid var(--cat-line);
+      font-weight: 700; color: var(--ginger-text); border: 1px solid var(--cat-line);
     }
     .pill.ok { background: #dcfce7; color: var(--ok); border-color: #bbf7d0; }
     .pill.warn { background: #ffedd5; color: var(--warn); border-color: #fed7aa; }
     .pill.err { background: #fee2e2; color: var(--err); border-color: #fecaca; }
     .pill.run { background: #e0f2fe; color: var(--run); border-color: #bae6fd; }
     .chat {
-      flex: 1; min-height: 0; overflow: auto; padding: 22px 18% 28px;
-      display: flex; flex-direction: column; gap: 18px;
+      flex: 1; min-height: 0; overflow: auto; padding: 28px 24px 36px;
+      display: flex; flex-direction: column; gap: 20px; align-items: center;
     }
+    /* 对话骨干：所有消息的共同基准（不是左右双栏） */
+    .chat > * { width: 100%; max-width: var(--backbone); }
     @media (max-width: 960px) { .chat { padding: 18px 16px 24px; gap: 16px; } }
     .bubble {
-      max-width: min(640px, 90%); padding: 11px 14px; border-radius: 14px;
+      max-width: 100%; padding: 11px 14px; border-radius: 14px;
       font-size: 0.95rem; line-height: 1.7; white-space: pre-wrap; word-break: break-word;
     }
     .bubble.user {
-      align-self: flex-end;
-      background: linear-gradient(135deg, #FFE8C8, #FFF3DF);
-      border: 1px solid var(--cat-line); border-radius: 14px 14px 4px 14px; color: var(--cat-ink);
+      background: var(--cat-butter);
+      border: 1px solid var(--cat-line); color: var(--cat-ink);
     }
     .bubble.assistant {
-      align-self: flex-start; background: transparent; padding: 2px 2px; color: var(--cat-ink);
-      max-width: min(680px, 94%);
+      background: transparent; padding: 2px 2px; color: var(--cat-ink);
     }
     .bubble.system {
-      align-self: center; background: transparent; color: var(--cat-ink-soft);
+      background: transparent; color: var(--cat-ink-soft);
       font-size: 0.8rem; font-weight: 600; padding: 2px 0;
     }
+    /* ── 对话车道：同一骨干内，按内容性质分配宽度 ─────────────────
+       · 助手纯文字正文：控制行长（--lane-text）
+       · 助手结构化内容（按钮条 / 方向卡 / 交付卡 / Findings）：吃满骨干
+       · 用户消息：骨干内右对齐，收敛宽度
+       ⚠️ 宽度是「允许」而非「强制」：内容不宽时不会撑出空白。 */
     .msg-row {
-      display: flex; flex-direction: column; gap: 8px; max-width: min(720px, 100%);
+      display: flex; flex-direction: column; gap: 8px; width: 100%;
+      align-self: center; align-items: stretch;
+      max-width: var(--backbone);
     }
-    .msg-row.user { align-self: flex-end; align-items: flex-end; }
-    .msg-row.assistant, .msg-row.system, .msg-row.thinking-row { align-self: flex-start; align-items: flex-start; }
+    .msg-row.assistant, .msg-row.system, .msg-row.thinking-row { align-self: center; align-items: stretch; }
+    .msg-row.user {
+      align-self: center; align-items: flex-end;
+    }
+    .msg-row.user .bubble {
+      max-width: min(560px, 88%);
+    }
     .msg-row .bubble { max-width: 100%; }
+    /* 助手纯文字正文：行长上限（结构化内容不受此限） */
+    .msg-row.assistant > .bubble.assistant {
+      max-width: min(var(--lane-text), 100%);
+    }
     .bubble.thinking {
       display: inline-flex; align-items: center; gap: 8px;
       color: var(--cat-ink-soft); font-size: 0.86rem; font-weight: 600;
@@ -143,38 +264,64 @@
     }
     .thinking-dots span {
       display: inline-block; width: 5px; height: 5px; margin: 0 1px; border-radius: 50%;
-      background: var(--cat-ginger); animation: thinking-bounce 1.2s infinite ease-in-out;
-    }
-    .thinking-dots span:nth-child(2) { animation-delay: .15s; }
-    .thinking-dots span:nth-child(3) { animation-delay: .3s; }
-    @keyframes thinking-bounce {
-      0%, 80%, 100% { transform: translateY(0); opacity: .35; }
-      40% { transform: translateY(-3px); opacity: 1; }
+      background: var(--cat-ginger);
     }
     .msg-actions {
-      display: flex; flex-wrap: wrap; gap: 8px; padding: 2px 0 4px;
+      display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+      /* ⚠️ 只占内容需要的宽度：动作条是「一组按钮」，不是一块面板。
+         若被 align-items: stretch 拉满整行，内容短的轮次右侧会留出一大片空框。 */
+      align-self: flex-start; width: fit-content; max-width: 100%;
+      padding: 12px 14px;
+      border: 1px solid var(--cat-line); border-radius: 14px;
+      background: rgba(255,253,248,.9);
+      box-shadow: var(--glass-shadow);
+      margin-top: 8px;
     }
     .msg-actions button {
-      padding: 7px 14px; font-size: 0.82rem; background: #fff;
+      padding: 8px 14px; font-size: 0.82rem; background: #fff;
       box-shadow: 0 1px 2px var(--cat-shadow);
+      border: 1px solid var(--cat-line); border-radius: 10px;
     }
+    .msg-actions button.secondary {
+      background: transparent; box-shadow: none;
+      border-color: rgba(240,220,192,.9); color: var(--cat-ink-soft);
+    }
+    .msg-actions button.secondary:hover:not(:disabled) {
+      background: rgba(255,241,214,.6); color: var(--cat-ink); border-color: var(--cat-ginger);
+    }
+    .msg-actions button:hover:not(:disabled) { border-color: var(--cat-ginger); background: rgba(255,241,214,.75); }
+    .msg-actions button:focus-visible { outline: 2px solid var(--ginger-text); outline-offset: 2px; }
     .msg-actions button.primary {
       background: linear-gradient(135deg, var(--cat-ginger), var(--cat-ginger-deep));
       color: #fff; border-color: transparent;
     }
+    .msg-actions button.primary:hover:not(:disabled) { background: var(--ginger-text); border-color: transparent; }
     .msg-actions.stale { opacity: .45; pointer-events: none; }
+    /* 空状态起步建议：沿用 Claude 的轻量 chip，直接填入并发送 */
+    .starter-chips {
+      display: flex; flex-wrap: wrap; gap: 8px; justify-content: center;
+      margin: 4px 0 12px;
+    }
+    .starter-chip {
+      border: 1px solid var(--cat-line); background: rgba(255,255,255,.82);
+      border-radius: var(--r-pill, 999px); padding: 7px 14px;
+      font-size: 0.8rem; font-weight: 700; color: var(--cat-ink-soft);
+      cursor: pointer; transition: border-color .2s, background .2s, color .2s;
+    }
+    .starter-chip:hover { border-color: var(--cat-ginger); background: var(--cat-butter); color: var(--cat-ink); }
+    .starter-chip:focus-visible { outline: 2px solid var(--ginger-text); outline-offset: 2px; }
     .handoff-card {
-      align-self: stretch; max-width: min(720px, 100%);
-      margin-top: 4px; padding: 16px 18px;
-      border-radius: 16px; border: 1px solid var(--cat-line);
-      background:
-        linear-gradient(180deg, #fff 0%, #FFF8EE 100%);
-      box-shadow: 0 8px 24px var(--cat-shadow);
+      align-self: stretch; max-width: 100%;
+      margin-top: 4px; padding: 18px 20px;
+      border-radius: 16px; border: 1px solid var(--glass-line);
+      background: var(--glass-strong);
+      backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+      box-shadow: var(--glass-shadow);
       display: grid; gap: 12px;
     }
     .handoff-card .hc-eyebrow {
       font-size: 0.72rem; font-weight: 800; letter-spacing: .06em;
-      text-transform: uppercase; color: var(--cat-ginger-deep); margin: 0;
+      text-transform: uppercase; color: var(--ginger-text); margin: 0;
     }
     .handoff-card .hc-title {
       margin: 0; font-size: 1.02rem; font-weight: 800; color: var(--cat-ink); line-height: 1.4;
@@ -195,7 +342,7 @@
     }
     .s6-fr-eyebrow {
       margin: 0 0 5px; font-size: 0.72rem; font-weight: 800;
-      letter-spacing: .06em; text-transform: uppercase; color: var(--cat-ginger-deep);
+      letter-spacing: .06em; text-transform: uppercase; color: var(--ginger-text);
     }
     .s6-fr-note { margin: 0; font-size: 0.84rem; font-weight: 600; color: var(--cat-ink-soft); line-height: 1.55; }
     .s6-fr-closed { margin: 6px 0 0; font-size: 0.74rem; font-weight: 700; color: var(--cat-ink-soft); opacity: .8; }
@@ -211,13 +358,13 @@
     .s6-fr-cands { margin: 0; padding-left: 18px; display: grid; gap: 7px; }
     .s6-fr-cands li { font-size: 0.84rem; color: var(--cat-ink); line-height: 1.5; }
     .s6-fr-cand-why { display: block; font-size: 0.78rem; font-weight: 600; color: var(--cat-ink-soft); }
-    .s6-fr-cand-lim { display: block; font-size: 0.74rem; font-weight: 600; color: #b26a00; }
+    .s6-fr-cand-lim { display: block; font-size: 0.74rem; font-weight: 600; color: var(--warn); }
     .s6-fr-materials { display: grid; gap: 8px; }
     /* ── S8 批次 4.5 · M2-f：材料按相关度分组 ───────────────────── */
     .mat-group { display: grid; gap: 8px; }
     .mat-group-title {
       margin: 0 0 2px; font-size: 0.74rem; font-weight: 800;
-      letter-spacing: .04em; color: var(--cat-ginger-deep);
+      letter-spacing: .04em; color: var(--ginger-text);
     }
     .mat-group-explore {
       margin-top: 6px; padding: 8px 10px;
@@ -228,38 +375,50 @@
       cursor: pointer; font-size: 0.76rem; font-weight: 700;
       color: var(--cat-ink-soft);
     }
-    .mat-group-summary:hover { color: var(--cat-ginger-deep); }
+    .mat-group-summary:hover { color: var(--ginger-text); }
     .mat-group-body { display: grid; gap: 8px; margin-top: 8px; }
     /* ── S8 批次 4.5 · M2-e：方向卡（可点）───────────────────────── */
-    .dir-cards-wrap { align-self: stretch; max-width: min(720px, 100%); }
+    .dir-cards-wrap { align-self: stretch; max-width: 100%; }
     .dir-cards { display: grid; gap: 8px; margin-top: 4px; }
     .dir-cards-title {
       margin: 0 0 2px; font-size: 0.74rem; font-weight: 800;
-      letter-spacing: .04em; color: var(--cat-ginger-deep);
+      letter-spacing: .04em; color: var(--ginger-text);
     }
     .dir-card {
       display: grid; gap: 3px; text-align: left; cursor: pointer;
-      padding: 11px 13px; border-radius: 13px;
-      border: 1px solid var(--cat-line);
-      background: linear-gradient(180deg, #fff 0%, #FFF8EE 100%);
-      box-shadow: 0 4px 12px var(--cat-shadow);
-      transition: transform .12s ease, box-shadow .12s ease;
+      padding: 13px 15px; border-radius: 14px;
+      border: 1px solid var(--glass-line);
+      background: var(--glass-strong);
+      backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+      box-shadow: var(--glass-shadow);
+      transition: transform .12s ease, box-shadow .12s ease, border-color .12s ease;
     }
-    .dir-card:hover { transform: translateY(-1px); box-shadow: 0 7px 18px var(--cat-shadow); }
-    .dir-card:focus-visible { outline: 2px solid var(--cat-ginger-deep); outline-offset: 2px; }
+    .dir-card:hover { transform: translateY(-2px); border-color: var(--cat-ginger); }
+    .dir-card:focus-visible { outline: 2px solid var(--ginger-text); outline-offset: 2px; }
+    .dir-card.is-selected {
+      border-color: var(--cat-ginger);
+      background: #fff5e3;
+      box-shadow: 0 0 0 2px rgba(232,137,58,.2), var(--glass-shadow);
+    }
+    .dir-card.is-selected .dir-card-title::after {
+      content: '已选'; display: inline-block; margin-left: 8px;
+      padding: 1px 8px; border-radius: 999px; font-size: 0.66rem; font-weight: 800;
+      background: var(--cat-ginger); color: #fff; vertical-align: middle;
+    }
+    .dir-card.is-dimmed { opacity: .72; }
     .dir-card-title { font-size: 0.94rem; font-weight: 800; color: var(--cat-ink); line-height: 1.4; }
-    .dir-card-angle { font-size: 0.8rem; font-weight: 700; color: var(--cat-ginger-deep); line-height: 1.4; }
+    .dir-card-angle { font-size: 0.8rem; font-weight: 700; color: var(--ginger-text); line-height: 1.4; }
     .dir-card-why { font-size: 0.8rem; font-weight: 600; color: var(--cat-ink-soft); line-height: 1.5; }
     .dir-card-evidence { font-size: 0.74rem; font-weight: 600; color: var(--cat-ink-soft); opacity: .85; line-height: 1.45; }
-    .dir-card-limitation { font-size: 0.72rem; font-weight: 600; color: #b26a00; line-height: 1.45; }
+    .dir-card-limitation { font-size: 0.72rem; font-weight: 600; color: var(--warn); line-height: 1.45; }
     .bubble .meta { display: block; margin-top: 6px; opacity: .65; font-size: 0.72rem; font-weight: 600; }
     .bubble.notes-rail {
-      align-self: stretch; max-width: min(680px, 100%);
+      align-self: stretch; max-width: 100%;
       background: rgba(255,241,214,.65); border: 1px solid var(--cat-line); border-radius: 14px;
       padding: 10px 12px; white-space: normal;
     }
     .notes-rail .rail-title {
-      font-size: 0.72rem; font-weight: 800; color: var(--cat-ginger-deep);
+      font-size: 0.72rem; font-weight: 800; color: var(--ginger-text);
       margin: 0 0 6px; letter-spacing: .04em; text-transform: uppercase;
     }
     .notes-rail .note-grid { display: grid; gap: 6px; }
@@ -281,18 +440,20 @@
     }
     @keyframes spin { to { transform: rotate(360deg); } }
     .composer {
-      flex-shrink: 0; border-top: 1px solid var(--cat-line);
-      padding: 14px 18% 18px; background: rgba(255,249,240,0.96);
-      display: grid; gap: 8px;
+      flex-shrink: 0; border-top: 1px solid rgba(240,220,192,.75);
+      padding: 12px 24px 14px; background: rgba(255,253,248,.72);
+      backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+      display: flex; flex-direction: column; align-items: center; gap: 8px;
     }
+    .composer > * { width: 100%; max-width: min(var(--backbone), 100%); }
     .composer.is-collecting { opacity: .92; }
     .composer.is-collecting textarea { background: #f5f5f5; cursor: not-allowed; }
     @media (max-width: 960px) { .composer { padding: 12px 16px 16px; } }
     .composer-bar {
       display: flex; align-items: flex-end; gap: 10px;
       padding: 10px 10px 10px 14px;
-      background: #fff; border: 1px solid var(--cat-line); border-radius: 22px;
-      box-shadow: 0 6px 20px var(--cat-shadow);
+      background: var(--cat-milk); border: 1px solid var(--glass-line); border-radius: 22px;
+      box-shadow: var(--glass-shadow);
     }
     .composer-bar textarea {
       flex: 1; min-width: 0; border: 0; outline: none; box-shadow: none;
@@ -346,17 +507,18 @@
        摸底与定向各带一组，各自带自己的「推荐」徽标。 */
     .depth-row {
       display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap;
-      margin-right: 10px; vertical-align: middle;
+      vertical-align: middle;
     }
     .depth-btn {
       padding: 4px 12px; font-size: 0.76rem; font-weight: 700;
       border: 1px solid var(--cat-line); border-radius: 999px;
-      background: #fff; color: var(--cat-ink-soft); cursor: pointer;
+      background: var(--cat-milk); color: var(--cat-ink-soft); cursor: pointer;
       display: inline-flex; align-items: center; gap: 5px;
     }
-    .depth-btn:hover { border-color: var(--accent); }
+    .depth-btn:hover { border-color: var(--cat-ginger); color: var(--cat-ink); }
+    .depth-btn:focus-visible { outline: 2px solid var(--ginger-text); outline-offset: 2px; }
     .depth-btn.active {
-      background: var(--accent); border-color: var(--accent); color: #fff;
+      background: var(--ginger-text); border-color: var(--ginger-text); color: #fff;
     }
     .depth-badge {
       font-size: 0.62rem; font-weight: 800; padding: 1px 6px;
@@ -366,31 +528,37 @@
     .depth-btn.active .depth-badge { background: rgba(255,255,255,.24); color: #fff; border-color: rgba(255,255,255,.5); }
     .depth-row .hint { font-size: 0.72rem; }
     .brief-box {
-      margin: 0 18% 0; padding: 8px 12px; border-radius: 12px;
-      background: #fff; border: 1px dashed var(--cat-line); font-size: 0.82rem; line-height: 1.45;
+      align-self: center; width: 100%; max-width: min(var(--backbone), 100%);
+      margin: 0 0 8px; padding: 8px 12px; border-radius: 12px;
+      background: var(--cat-milk); border: 1px dashed var(--cat-line); font-size: 0.82rem; line-height: 1.45;
       font-weight: 600; color: var(--cat-ink-soft);
     }
-    @media (max-width: 960px) { .brief-box { margin: 0 16px; } }
+    @media (max-width: 960px) { .brief-box { margin: 0 16px 8px; } }
+    /* 材料面板：独立浮层，固定停靠在右侧，不挤压对话区 */
     .drawer {
-      width: var(--drawer-w); flex-shrink: 0; border-left: 1px solid var(--cat-line);
-      background: linear-gradient(180deg, var(--cat-butter) 0%, #FFEAD0 100%);
+      position: fixed; right: 16px; top: 72px; bottom: 16px; z-index: 70;
+      width: min(360px, calc(100vw - 32px));
+      border: 1px solid var(--glass-line); border-radius: 16px;
+      background: var(--glass-strong);
+      backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+      box-shadow: 0 18px 48px rgba(58, 42, 30, .22);
       display: flex; flex-direction: column; min-height: 0;
-      transition: width .2s ease, margin .2s ease, opacity .2s ease;
+      transform: translateX(calc(100% + 24px)); opacity: 0;
+      pointer-events: none;
+      transition: transform .22s ease, opacity .22s ease;
     }
-    /* S6：抽屉**默认收起**（收起时不占据宽度，聊天区不被挤压） */
-    .drawer:not(.is-open) {
-      width: 0; border: 0; opacity: 0; overflow: hidden; pointer-events: none;
-    }
-    .drawer.is-open { width: var(--drawer-w); opacity: 1; }
+    .drawer.is-open { transform: none; opacity: 1; pointer-events: auto; }
     .drawer-head {
-      padding: 12px 12px 8px; font-weight: 800; font-size: 0.85rem; color: var(--cat-ginger-deep);
+      flex-shrink: 0;
+      padding: 14px 16px 10px; font-weight: 800; font-size: 0.9rem; color: var(--ginger-text);
       display: flex; justify-content: space-between; align-items: center;
+      border-bottom: 1px solid var(--cat-line);
     }
     .drawer-scroll { flex: 1; min-height: 0; overflow: auto; padding: 0 10px 14px; display: grid; gap: 10px; }
     .drawer-card {
       background: rgba(255,255,255,.82); border: 1px solid var(--cat-line); border-radius: 12px; padding: 10px;
     }
-    .drawer-card h3 {
+    .drawer-card h3, .drawer-card h2 {
       margin: 0 0 8px; font-size: 0.72rem; font-weight: 800; letter-spacing: .05em;
       text-transform: uppercase; color: var(--cat-ink-soft);
     }
@@ -401,7 +569,7 @@
     .note .t { font-weight: 800; font-size: 0.82rem; margin-bottom: 3px; color: var(--cat-ink); }
     .note .m { font-size: 0.72rem; color: var(--cat-ink-soft); font-weight: 600; }
     .note .quote { margin-top: 6px; font-size: 0.72rem; color: var(--cat-ink-soft); font-weight: 600; line-height: 1.4; }
-    .note .hint-line { margin-top: 6px; font-size: 0.72rem; color: var(--cat-ginger-deep); font-weight: 700; line-height: 1.4; }
+    .note .hint-line { margin-top: 6px; font-size: 0.72rem; color: var(--ginger-text); font-weight: 700; line-height: 1.4; }
     .note .miss { margin-top: 6px; font-size: 0.7rem; color: var(--cat-ink-soft); font-weight: 600; opacity: .85; }
     .opp {
       border: 1px solid var(--cat-line); border-radius: 10px; padding: 8px; margin-bottom: 6px; cursor: pointer; background: #fff;
@@ -435,14 +603,14 @@
       max-width: min(860px, 92vw);
       max-height: 88vh;
       display: flex; flex-direction: column;
-      background: #fffdf9; border: 1px solid var(--cat-line);
+      background: var(--glass-strong); border: 1px solid var(--glass-line);
       border-radius: 16px; box-shadow: 0 18px 48px rgba(58, 42, 30, .22);
       overflow: hidden;
     }
     .s6-overlay-head {
       display: flex; align-items: flex-start; gap: 12px;
       padding: 16px 18px 12px; border-bottom: 1px solid var(--cat-line);
-      background: linear-gradient(180deg, var(--cat-butter) 0%, #fffdf9 100%);
+      background: rgba(255,241,214,.6);
     }
     .s6-overlay-title {
       flex: 1; min-width: 0; font-size: 1rem; font-weight: 800; color: var(--cat-ink);
@@ -452,7 +620,7 @@
       padding: 8px 18px; font-size: 0.78rem; color: var(--cat-ink-soft); font-weight: 600;
       border-bottom: 1px solid var(--cat-line); background: #fffdf9;
     }
-    .s6-overlay-meta a { color: var(--cat-ginger-deep); }
+    .s6-overlay-meta a { color: var(--ginger-text); }
     .s6-overlay-close {
       flex-shrink: 0; border: 1px solid var(--cat-line); background: #fff;
       border-radius: 8px; width: 30px; height: 30px; cursor: pointer;
@@ -497,7 +665,7 @@
     /* 材料卡可点击（打开材料全文浮层） */
     .note[data-s6-note] { cursor: pointer; }
     .note[data-s6-note]:hover { border-color: var(--cat-ginger); background: var(--cat-peach); }
-    .note .open-hint { margin-top: 6px; font-size: 0.72rem; color: var(--cat-ginger-deep); font-weight: 700; }
+    .note .open-hint { margin-top: 6px; font-size: 0.72rem; color: var(--ginger-text); font-weight: 700; }
 
     /* ══ S6：研究发现卡（显示在对话流里）═════════════════════════ */
     .s6-findings-rail { margin: 10px 0 4px; }
@@ -508,12 +676,21 @@
     .s6-fresh-note {
       margin-bottom: 10px; padding: 8px 11px; border-radius: 8px;
       background: #fff4d6; border: 1px solid #f0d894;
-      font-size: 0.8rem; line-height: 1.55; color: #7a5a12; font-weight: 600;
+      font-size: 0.8rem; line-height: 1.55; color: var(--warn); font-weight: 600;
     }
     .s6-status-note {
       margin-bottom: 10px; font-size: 0.78rem; line-height: 1.5;
       color: var(--cat-ink-soft); font-weight: 600;
     }
+    .s6-failed-banner {
+      margin-bottom: 12px; padding: 10px 12px; border-radius: 9px;
+      background: #fff1ee; border: 1px solid #f3b7a8;
+      font-size: 0.82rem; line-height: 1.6; color: #9a3412; font-weight: 600;
+    }
+    .s6-failed-banner .s6-failed-row {
+      display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 8px;
+    }
+    .s6-failed-banner .s6-btn { padding: 6px 14px; }
     /* ══ A+B：说明位（说清「这是什么 + 能做什么 + 做完去哪」）══════════════ */
     .s6-purpose {
       margin: 10px 0 14px; padding: 10px 12px; border-radius: 9px;
@@ -544,7 +721,7 @@
     /* ⚠️ 「保留」两个字**必须**在同一行 —— 加 `white-space: nowrap` 兜底 */
     .s6-keep-label { white-space: nowrap; }
     .s6-keep:has(input:checked) {
-      border-color: var(--cat-ginger); background: var(--cat-peach); color: var(--cat-ginger-deep);
+      border-color: var(--cat-ginger); background: var(--cat-peach); color: var(--ginger-text);
     }
     .s6-note-ref {
       margin-top: 7px; padding: 5px 9px; border-radius: 8px;
@@ -563,19 +740,19 @@
       margin: 11px 0 5px; font-size: 0.72rem; font-weight: 800;
       letter-spacing: .05em; color: var(--cat-ink-soft); text-transform: uppercase;
     }
-    .s6-evi-head.is-counter { color: #a0622c; }
+    .s6-evi-head.is-counter { color: var(--warn); }
     .s6-evi-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 7px; }
     .s6-evi {
       border: 1px solid var(--cat-line); border-radius: 9px; padding: 8px 10px;
       background: #fff; font-size: 0.83rem; line-height: 1.55;
     }
     .s6-evi-text { color: var(--cat-ink); font-weight: 600; text-decoration: none; }
-    a.s6-evi-text:hover { color: var(--cat-ginger-deep); text-decoration: underline; }
+    a.s6-evi-text:hover { color: var(--ginger-text); text-decoration: underline; }
     .s6-evi-src { display: block; margin-top: 3px; font-size: 0.74rem; color: var(--cat-ink-soft); }
-    .s6-evi-action { display: inline-block; margin-top: 5px; font-size: 0.75rem; color: var(--cat-ginger-deep); font-weight: 700; }
+    .s6-evi-action { display: inline-block; margin-top: 5px; font-size: 0.75rem; color: var(--ginger-text); font-weight: 700; }
     .s6-evi.is-disabled { background: rgba(255,255,255,.55); border-style: dashed; }
     .s6-evi.is-disabled .s6-evi-text { color: var(--cat-ink-soft); }
-    .s6-evi-off { display: block; margin-top: 3px; font-size: 0.74rem; color: #a0622c; font-weight: 700; }
+    .s6-evi-off { display: block; margin-top: 3px; font-size: 0.74rem; color: var(--warn); font-weight: 700; }
     .s6-finding-limits { margin-top: 9px; font-size: 0.78rem; line-height: 1.55; color: var(--cat-ink-soft); }
     .s6-finding-conf { margin-top: 5px; font-size: 0.76rem; color: var(--cat-ink-soft); }
     .s6-finding-actions { margin-top: 11px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
@@ -585,7 +762,7 @@
     }
     .s6-btn.ghost { background: #fff; color: var(--cat-ink-soft); border-color: var(--cat-line); }
     .s6-btn:disabled { opacity: .45; cursor: not-allowed; }
-    .s6-action-hint { font-size: 0.75rem; color: #a0622c; font-weight: 600; }
+    .s6-action-hint { font-size: 0.75rem; color: var(--warn); font-weight: 600; }
     /* S6：已做出选择的徽章 —— 确认是**关键动作**，反馈必须比 toast 明显 */
     .s6-chosen {
       display: inline-flex; align-items: center; gap: 4px;
@@ -625,7 +802,7 @@
     }
     .s6-results-bar button:hover { background: var(--cat-peach); }
     .s6-results-bar button.is-primary {
-      background: var(--cat-ginger); border-color: var(--cat-ginger-deep); color: #fff;
+      background: var(--cat-ginger); border-color: var(--ginger-text); color: #fff;
     }
     .s6-results-bar button.is-primary:hover { background: var(--cat-ginger-deep); }
     .s6-results-bar button[disabled] { opacity: .5; cursor: not-allowed; }
@@ -646,42 +823,78 @@
       }
       .s6-overlay-body { padding: 14px; }
     }
+    button.nav-mobile { display: none; }
+    /* 窄视口下侧栏内容自我压缩，历史列表永远保留可滚动空间 */
+    @media (max-height: 640px) {
+      .sidebar-brand { padding: 10px 14px 8px; }
+      .sidebar-brand .sub { display: none; }
+      .sidebar-nav { padding: 8px 10px; gap: 4px; }
+    }
+    /* 窄屏：侧栏改为抽屉，主对话区占满，避免挤压成 142px */
+    @media (max-width: 860px) {
+      .app-sidebar { display: none; }
+      .app-sidebar.is-open {
+        display: flex; position: fixed; left: 0; top: 0; bottom: 0; z-index: 80;
+        box-shadow: 8px 0 32px rgba(59, 42, 28, .18);
+      }
+      button.nav-mobile { display: inline-flex; }
+    }
     @media (max-width: 860px) {
       .drawer.is-open {
-        position: absolute; right: 0; top: 0; bottom: 0; z-index: 20;
-        box-shadow: -8px 0 24px var(--cat-shadow);
+        left: 16px; right: 16px; top: 72px; bottom: 16px; width: auto;
+        box-shadow: 0 18px 48px rgba(58, 42, 30, .22);
       }
     }
   </style>
 </head>
 <body>
   <div class="app">
-    <header class="topbar">
-      <div>
+    <!-- ══ 左侧常驻侧栏：新会话 / 功能入口 / 历史会话 / 首页 ══ -->
+    <aside class="app-sidebar" id="appSidebar" aria-label="侧边栏">
+      <div class="sidebar-brand">
         <h1>选题对齐</h1>
         <p class="sub">像聊天一样把方向聊清楚，再去写</p>
       </div>
-      <div class="actions">
+      <nav class="sidebar-nav" aria-label="功能入口">
+        <button type="button" class="primary-nav nav-btn" id="btnNewSession" title="清空当前对话，开一条新选题">＋ 新会话</button>
+        <button type="button" class="nav-btn" id="btnToggleDrawer" title="浏览材料索引" aria-expanded="false" aria-controls="sideDrawer">材料（<span id="materialCount">0</span>）</button>
+        <button type="button" class="nav-btn" id="btnOpenResults" title="独立查看研究成果" hidden>研究成果</button>
+      </nav>
+      <div class="sidebar-hist">
+        <div class="sidebar-hist-label">历史会话</div>
         <div class="hist-wrap" id="histWrap">
-          <button type="button" class="secondary" id="btnHistory" title="查看历史会话">历史会话 ▾</button>
           <div class="hist-menu" id="histMenu" role="menu" aria-label="历史会话列表">
             <div class="hist-empty">加载中…</div>
           </div>
         </div>
-        <button type="button" class="secondary" id="btnNewSession" title="清空当前对话，开一条新选题">新会话</button>
-        <!-- ⚠️ S8 批次 4 · 出口①：独立研究成果视图的入口。
-             ⚠️ 研究还没出结果时**隐藏**（避免给用户一个空的成果页）。 -->
-        <button type="button" class="ghost" id="btnOpenResults" title="独立查看研究成果" hidden>研究成果</button>
-        <button type="button" class="ghost" id="btnToggleDrawer" title="浏览材料索引" aria-expanded="false" aria-controls="sideDrawer">材料（<span id="materialCount">0</span>）</button>
-        <a class="link-quiet" href="/static/index.html">← 首页</a>
       </div>
-    </header>
+    </aside>
 
-    <div class="workspace">
+    <div class="app-main">
+      <header class="topbar">
+        <span class="topbar-title">创作研究 · 对话工作区</span>
+        <div class="actions">
+          <button type="button" class="secondary nav-mobile" id="btnMobileMenu" title="打开侧边栏" hidden>菜单</button>
+          <a class="link-quiet" href="/static/index.html">← 返回首页</a>
+        </div>
+      </header>
+
+      <div class="workspace">
       <section class="chat-pane" aria-label="对话">
         <div class="status-bar">
           <span class="pill" id="stagePill">created</span>
           <span class="hint" id="sessionMeta">未开始</span>
+        </div>
+        <!-- 会话上下文：账号与创作经验（属本次会话的上下文，不随对话滚动） -->
+        <div class="ctx-bar" id="ctxBar">
+          <div class="ctx-acct" id="accountContext"></div>
+          <label class="cm-toggle" for="useCreatorMemory">
+            <input type="checkbox" id="useCreatorMemory" />
+            <span class="cm-toggle-text">参考既往创作经验</span>
+            <span class="cm-badge" id="cmBadge" hidden>已开启</span>
+            <a class="cm-manage" href="/static/creator_memory.html">管理</a>
+          </label>
+          <p class="cm-state" id="cmStateHint">（默认关闭；开启后仅使用该账号下已确认、且方向匹配的经验）</p>
         </div>
         <div class="collecting-banner" id="collectingBanner" aria-live="polite">
           <span class="spin" aria-hidden="true"></span>
@@ -699,15 +912,6 @@
             </button>
           </div>
           <p class="hint" id="composerHint">发送后，助手会帮你澄清方向；下一步操作会出现在回复下方。</p>
-          <div id="accountContext"></div>
-          <p class="hint" style="margin:6px 0 0">
-            <label class="hint" style="display:inline-flex;align-items:center;gap:6px;cursor:pointer">
-              <input type="checkbox" id="useCreatorMemory" />
-              <span>参考我的既往创作经验（CreatorMemory）</span>
-            </label>
-            <a href="/static/creator_memory.html" style="margin-left:8px">管理经验</a>
-            <span id="cmStateHint">（默认关闭；开启后仅使用该账号下已确认、且方向匹配的经验）</span>
-          </p>
         </div>
       </section>
 
@@ -719,12 +923,11 @@
         </div>
         <div class="drawer-scroll">
           <div class="drawer-card">
-            <h3>当前进度</h3>
+            <h2>当前进度</h2>
             <div class="panel-body" id="statusDetail">从对话里发一句想法开始。</div>
           </div>
           <div class="drawer-card">
-            <!-- ⚠️ A+B 说明位 ②：说清「这些东西是干嘛用的」+「勾选意味着什么」──── -->
-            <h3>本轮材料 <span class="drawer-sub" id="materialDrawerSub"></span></h3>
+            <h2>本轮材料 <span class="drawer-sub" id="materialDrawerSub"></span></h2>
             <div class="drawer-purpose" id="materialPurpose">
               这里展示的是本轮研究纳入的公开笔记材料。你可以查看实际采集到的正文和评论；<strong>评论仅代表本次采集到的部分，有些笔记可能没有可用评论</strong>。
               <br /><br />
@@ -736,6 +939,7 @@
           </div>
         </div>
       </aside>
+      </div>
     </div>
   </div>
 
@@ -1376,23 +1580,25 @@ import {
   // ⚠️ **点选 ⇒ 调 `/select-direction`**（后端写 `confirmed_title` /
   //    `confirmed_angle` / 任务绑定）⇒ **前端不得**自行改写 intent_pack。
   //
-  // ⚠️ **只在「第一轮 + 有候选 + 还没确认方向」时展示** ——
-  //    已确认方向就不该再让用户选（第二轮已有正式 Findings）。
+  // ⚠️ **只在「第一轮 + 有候选」时展示** ——
+  //    已确认方向时继续保留并高亮已选卡片，动作条挂在卡片区下方。
 
   /**
    * 是否该展示方向卡。
+   * ⚠️ 第一轮有落盘候选就展示；已确认方向后**继续保留卡片**并标出已选，
+   *    让用户看得见自己选了哪张、也能改选；动作条挂在卡片区下方。
    */
   function shouldShowDirectionCards() {
     if (!session) return false;
-    // ⚠️ 已确认方向 ⇒ 不再展示
-    const pack = session.intent_pack || {};
-    if (String(pack.confirmed_title || '').trim() || String(pack.confirmed_angle || '').trim()) {
-      return false;
-    }
     // ⚠️ 只有第一轮（还没出正式 Findings）
     if (session.first_round !== true) return false;
     const cands = session.direction_candidates;
     return Array.isArray(cands) && cands.length > 0;
+  }
+
+  function selectedCardTitle() {
+    const pack = session && session.intent_pack;
+    return String((pack && pack.confirmed_title) || '').trim();
   }
 
   /**
@@ -1412,12 +1618,19 @@ import {
         rid = ids.length ? String(ids[ids.length - 1] || '').trim() : '';
       }
     }
+    // ⚠️ 未确认方向时 `confirmed_title` 为空 ⇒ 无选中态；
+    //    已确认方向时命中候选高亮，其余降权但仍可点击改选。
+    const chosen = selectedCardTitle();
     let html = '<div class="dir-cards" data-run-id="' + esc(rid) + '">';
-    html += '<p class="dir-cards-title">挑一个方向（也可以直接说自己想写什么）</p>';
+    html += '<p class="dir-cards-title">' +
+      (chosen ? '本次已选方向（可改选）' : '挑一个方向（也可以直接说自己想写什么）') +
+      '</p>';
     list.forEach((c, i) => {
       const title = String(c && c.title ? c.title : '').trim();
       if (!title) return;
-      html += '<button type="button" class="dir-card" data-dir-title="' + esc(title) + '" data-dir-index="' + i + '">';
+      const isSelected = !!chosen && title === chosen;
+      const cls = 'dir-card' + (isSelected ? ' is-selected' : (chosen ? ' is-dimmed' : ''));
+      html += '<button type="button" class="' + cls + '" data-dir-title="' + esc(title) + '" data-dir-index="' + i + '">';
       html += '<span class="dir-card-title">' + esc(title) + '</span>';
       const angle = String(c && c.angle ? c.angle : '').trim();
       if (angle) html += '<span class="dir-card-angle">' + esc(angle) + '</span>';
@@ -1527,9 +1740,11 @@ import {
       actionBits.push('<button type="button" class="primary" data-chat-action="targeted-crawl">按敲定方向定向采集素材</button>');
     }
     if (flags.showSkipToWrite) {
-      actionBits.push('<button type="button" class="secondary" data-chat-action="skip-to-write">仅用当前已选样本去写稿</button>');
-    }
-    if (flags.showSupplement) {
+      // ⚠️ 第一轮摸底样本的 `selected_for_writing` 默认为 false（尚未逐篇勾选），
+      //    点击本按钮会把当前这批样本作为写稿证据包 ⇒ 文案如实写「当前样本」，
+      //    不写成「当前已选样本」造成误解。
+      actionBits.push('<button type="button" class="secondary" data-chat-action="skip-to-write">仅用当前样本去写稿（跳过定向补采）</button>');
+    }    if (flags.showSupplement) {
       actionBits.push('<button type="button" class="secondary" data-chat-action="supplement">再补充一些笔记</button>');
     }
     // ── S8 批次 2：研究触发 ──────────────────────────────────────────
@@ -1549,28 +1764,42 @@ import {
       actionBits.push('<button type="button" class="secondary" data-chat-action="close-research">结束研究</button>');
     }
 
-    if (actionBits.length) {
-      const host = lastMsgRow(log, 'assistant') || lastMsgRow(log, 'system') || log;
-      const bar = document.createElement('div');
-      bar.className = 'msg-actions';
-      bar.innerHTML = actionBits.join('');
-      host.appendChild(bar);
+    // ── 待确认补采建议（后端 `research_supplement.status === 'pending'`）──
+    // ⚠️ 按 `session.research_supplement` 渲染，保证刷新/重渲染后按钮仍在；
+    //    与 `computeTopicActions` 的 `showSupplement` 互斥展示，避免重复。
+    const sup = (session && session.research_supplement) || {};
+    const supKws = (sup.keywords || []).map((x) => String(x || '').trim()).filter(Boolean);
+    if (sup.status === 'pending' && supKws.length && !flags.showSupplement) {
+      actionBits.push(
+        '<button type="button" class="primary" data-chat-action="confirm-supplement">🔍 按「' +
+        esc(supKws.join('、')) + '」补采</button>'
+      );
     }
 
-    // ── S8 批次 4.5 · M2-e：方向卡（第一轮 + 有候选 + 未确认方向）──
+    // ⚠️ 补采建议的「按关键词补采」按钮现在由 `mountFlowChrome()` 统一生成
+    //    （`showSupplementProposal`）—— 不再手工往消息下挂，避免被下一次重渲染刷掉。
+
+    // ── S8 批次 4.5 · M2-e：方向卡（第一轮 + 有候选）──
+    // ⚠️ 方向卡常驻在对话流底部，动作条（档位 / 定向采集 / 结束研究）
+    //    挂在**卡片区正下方**，不再把卡片替换掉。
+    const host2 = lastMsgRow(log, 'assistant') || lastMsgRow(log, 'system') || log;
     if (shouldShowDirectionCards()) {
       const cands = session.direction_candidates || [];
       const card = document.createElement('div');
       card.className = 'dir-cards-wrap';
       card.innerHTML = directionCardsHtml(cands, session.active_run_id || '');
-      const host2 = lastMsgRow(log, 'assistant') || lastMsgRow(log, 'system') || log;
       host2.appendChild(card);
-      // ⚠️ 「使用我自己的方向」入口（用输入框里已写的那句）
       const custom = document.createElement('div');
       custom.className = 'msg-actions';
       custom.innerHTML =
         '<button type="button" class="secondary" data-chat-action="use-custom-direction">用我自己的方向</button>';
       host2.appendChild(custom);
+    }
+    if (actionBits.length) {
+      const bar = document.createElement('div');
+      bar.className = 'msg-actions';
+      bar.innerHTML = actionBits.join('');
+      host2.appendChild(bar);
     }
 
     if (flags.showGoWrite) {
@@ -1735,7 +1964,8 @@ import {
         : '独立查看研究成果';
     }
     const pill = $('stagePill');
-    pill.textContent = STAGE_LABEL[shown] || shown;
+    const label = STAGE_LABEL[shown] || shown;
+    pill.textContent = (sessionId ? '当前阶段 · ' : '') + label;
     pill.className = 'pill' + (
       shown === 'running' ? ' run' :
       shown === 'confirmed' ? ' ok' :
@@ -1969,7 +2199,25 @@ import {
     const pendingAlready = !!(pending && msgs.some((m) => m.role === 'user' && m.content === pending));
 
     if (!msgs.length && !pending) {
-      log.appendChild(makeMsgRow('system', '想写啥直接说就行，比如某部动漫、某个槽点，或「想做新番吐槽」。'));
+      log.appendChild(makeMsgRow('system', '先说说想写什么，助手会和你把主题、角度与素材聊清楚，再交给写稿。'));
+      const starter = document.createElement('div');
+      starter.className = 'starter-chips';
+      starter.setAttribute('aria-label', '起步建议');
+      ['职场试用期真实吐槽，想做成共鸣向笔记', '想做一期新番吐槽，先帮我理清角度', '分享一个真实踩坑经历，做成经验向笔记'].forEach((t) => {
+        const chip = document.createElement('button');
+        chip.type = 'button';
+        chip.className = 'starter-chip';
+        chip.textContent = t;
+        chip.addEventListener('click', () => {
+          const input = $('userInput');
+          if (input && !isCollecting()) {
+            input.value = t;
+            sendUserText();
+          }
+        });
+        starter.appendChild(chip);
+      });
+      log.appendChild(starter);
       if (awaitingReply) appendThinkingRow(log);
       else {
         injectChatCards();
@@ -2204,6 +2452,10 @@ import {
       const topics = await topicApi.getResearchTopics(sessionId);
       s6Topics = topics || null;
       renderResearchFindings();
+      // ⚠️ 综合失败时也要同步 session（状态 / 结果版本变化后，重试入口与本地数据一致）
+      try {
+        session = await topicApi.getSession(sessionId);
+      } catch (_) { /* 刷新 session 失败不阻断结果渲染 */ }
       // ⚠️ **S8 批次 4**：成果视图入口的可见性依赖「有没有研究成果」。
       setStageUI();
     } catch (err) {
@@ -2388,18 +2640,9 @@ import {
       (sup.gap_note || '') + ' 要补吗？',
       { role: 'assistant', kind: 'chat', action: 'supplement_proposal' }
     );
-    // ⚠️ 挂一个待点击的按钮（复用现有 `data-chat-action` 机制）
-    const log = $('chatLog');
-    if (!log) return;
-    const rows = log.querySelectorAll('.msg-row.assistant');
-    const last = rows && rows.length ? rows[rows.length - 1] : null;
-    if (!last) return;
-    const bar = document.createElement('div');
-    bar.className = 'msg-actions';
-    bar.innerHTML =
-      '<button type="button" class="primary" data-chat-action="confirm-supplement">🔍 按「' +
-      esc(kws.join('、')) + '」补采</button>';
-    last.appendChild(bar);
+    // ⚠️ 按钮由 `mountFlowChrome()` 按 `session.research_supplement` 统一渲染
+    //    （挂方向卡/动作条区），重渲染不会丢失；此处不再手工挂 .msg-actions。
+    syncActionButtons();
   }
 
   /**
@@ -2485,11 +2728,30 @@ import {
    *        `standalone=true` ⇒ 独立成果视图：显示**证据强度**、**材料数**等追溯信息，
    *        并**保留**「确认/排除」按钮（用户可在成果视图里继续选）。
    */
+  function isSynthesisFailed(model) {
+    return String(s6Topics && s6Topics.status || '').toLowerCase() === 'synthesis_failed' ||
+      (model && (model.degraded || []).some((d) =>
+        String(d).startsWith('synthesis_parse_error') || String(d) === 'synthesis_no_llm'));
+  }
+
+  /** 综合失败（LLM 连接 / 解析出错）时的显眼提示 + 重试入口。 */
+  function synthesisFailedBannerHtml() {
+    return '<div class="s6-failed-banner">'
+      + '<div>研究发现没能生成成功：综合阶段调用模型失败，材料还在，可以重试。</div>'
+      + '<div class="s6-failed-row">'
+      + '<button type="button" class="s6-btn" data-s6-retry-synthesis="1">重试综合</button>'
+      + '<span>不重新采集，直接用已采好的素材重跑。</span>'
+      + '</div></div>';
+  }
+
   function buildFindingsHtml(model, fresh, opts) {
     const o = opts || {};
     const standalone = !!o.standalone;
 
     let html = '<div class="s6-findings">';
+    if (isSynthesisFailed(model)) {
+      html += synthesisFailedBannerHtml();
+    }
     if (fresh.level === 'warn' && fresh.text) {
       html += '<div class="s6-fresh-note">' + esc(fresh.text) + '</div>';
     } else {
@@ -2499,18 +2761,20 @@ import {
       });
       if (stText) html += '<div class="s6-status-note">' + esc(stText) + '</div>';
     }
-    if (model.summary) {
+    if (model.summary && !isSynthesisFailed(model)) {
       html += '<div class="s6-summary">' + esc(model.summary) + '</div>';
     }
     // ── A+B 说明位 ①：说清「这是什么 + 能做什么 + 做完去哪」──────────────
-    html += '<div class="s6-purpose">'
-      + '<strong>这里展示的是本轮研究从公开材料中归纳出的发现。</strong>'
-      + '你可以查看每条发现的支持依据、证据强度和适用范围；'
-      + '存在不同观点或反例时，也会展示相应内容。'
-      + '<br />点「确认这条研究发现」= 把它作为后续创作参考，<strong>可以多选</strong>。'
-      + '<strong>确认研究发现不等于决定以它为题写稿</strong> —— '
-      + '是否以它为本次创作主题，由你在交付卡片决定。'
-      + '</div>';
+    if (!isSynthesisFailed(model)) {
+      html += '<div class="s6-purpose">'
+        + '<strong>这里展示的是本轮研究从公开材料中归纳出的发现。</strong>'
+        + '你可以查看每条发现的支持依据、证据强度和适用范围；'
+        + '存在不同观点或反例时，也会展示相应内容。'
+        + '<br />点「确认这条研究发现」= 把它作为后续创作参考，<strong>可以多选</strong>。'
+        + '<strong>确认研究发现不等于决定以它为题写稿</strong> —— '
+        + '是否以它为本次创作主题，由你在交付卡片决定。'
+        + '</div>';
+    }
     for (const f of model.findings) {
       html += '<div class="s6-finding">';
       if (f.title) html += '<div class="s6-finding-title">' + esc(f.title) + '</div>';
@@ -2599,6 +2863,10 @@ import {
         );
       });
     });
+    // 重试综合（综合阶段失败：同任务重跑，不重新采集）
+    root.querySelectorAll('[data-s6-retry-synthesis]').forEach((el) => {
+      el.addEventListener('click', retrySynthesis);
+    });
     // 确认 / 排除
     root.querySelectorAll('[data-s6-accept]').forEach((el) => {
       el.addEventListener('click', () => submitSelection(el.getAttribute('data-s6-accept'), 'accepted'));
@@ -2650,6 +2918,39 @@ import {
     bindFindingsInteractions(rail);
 
     if (!awaitingReply) mountFlowChrome();
+  }
+
+  /**
+   * 综合失败后用户点「重试综合」⇒ 沿用**当前任务与已完成的 run** 重跑综合，
+   * 不新建研究任务、不重新采集。
+   *
+   * ⚠️ 后端在综合失败时**不写** `research_topics_task_id` / 指纹，
+   *    所以同 task_id 的这次请求不会被幂等短路。
+   */
+  async function retrySynthesis() {
+    if (researchRunning || !sessionId) return;
+    const auth = (session && session.research_authorization) || {};
+    const taskId = String(auth.task_id || '').trim() || researchTaskId || newResearchTaskId();
+    const runId = String(auth.authorized_run_id || '').trim();
+    researchTaskId = taskId;
+    researchRunning = true;
+    setCollectingUI(true, '正在重试归纳研究发现…');
+    try {
+      const out = await topicApi.runResearchTopics(sessionId, {
+        task_id: taskId,
+        authorized_run_id: runId,
+      });
+      await handleResearchResponse(out, taskId);
+      session = await topicApi.getSession(sessionId);
+    } catch (err) {
+      await appendMsg('重试综合没跑起来：' + (err && err.message ? err.message : '未知错误') + '。可以再点一次重试。', {
+        role: 'system', kind: 'error', action: 'research_failed',
+      });
+    } finally {
+      researchRunning = false;
+      setCollectingUI(false);
+      syncActionButtons();
+    }
   }
 
   function s6EvidenceLi(e, findingId) {
@@ -2769,6 +3070,8 @@ import {
   function setDrawerCollapsed(collapsed) {
     if (collapsed) s6Drawer.close();
     else s6Drawer.open();
+    const toggle = $('btnToggleDrawer');
+    if (toggle) toggle.classList.toggle('is-active', !collapsed);
     try { localStorage.setItem('xhs_topic_drawer_collapsed', collapsed ? '1' : '0'); } catch (_) {}
   }
 
@@ -2924,10 +3227,8 @@ import {
 
   function setHistoryMenuOpen(on) {
     const wrap = $('histWrap');
-    const btn = $('btnHistory');
     if (!wrap) return;
     wrap.classList.toggle('is-open', !!on);
-    if (btn) btn.setAttribute('aria-expanded', on ? 'true' : 'false');
   }
 
   function bindHistoryMenuHandlers(menu) {
@@ -3289,7 +3590,7 @@ import {
         },
         append_message: {
           role: 'assistant',
-          content: '按敲定意向「' + (title || q) + '」准备定向采集正式素材（约 8 条）。',
+          content: '按敲定意向「' + (title || q) + '」准备定向采集正式素材（约 ' + depthTargetCount(depth) + ' 条）。',
           kind: 'status',
           action: 'targeted_preview',
           ref_id: preview.preview_id,
@@ -3608,7 +3909,7 @@ import {
       }
       await reloadMaterialsFromRefs();
       const roundCount = (sync.items || []).length;
-      if (true) {
+      if (phase === 'targeted') {
         await appendMsg(
           '定向素材找好了：本轮 ' + roundCount + ' 条。可以确认去写稿；若不够可再补采。',
           { role: 'assistant', kind: 'status', action: 'run_done_targeted', run_id: runId }
@@ -3797,13 +4098,34 @@ import {
    */
   async function runResearchAfterSync(runId) {
     if (!sessionId) return;
-    // ⚠️ 没有授权 ⇒ 不触发（后端也会拒）
-    const auth = session && session.research_authorization;
-    if (!auth || !auth.granted) return;
+    const auth = (session && session.research_authorization) || {};
+    // ⚠️ 定向采集是用户在第一轮选定方向后发起的明确动作 ⇒ 本轮开始时
+    //    `startRun()` 已按同一 task 授予并绑定**本轮 run**。这里同 task
+    //    重新绑定 `authorized_run_id=runId`（幂等：同任务同 run），因为
+    //    授权记录里仍可能是第一轮的 run —— 后端 `run_is_reusable` 会因此
+    //    判不可复用而拒绝综合，用户却看不到任何提示（静默断链）。
+    //    无授权时同理：定向采集本身即授权信号，先补授权再触发，
+    //    不再静默 `return`。
+    let taskId = String(auth.task_id || '').trim() ||
+      String(researchTaskId || '').trim() ||
+      String(currentResearchTaskId(session) || '').trim();
+    if (!taskId) taskId = newResearchTaskId();
+    const grantedTask = await grantResearchAuthorization({
+      taskId: taskId,
+      runId: runId,
+      source: 'targeted_crawl',
+    });
+    if (grantedTask) taskId = grantedTask;
+    else if (!auth.granted) {
+      await appendMsg('研究授权没记上，定向素材已经找好了。可以点「开始研究」再试一次。', {
+        role: 'system', kind: 'error', action: 'research_not_authorized', run_id: runId,
+      });
+      return;
+    }
     try {
       setCollectingUI(true, '正在把本轮笔记归纳成研究发现…');
       await triggerResearch({
-        taskId: auth.task_id || researchTaskId,
+        taskId: taskId,
         authorizedRunId: runId,
       });
     } catch (err) {
@@ -4249,37 +4571,59 @@ import {
 
   // Stage 5.4：未绑定账号时必须说清「勾了也不会注入」——
   // 不能让用户以为开了就能用（§3.4：开关可见但带明确说明）。
+  //
+  // 展示策略（会话上下文条一行化）：
+  //   · 正常状态：长说明收起（只在 title 里），避免常驻噪音。
+  //   · 未绑定 / 模拟身份：说明必须展开且带「⚠」文字标记（不只依赖颜色）。
+  //   · 已开启：开关后显示「已开启」徽标。
+  const CM_HINT_DEFAULT = '（默认关闭；开启后仅使用该账号下已确认、且方向匹配的经验）';
   function updateCreatorMemoryStateHint() {
     const el = $('cmStateHint');
     if (!el) return;
     const acct = window.AccountContext.currentAccount();
     const cb = $('useCreatorMemory');
+    const badge = $('cmBadge');
     const checked = !!(cb && cb.checked);
+
+    // 徽标只表达「开关是否真的开着」，不表达「是否真的注入得到经验」。
+    if (badge) badge.hidden = !checked;
+
+    const show = (html, title) => {
+      el.classList.add('is-visible');
+      el.innerHTML = html;
+      el.title = title || el.textContent;
+    };
+    const collapse = (title) => {
+      el.classList.remove('is-visible');
+      el.textContent = CM_HINT_DEFAULT;
+      el.title = title || CM_HINT_DEFAULT;
+    };
+
     if (!acct) {
-      el.textContent = '（默认关闭；开启后仅使用该账号下已确认、且方向匹配的经验）';
+      collapse();
       return;
     }
     if (acct.bound && acct.simulated) {
       // 模拟身份：措辞必须与真实账号明确区分
       // Stage 5.5 修复：原先无论开关是否打开都只说「当前为模拟身份」，
       // 用户看不到开关状态 → 与写稿页口径不一致，也无法判断是否真的生效。
-      el.innerHTML = (checked
-        ? '<b style="color:#b26a00">已开启（模拟身份）</b> —— 本轮注入的是'
+      show(checked
+        ? '<b style="color:var(--warn)">⚠ 已开启（模拟身份）</b> —— 本轮注入的是'
           + '<b>模拟环境</b>经验（内容派生自公开原型账号，本账号为独立模拟身份），'
           + '不代表真实账号的经营结论；实际参考了几条会显示在对话里。'
-        : '<b style="color:#b26a00">当前为模拟身份</b> —— 勾选后注入的是'
+        : '<b style="color:var(--warn)">⚠ 当前为模拟身份</b> —— 勾选后注入的是'
           + '<b>模拟环境</b>经验（内容派生自公开原型账号，本账号为独立模拟身份），'
           + '不代表真实账号的经营结论。');
       return;
     }
     if (!acct.bound) {
-      el.innerHTML = '<b style="color:#b26a00">当前账号「' + window.AccountContext.esc(acct.account_id)
-        + '」未绑定 CreatorMemory</b> —— 勾选后<b>不会注入任何经验</b>（未绑定账号没有长期经验空间）。';
+      show('<b style="color:var(--warn)">⚠ 当前账号「' + window.AccountContext.esc(acct.account_id)
+        + '」未绑定 CreatorMemory</b> —— 勾选后<b>不会注入任何经验</b>（未绑定账号没有长期经验空间）。');
       return;
     }
-    el.textContent = checked
-      ? '（已开启：仅使用该账号下已确认、且方向匹配的经验）'
-      : '（默认关闭；开启后仅使用该账号下已确认、且方向匹配的经验）';
+    collapse(checked
+      ? '已开启：仅使用该账号下已确认、且方向匹配的经验'
+      : CM_HINT_DEFAULT);
   }
 
   // --- Stage 5.1：账号上下文条 ---
@@ -4385,7 +4729,10 @@ import {
     }
   });
 
-  $('btnNewSession').addEventListener('click', () => startFreshSession());
+  $('btnNewSession').addEventListener('click', () => {
+    startFreshSession();
+    refreshHistoryMenu();
+  });
   // ⚠️ **S8 批次 4 · 出口①**：打开独立研究成果视图。
   //    ⚠️ **不重新运行研究** —— 只读已持久化的 `research_topics`。
   const btnOpenResults = $('btnOpenResults');
@@ -4393,25 +4740,18 @@ import {
     btnOpenResults.addEventListener('click', () => openResultsView());
   }
   const histWrap = $('histWrap');
-  const btnHistory = $('btnHistory');
-  if (btnHistory) {
-    btnHistory.setAttribute('aria-expanded', 'false');
-    btnHistory.setAttribute('aria-haspopup', 'true');
-    btnHistory.addEventListener('click', (ev) => {
-      ev.preventDefault();
-      ev.stopPropagation();
-      const open = !histWrap.classList.contains('is-open');
-      setHistoryMenuOpen(open);
-      if (open) refreshHistoryMenu();
-    });
-  }
-  document.addEventListener('click', (ev) => {
-    if (!histWrap || !histWrap.classList.contains('is-open')) return;
-    if (histWrap.contains(ev.target)) return;
-    setHistoryMenuOpen(false);
+  setHistoryMenuOpen(true);
+  refreshHistoryMenu();
+  const appSidebar = $('appSidebar');
+  const btnMobileMenu = $('btnMobileMenu');
+  btnMobileMenu.hidden = false;
+  btnMobileMenu.addEventListener('click', () => {
+    appSidebar.classList.toggle('is-open');
   });
   document.addEventListener('keydown', (ev) => {
-    if (ev.key === 'Escape') setHistoryMenuOpen(false);
+    if (ev.key === 'Escape' && appSidebar.classList.contains('is-open')) {
+      appSidebar.classList.remove('is-open');
+    }
   });
   $('btnToggleDrawer').addEventListener('click', () => {
     // 当前开着 → 收起；当前收起 → 展开

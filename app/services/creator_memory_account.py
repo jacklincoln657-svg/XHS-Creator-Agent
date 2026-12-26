@@ -237,7 +237,12 @@ def verify_same_owner(dataset_key: str, yaml_key: str) -> bool:
 
 
 def list_bound_accounts() -> list[Dict[str, Any]]:
-    """列出所有 YAML 账号及其绑定状态（管理页用）。"""
+    """列出所有 YAML 账号及其绑定状态（管理页用）。
+
+    同一 ``account_id`` 同时存在正式 ``<id>.yaml`` 与 ``<id>.example.yaml`` 时，
+    仅保留正式文件：示例模板只是配置格式说明，后端解析本身也优先读正式文件，
+    并列展示会产生两条同 id 记录并导致前端同时高亮。
+    """
     out: list[Dict[str, Any]] = []
     try:
         base = _accounts_dir()
@@ -249,6 +254,13 @@ def list_bound_accounts() -> list[Dict[str, Any]]:
         files = sorted(base.glob("*.yaml"))
     except OSError:
         return out
+    # 正式文件存在时，剔除对应的 .example.yaml 模板
+    formal_stems = {p.stem for p in files if not p.name.endswith(".example.yaml")}
+    files = [
+        p for p in files
+        if not p.name.endswith(".example.yaml")
+        or p.name[:-len(".example.yaml")] not in formal_stems
+    ]
     import yaml
 
     for p in files:

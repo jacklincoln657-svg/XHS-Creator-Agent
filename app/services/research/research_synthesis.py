@@ -101,7 +101,7 @@ from app.services.research.material_limits import (
     MATERIAL_COMMENTS_SHOWN_MAX,
 )
 
-#: 兼容别名：既有调用方（`tools/insight_real_baseline.py`、`insight_materials_block`）
+#: 兼容别名：既有调用方（`tools/insight_real_baseline.py`、`material/insight_materials_block`）
 #: 仍按此名引用 ⇒ 保留名字，值来自中立模块，不另存一份数字。
 _MAX_COMMENTS_SHOWN = MATERIAL_COMMENTS_SHOWN_MAX
 
@@ -368,94 +368,20 @@ def _snapshot_sample_comments(
 
 # ── 材料块构造 ──────────────────────────────────────────────────────────────
 
-
-def _extract_shown_comment_texts(work: OwnWorkRecord) -> List[str]:
-    """该篇**实际提供给综合器**的评论原文（唯一实现）。
-
-    ## 为什么是共享助手（审查修正 3）
-
-    `comments_shown` 统计必须与**实际提供给综合器的条数**一致。
-    「两份实现恰好一致」不是保证 —— 常量被改动、过滤规则被调整时，
-    两处会静默漂移。因此材料块与统计**共用同一个函数**，
-    保证**结构性一致**。
-
-    ## 规则（与 S2 既有材料块行为完全一致，**不改变任何行为**）
-
-    1. 遍历 `work.comments`（原序）
-    2. `text = (c.text or "").strip()` —— **跳过空白**
-    3. 追加 `text[:120]`（内容截断到 120 字符，**不改变条数**）
-    4. 累计到 `_MAX_COMMENTS_SHOWN`（12）条即停止
-
-    ⚠️ **不做去重** —— 与材料块一致（去重会让多义摘录绕过闸门）。
-    """
-    out: List[str] = []
-    for c in work.comments or []:
-        text = (c.text or "").strip()
-        if not text:
-            continue
-        out.append(text[:120])
-        if len(out) >= _MAX_COMMENTS_SHOWN:
-            break
-    return out
+#: ⚠️ 材料块已移至 `app.services.material.creation_materials_block`。
+#: 此处重新导出，保持既有调用方（`app/`、`tests/`、`tools/`）的 import 路径不变。
+from app.services.material.creation_materials_block import (  # noqa: E402,F401
+    build_materials_block,
+)
+from app.services.material.material_comment_text import (  # noqa: E402
+    _extract_shown_comment_texts,
+)
 
 
-def build_materials_block(
-    works: Sequence[OwnWorkRecord],
-    singles: Sequence[SingleNoteCommentAnalysis],
-) -> str:
-    """构造送进 Prompt 的材料块。
 
-    与 Module B 的 `_materials_block` 结构对齐，但：
-    - 评论**不输出 comment_id**（采集层无真实 ID，且不得编造）
-    - **区分两个评论计数**（审查 J-2）：
-      - `comments_analyzed_lower_bound`：**历史评论分析快照**的分析范围下界
-        （该快照由另一轮 LLM 分析生成，本轮**并未**重跑）
-      - `comments_shown`：**本轮实际提供给综合器的**评论原文条数
 
-    ⚠️ **措辞纪律**：绝不能让模型把 `comments_shown` 当成
-    `comments_analyzed_lower_bound` 的代表样本 —— 否则模型会高估证据密度，
-    把 12 条示例当成 50 条分析的结论。
 
-    ⚠️ 材料块只含**评论文本**，不含 `attribution_ok` 等任何内部标志。
-    """
-    by_id = {s.note_id: s for s in singles}
-    parts: List[str] = []
-    for w in works:
-        s = by_id.get(w.note_id)
-        # ⚠️ 复用共享助手 → 与 `comments_shown` 统计**结构性一致**
-        comments = _extract_shown_comment_texts(w)
 
-        analyzed = (s.comments_used if s else 0) or 0
-        available = len(w.comments or [])
-        lines = [
-            f"### note_id={w.note_id}",
-            f"title={w.title or ''}",
-            f"body={(w.content or '')[:MATERIAL_BODY_MAX_CHARS]}",
-        ]
-        if s is not None and s.status == "success":
-            lines.append(f"discussion_topic={s.discussion_topic}")
-            lines.append(f"consensus={s.agreement}")
-            lines.append(f"controversy={s.disagreement}")
-            lines.append(f"core_viewpoints={s.core_viewpoints_text}")
-            # ── 两个计数必须分开呈现（审查 J-2）──
-            lines.append(
-                f"comments_analyzed_lower_bound={analyzed} "
-                f"comments_available={available} "
-                f"comments_shown={len(comments)}"
-            )
-            lines.append(
-                "comments_count_note="
-                f"comments_analyzed_lower_bound 是**历史评论分析快照**的分析范围下界"
-                f"（该快照由另一轮分析生成，本轮未重跑）；"
-                f"comments_shown 是本次实际提供给你的评论原文条数"
-                f"（上限 {_MAX_COMMENTS_SHOWN} 条）。"
-                "**不得**将 comments_shown 视为 comments_analyzed_lower_bound 的代表样本，"
-                "**不得**据此推断这些评论的代表性或占比。"
-            )
-        lines.append("comments:")
-        lines.extend(f"- {c}" for c in comments)
-        parts.append("\n".join(lines))
-    return "\n\n".join(parts)
 
 
 # ── 后处理：证据校验与发现校验 ──────────────────────────────────────────────

@@ -11,12 +11,12 @@ import hashlib
 from typing import Any, Dict, List, Optional, Sequence
 
 from app.services.critic_service import critic_and_revise, verify_protected_sentences
-from app.services.direct_insights_service import (
+from app.services.direct.insights_service import (
     DirectTaskInsightsError,
     items_to_note_items,
     load_task_bound_items,
 )
-from app.services.direct_task_store import _utc_now, load_task, save_task
+from app.services.direct.task_store import _utc_now, load_task, save_task
 from app.services.direct_strategy_context import (
     derive_tone_from_strategy,
     format_strategy_reference,
@@ -106,7 +106,7 @@ def classify_material_version(material: str) -> str:
 def resolve_critic_angle(rec: Dict[str, Any]) -> str:
     """取 Critic 应使用的切入角度，规则与 Writer 完全一致。
 
-    Writer（direct_writer_service.py:443）：
+    Writer（direct/writer_service.py:511）：
         angle = confirmed_fields["angle"] or content_angle
 
     即：**确认快照的 angle 优先**，任务级 content_angle 仅作回退。
@@ -469,7 +469,7 @@ def build_direct_task_context(rec: Dict[str, Any]) -> str:
 
 
 def _public_task(rec: Dict[str, Any]) -> Dict[str, Any]:
-    from app.services.direct_task_service import _public_task as _pub
+    from app.services.direct.task_service import _public_task as _pub
 
     return _pub(rec)
 

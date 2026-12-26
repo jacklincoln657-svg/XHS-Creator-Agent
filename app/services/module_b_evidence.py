@@ -7,12 +7,15 @@ from typing import Any, Dict, Iterable, List, Optional, Sequence, Set, Tuple
 
 from app.models.module_b_analysis import CommentSignal, EvidenceRef
 from app.models.own_account import OwnCommentRecord, OwnWorkRecord
+from app.services.evidence_text import (
+    MAX_EXCERPT_CHARS,
+    canon_body_excerpt as _canon_body_excerpt,
+    excerpt_in_text as _excerpt_in_text,
+    normalize_text,
+)
 
-
-def normalize_text(text: str) -> str:
-    s = (text or "").replace("\u3000", " ").replace("\xa0", " ")
-    s = re.sub(r"\s+", "", s)
-    return s.strip().lower()
+# ⚠️ 底层文本算法在 `app/services/evidence_text.py`（与正文证据、研究阅读共用）。
+# 本模块的上层业务规则（attribution_ok、claim 覆盖、内容结构等）保持独立。
 
 
 def works_by_id(works: Sequence[OwnWorkRecord]) -> Dict[str, OwnWorkRecord]:
@@ -40,15 +43,6 @@ def filter_valid_note_ids(
 def _comment_matches_id(c: OwnCommentRecord, comment_id: str) -> bool:
     cid = (c.comment_id or "").strip()
     return bool(cid) and cid == comment_id.strip()
-
-
-def _excerpt_in_text(excerpt: str, full: str) -> bool:
-    ne = normalize_text(excerpt)
-    nf = normalize_text(full)
-    # 中文短评常见 2–3 字；过短（1）仍拒绝
-    if len(ne) < 2 or not nf:
-        return False
-    return ne in nf
 
 
 def locate_comment(
@@ -113,46 +107,6 @@ def locate_excerpt_across_works(
     if len(uniq) == 1:
         return uniq[0]
     return None
-
-
-def _canon_body_excerpt(body: str, excerpt: str) -> Optional[str]:
-    """返回原文中可定位的实际片段；无法可靠还原时返回 None（禁止用正文开头冒充）。"""
-    body = body or ""
-    excerpt = (excerpt or "").strip()
-    if not body or not excerpt:
-        return None
-    # 原文直接子串（最常见）
-    if excerpt in body:
-        return excerpt if len(excerpt) <= 220 else excerpt[:220]
-    # 空白归一化匹配后，映射回原文起止下标
-    ne = normalize_text(excerpt)
-    if len(ne) < 2:
-        return None
-    orig_index_for_norm: List[int] = []
-    norm_chars: List[str] = []
-    for i, ch in enumerate(body):
-        if ch in ("\u3000", "\xa0") or ch.isspace():
-            continue
-        norm_chars.append(ch.lower())
-        orig_index_for_norm.append(i)
-    nb = "".join(norm_chars)
-    idx = nb.find(ne)
-    if idx < 0 or idx >= len(orig_index_for_norm):
-        return None
-    end_norm = idx + len(ne) - 1
-    if end_norm >= len(orig_index_for_norm):
-        return None
-    start_orig = orig_index_for_norm[idx]
-    end_orig = orig_index_for_norm[end_norm] + 1
-    slice_ = body[start_orig:end_orig]
-    if not slice_ or ne not in normalize_text(slice_):
-        return None
-    if len(slice_) > 220:
-        # 截断时仍须保留匹配内容：从匹配起点起取 220
-        slice_ = body[start_orig : start_orig + 220]
-        if ne not in normalize_text(slice_):
-            return None
-    return slice_
 
 
 def verify_raw_evidence(
@@ -250,7 +204,7 @@ def verify_raw_evidence(
             note_id=note_id,
             kind="body",
             comment_id=None,
-            excerpt=canon[:220],
+            excerpt=canon[:MAX_EXCERPT_CHARS],
             source="opencli_note",
             verified=True,
             evidence_id=evidence_id,

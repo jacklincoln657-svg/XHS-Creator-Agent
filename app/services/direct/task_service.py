@@ -10,7 +10,7 @@ from __future__ import annotations
 from typing import Any, Dict, List, Optional
 
 from app.models.schemas import ResearchBrief, SearchCrawlRequest
-from app.services.direct_task_store import (
+from app.services.direct.task_store import (
     MAX_AGENT_CLARIFY_ROUNDS,
     _normalize_crawl_depth,
     append_conversation_turn,

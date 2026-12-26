@@ -18,7 +18,7 @@ from app.services.content_opportunity import (
     format_selected_opportunity_block,
     opportunity_to_public_dict,
 )
-from app.services.direct_task_store import _utc_now, load_task, save_task
+from app.services.direct.task_store import _utc_now, load_task, save_task
 from app.services.note_bundle_store import extract_note_id, load_bundle
 from app.services.research.run_store import load_result, load_run
 from app.services.writing_ammo import _resolve_note_id
@@ -56,7 +56,7 @@ def _clip(text: str, n: int = 200) -> str:
 
 
 def _public_from_rec(rec: Dict[str, Any]) -> Dict[str, Any]:
-    from app.services.direct_task_service import _public_task
+    from app.services.direct.task_service import _public_task
 
     return _public_task(rec)
 
@@ -337,7 +337,7 @@ def asdict_evidence(e: Any) -> Dict[str, Any]:
 def _compose_intent_fields(rec: Dict[str, Any]) -> Dict[str, str]:
     brief = rec.get("research_brief") if isinstance(rec.get("research_brief"), dict) else {}
     # M11-0a：把**真正的创作目标（交付承诺）**与**研究请求**一并取出。
-    # rec → brief 回退，与 direct_writer_service.py 的既有写法一致。
+    # rec → brief 回退，与 direct/writer_service.py 的既有写法一致。
     # 注意：此处**不做** task_goal 顶替（B2.1）—— 空就是空，交给下游如实呈现。
     return {
         "research_subject": (rec.get("subject") or brief.get("subject") or "").strip(),

@@ -1419,6 +1419,9 @@ export function researchStatusText(status, st) {
       ? '研究完成了，但有部分内容没能覆盖，下面如实标出。'
       : '研究完成了。';
   }
+  if (s === 'synthesis_failed') {
+    return '研究发现没能生成成功（综合阶段出错），可以点「重试综合」再试一次。';
+  }
   if (s === 'degraded') {
     return '研究完成，但结果不完整，请留意下面标注的局限。';
   }
