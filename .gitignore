@@ -136,3 +136,20 @@ experiments/*.prompt.txt
 experiments/*.input.json
 _tmp_*
 *.tmp
+
+# ========================
+# 🧹 本地探针 / 设计工具缓存（不进仓库）
+# ========================
+tools/_oneoff*
+tools/_v6d_probe.py
+.impeccable/
+
+# ========================
+# 📄 docs/：本地计划 / 交接 / 策略稿不进 Git
+# ========================
+# 仅放行公开案例（洞察研究报告静态示例），其余一律本地保留。
+docs/*
+!docs/examples/
+docs/examples/*
+!docs/examples/insight-report/
+!docs/examples/insight-report/**

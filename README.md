@@ -1,4 +1,4 @@
-# XHS Content Agent
+# XHS Creator Agent
 
 以小红书为首个接入平台，面向垂直领域创作者，提供从领域研究、同行分析、粉丝洞察，到内容创作与账号表现分析的一体化协助。通过整合社区信息、受众反馈和账号数据，帮助创作者更全面地理解自己的创作环境，为账号经营和持续创作提供决策依据。
 
@@ -89,7 +89,7 @@
 ⇒ 目标是**让下一轮创作有机会建立在真实的作品表现与读者反馈之上，而不只是依赖创作者的主观感觉**。
 
 ⚠️ 这些能力目前是**并存的独立工具 + 可选的注入链路**，不是自动流转的流水线：
-经验要经过人工审核，长期记忆默认不注入，参考档案目前只影响检索。见[项目成果与验证](#项目成果与验证)。
+经验要经过人工审核，长期记忆默认不注入，参考档案需用户显式选择才注入。见[项目成果与验证](#项目成果与验证)。
 
 ### 两条研究路径
 
@@ -125,7 +125,7 @@
 | 创作者遇到的问题 | Agent 提供的协助 |
 |---|---|
 | 不知道领域里有什么值得关注 | **社区洞察研究**：采集真实笔记与评论，整理讨论、需求与内容机会 |
-| 不熟悉同领域优秀创作者 | **同行参考档案**：研究公开作品，形成可复用档案（影响研究视角与检索关键词） |
+| 不熟悉同领域优秀创作者 | **同行参考档案**：研究公开作品，形成可复用档案（影响研究视角、检索关键词，选中后注入 Writer） |
 | 不清楚自己的粉丝是谁 | **粉丝画像与受众分析**：兴趣倾向、共鸣点、厌恶点、潜在内容需求 |
 | 不知道自己的内容效果如何 | **后台数据与评论反馈**：CSV / XLSX 导入作品表现 + 评论区语义分析 |
 | 有想法但难以完成内容 | **方向梳理、研究辅助、写稿、审稿、配图、发布** |
@@ -349,8 +349,8 @@ Playwright（正文与检索）· OpenCLI（评论采集）· OpenAI 兼容 LLM 
 | 分类 | 内容 |
 |---|---|
 | **已实现** | 创作研究主链（采集 → 评论分析 → 方向卡 → 研究发现 → 交接写稿）· 洞察路径（采集 → A/B/C 层 → 报告页）· 受众分析报告 · 同行参考档案 · 经验沉淀机制（候选 → 审核 → 确认 → 注入）· 写稿 / 审稿 / 配图 / 发布 |
-| **已验证** | 创作研究主链有真实会话走通（含出口「进入创作」拿到成稿）· 洞察路径产出可下钻的报告 · 受众报告由真实账号语料生成 · 参考档案实际影响研究视角与检索关键词 · 评论三重校验有契约测试与变异验证 |
-| **后续方向** | 参考档案进入 Writer（目前只影响检索）· 长期记忆的效果对照 · 模块 B 的表现对照实验 · 真实 CSV/XLSX 字段映射 · 材料模式中「复用 / 先分析后补采」的用户表达验收 · 多人评审 |
+| **已验证** | 创作研究主链有真实会话走通（含出口「进入创作」拿到成稿）· 洞察路径产出可下钻的报告 · 受众报告由真实账号语料生成 · 参考档案实际影响研究视角与检索关键词，选中后注入 Writer（22 项注入闭环测试）· 评论三重校验有契约测试与变异验证 |
+| **后续方向** | 参考档案对成稿风格的实际效果对照 · 长期记忆的效果对照 · 模块 B 的表现对照实验 · 真实 CSV/XLSX 字段映射 · 材料模式中「复用 / 先分析后补采」的用户表达验收 · 多人评审 |
 
 ### 刻意保留的边界
 
@@ -414,6 +414,7 @@ python run.py        # Windows 推荐（关闭 reload，避免 Playwright NotImp
 | 创作研究工作空间 | `/static/topic_research.html` |
 | 洞察研究工作空间 | `/static/insight_research.html` |
 | 洞察报告 | `/static/insight_report.html` |
+| 洞察报告示例（离线可打开） | [`docs/examples/insight-report/index.html`](docs/examples/insight-report/index.html) |
 | 博主创作风格参考 | `/static/creator_reference.html` |
 | 账号内容分析（个人用） | `/static/own_account.html` |
 | 账号内容分析（Agent 用） | `/static/module_b_analysis.html` |
@@ -437,7 +438,9 @@ python save_xhs_login.py         # 持久化到 data/raw/xhs_browser_profile/
 ```
 xhs_content_agent-main/
 ├── app/
+│   ├── main.py              # FastAPI 应用入口
 │   ├── api/                 # 路由模块
+│   ├── core/                # 配置（config.py）
 │   ├── services/
 │   │   ├── research/        # 研究编排、综合、门禁、采集、方向卡、交接
 │   │   │                    # + 洞察管道（A/B/C 层、报告组织）
@@ -447,10 +450,16 @@ xhs_content_agent-main/
 │   │   ├── creator_memory_*.py        # 长期记忆（候选 → 审核 → 注入）
 │   │   ├── creator_reference_*.py     # 同行参考档案
 │   │   ├── image_service.py           # 配图生成
-│   │   └── direct_writer_service.py   # 直接写稿
+│   │   ├── evidence_text.py           # 跨模块共享的证据文本处理（截取 / 规范化）
+│   │   ├── material/      # 材料块拼装（评论原文抽取 / 计数 / 各上下文材料块）
+│   │   └── direct/        # Direct 创作任务域（存储 / 生命周期 / 材料 / 写作 / 评审）
 │   ├── models/              # Pydantic v2 schema
 │   └── prompts/             # Prompt 模板
 ├── static/                  # 前端页面（原生 HTML/CSS/JS，无框架）
+├── tests/                   # pytest 测试
+├── scripts/ · tools/ · experiments/  # 运维脚本、工具与实验留档
+├── samples/                 # 脱敏示例数据
+├── docs/examples/           # 仓库仅收录公开案例（洞察报告静态页）；其余 docs 本地保留
 ├── run.py / mcp_server.py / save_xhs_login.py
 ├── .env.example             # 所有可配置项的模板
 └── pytest.ini / requirements.txt / LICENSE
@@ -460,7 +469,9 @@ xhs_content_agent-main/
 
 ## 相关文档
 
-项目设计与开发约束文档不随仓库分发；`app/prompts/` 下的 Prompt 模板是理解分析口径的最直接来源。
+设计 / 计划 / 交接类文稿留在本地 `docs/`，**不随仓库分发**。仓库里对外可读的案例是
+[`docs/examples/insight-report/`](docs/examples/insight-report/)（离线 HTML + JSON，已剥离 `xsec_token`）。
+理解分析口径最直接的来源仍是 `app/prompts/` 下的 Prompt 模板。
 
 ---
 
