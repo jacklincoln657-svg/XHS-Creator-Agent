@@ -1,3 +1,7 @@
+<div align="center">
+
+<img src="assets/readme/logo.png" alt="XHS Creator Agent" width="128" />
+
 # XHS Creator Agent
 
 **让创作建立在真实的受众理解之上**
@@ -9,7 +13,9 @@
 ![Frontend](https://img.shields.io/badge/Frontend-Native%20HTML%2FCSS%2FJS-E34F26?style=flat-square)
 ![LLM](https://img.shields.io/badge/LLM-OpenAI%20Compatible-412991?style=flat-square)
 
-· [工作台与能力](#工作台与能力) · [为什么做](#为什么做这个项目) · [能帮你完成什么](#能帮创作者完成什么) · [信息来源](#信息来源) · [工作循环](#围绕账号经营的工作循环) · [落地案例](#落地案例) · [产品特点](#产品特点与技术亮点) · [成果与验证](#项目成果与验证) · [快速开始](#快速开始)
+[工作台与能力](#工作台与能力) · [为什么做](#为什么做这个项目) · [能帮你完成什么](#能帮创作者完成什么) · [信息来源](#信息来源) · [工作循环](#围绕账号经营的工作循环) · [落地案例](#落地案例) · [产品特点](#产品特点与技术亮点) · [成果与验证](#项目成果与验证) · [快速开始](#快速开始)
+
+</div>
 
 ---
 
