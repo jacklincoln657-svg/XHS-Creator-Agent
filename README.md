@@ -168,7 +168,7 @@ Agent 的研究与分析建立在不同来源的真实材料之上。主要信�
 
 从公开笔记与评论出发，整理找房、安全、情感与日常等层面的真实困扰与讨论分歧，并带可回到原文的研究依据。浏览器打开即可互动（目录、折叠证据、外链），无需启动后端；在线报告页也可再导出离线 HTML。
 
-**[打开示例报告](docs/examples/insight-report/index.html)** · [案例说明](docs/examples/insight-report/README.md)
+**[打开示例报告](https://htmlpreview.github.io/?https://github.com/jacklincoln657-svg/XHS-Creator-Agent/blob/main/docs/examples/insight-report/index.html)** · [案例说明](docs/examples/insight-report/README.md) · [仓库内文件](docs/examples/insight-report/index.html)
 
 ![洞察报告示例预览](assets/readme/insight_report.png)
 
@@ -266,7 +266,7 @@ python run.py
 | 入口 | 地址 |
 |---|---|
 | 首页 | http://127.0.0.1:8000/static/index.html |
-| 离线报告示例 | [docs/examples/insight-report/index.html](docs/examples/insight-report/index.html) |
+| 离线报告示例 | [在线预览](https://htmlpreview.github.io/?https://github.com/jacklincoln657-svg/XHS-Creator-Agent/blob/main/docs/examples/insight-report/index.html) · [仓库文件](docs/examples/insight-report/index.html) |
 | API 文档 | http://127.0.0.1:8000/docs |
 
 ---

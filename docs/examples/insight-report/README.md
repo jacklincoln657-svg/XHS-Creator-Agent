@@ -8,9 +8,9 @@
 
 | 方式 | 说明 |
 |---|---|
+| **在线预览（推荐）** | [点此打开报告页](https://htmlpreview.github.io/?https://github.com/jacklincoln657-svg/XHS-Creator-Agent/blob/main/docs/examples/insight-report/index.html)（GitHub 仓库内的 `.html` 链接只会进文件页，不会当网页渲染） |
 | 直接打开 | 下载 / clone 后用浏览器打开 [`index.html`](./index.html) |
-| GitHub Pages | 若仓库已开 Pages，访问 `…/docs/examples/insight-report/` |
-| 临时预览 | 用 [htmlpreview.github.io](https://htmlpreview.github.io/) 打开 raw `index.html` 链接 |
+| GitHub Pages | 若仓库已开 Pages（Source = `/docs`），可访问 `https://jacklincoln657-svg.github.io/XHS-Creator-Agent/examples/insight-report/` |
 
 不需要启动本地后端。
 
