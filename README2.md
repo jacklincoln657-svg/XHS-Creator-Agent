@@ -17,23 +17,22 @@
 
 _工作台首页 — 产品入口与导航_
 
-<!-- SCREENSHOT: assets/readme/home.png · 替换为 static/index.html 整页截图 -->
 ![工作台首页](assets/readme/home.png)
 
-_创作研究与写稿 — 从方向到成稿的主流程_
+_创作研究工作台 — 对话、研究发现与材料_
 
-<!-- SCREENSHOT: assets/readme/creation_write.png · 替换为 topic_research / generate 主界面截图 -->
-![创作研究与写稿](assets/readme/creation_write.png)
+![创作研究工作台](assets/readme/creation_write.png)
 
-_洞察研究工作空间 — 社区讨论的采集与分层分析_
+_洞察报告 — 可下钻证据的研究成果_
 
-<!-- SCREENSHOT: assets/readme/insight_workspace.png · 替换为 insight_research.html 主界面截图 -->
-![洞察研究工作空间](assets/readme/insight_workspace.png)
-
-_洞察报告 — 可下钻证据的研究成果页_
-
-<!-- SCREENSHOT: assets/readme/insight_report.png · 替换为 insight_report.html 截图（含左侧目录更佳） -->
 ![洞察报告](assets/readme/insight_report.png)
+
+_成稿与审稿 — 左为成稿卡片，右为审稿对照_
+
+<p align="center">
+  <img src="assets/readme/generate_results.png" alt="成稿结果" width="49%" />
+  <img src="assets/readme/generate_critic.png" alt="审稿对照" width="49%" />
+</p>
 
 ---
 
@@ -174,8 +173,7 @@ Agent 的研究与分析建立在不同来源的真实材料之上。主要信�
 
 **[打开示例报告](docs/examples/insight-report/index.html)** · [案例说明](docs/examples/insight-report/README.md)
 
-<!-- SCREENSHOT: assets/readme/insight_report_case.png · 示例报告打开后的预览图；可与 insight_report.png 共用 -->
-![洞察报告示例预览](assets/readme/insight_report_case.png)
+![洞察报告示例预览](assets/readme/insight_report.png)
 
 ### 创作研究与写稿
 

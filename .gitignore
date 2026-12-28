@@ -115,6 +115,9 @@ output/
 images/
 *.png
 *.jpg
+# README 展示用截图需要进版本库
+!assets/readme/
+!assets/readme/**/*.png
 
 # ========================
 # 📜 日志
