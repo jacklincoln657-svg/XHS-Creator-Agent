@@ -29,7 +29,7 @@ _洞察报告 — 可下钻证据的研究成果_
 
 _成稿审稿 — 原版与改良版对照（含成稿正文）_
 
-![成稿审稿](assets/readme/write_review.png)
+![成稿审稿](assets/readme/review_1600.png)
 
 ---
 
