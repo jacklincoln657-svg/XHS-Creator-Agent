@@ -29,10 +29,16 @@ _洞察报告 — 可下钻证据的研究成果_
 
 _成稿与审稿 — 左成稿，右审稿对照_
 
-<p align="center">
-  <img src="assets/readme/gen_draft.png" alt="成稿结果" width="49%" />
-  <img src="assets/readme/gen_review.png" alt="审稿对照" width="49%" />
-</p>
+<table>
+  <tr>
+    <td width="50%" valign="top" align="center">
+      <img src="assets/readme/preview_draft.png" alt="成稿结果" width="100%" />
+    </td>
+    <td width="50%" valign="top" align="center">
+      <img src="assets/readme/preview_review.png" alt="审稿对照" width="100%" />
+    </td>
+  </tr>
+</table>
 
 ---
 
