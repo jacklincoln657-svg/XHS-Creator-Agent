@@ -289,7 +289,7 @@ Agent 编排层   研究与创作流程编排、阶段检查、材料组织、�
 
 | | 内容 |
 |---|---|
-| **已实现** | 社区洞察与报告；创作研究与交接写稿；写稿 / 审稿 / 配图 / 发布；同行参考（研究扩展与可选写稿参考）；个人用受众报告；后台表现导入；经验沉淀机制 |
+| **已实现** | 社区洞察与报告；创作研究与交接写稿；写稿 / 审稿 / 配图 / 发布；同行参考（研究扩展与可选写稿参考）；个人用受众报告；后台表现导入；经验沉淀机制；Cursor 洞察只读 MCP（见下） |
 | **已验证** | **真实会话与材料**：创作链走通（含进入创作并生成成稿）；洞察报告可下钻；受众报告基于真实账号语料。<br>**自动化机制**：同行参考写入写稿上下文的注入闭环；评论引文原文校验与群体性表述约束机制 |
 | **仍待进一步验证** | 后台导出数据的真实字段映射；同行参考与长期记忆对成稿质量的实际影响 |
 
@@ -335,6 +335,12 @@ python run.py
 | 离线报告示例 | 洞察：[在线预览](https://htmlpreview.github.io/?https://github.com/jacklincoln657-svg/XHS-Creator-Agent/blob/main/docs/examples/insight-report/index.html) · [文件](docs/examples/insight-report/index.html)；受众：[在线预览](https://htmlpreview.github.io/?https://github.com/jacklincoln657-svg/XHS-Creator-Agent/blob/main/docs/examples/audience-report/index.html) · [文件](docs/examples/audience-report/index.html) |
 | API 文档 | http://127.0.0.1:8000/docs |
 
+### 洞察只读 MCP（可选，Cursor）
+
+在 Cursor 里用工具读取**已有**洞察会话与报告（不创建研究、不采集）。入口：`insight_mcp_server.py`，说明见 [INSIGHT_MCP.md](INSIGHT_MCP.md)。
+
+使用时注意两件事：① 先 `python run.py` 再连 MCP（两进程）；② 首次在 Tools & MCPs 点开 `xhs-insight-read` 旁的开关。列表默认只出有报告的会话；报告默认省略证据条目以缩小体积。
+
 ---
 
 ## 项目结构与许可
@@ -345,6 +351,7 @@ python run.py
 ├── tests/ · samples/    # 测试与脱敏示例
 ├── docs/examples/       # 公开案例（洞察报告、受众报告）
 ├── assets/readme/       # README 截图资源
+├── insight_mcp_server.py · INSIGHT_MCP.md  # Cursor 洞察只读 MCP
 ├── run.py · .env.example · requirements.txt · LICENSE
 ```
 
