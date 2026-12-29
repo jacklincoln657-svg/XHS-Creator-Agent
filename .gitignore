@@ -150,11 +150,14 @@ tools/_v6d_probe.py
 # ========================
 # 📄 docs/：本地计划 / 交接 / 策略稿不进 Git
 # ========================
-# 仅放行公开案例（洞察研究报告静态示例），其余一律本地保留。
+# 仅放行公开案例（洞察 / 受众报告静态示例），其余一律本地保留。
 docs/*
 !docs/examples/
 docs/examples/*
 !docs/examples/insight-report/
 !docs/examples/insight-report/**
+!docs/examples/audience-report/
+!docs/examples/audience-report/**
 # 本地用浏览器/Playwright 打出来的预览 PDF，不进仓库
 docs/examples/insight-report/*.pdf
+docs/examples/audience-report/*.pdf
